@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "display/wavesharelcd7/display_init.h"
 #include "ui/view01.h"
+#include "sdcard/sd_card.h"
 
 static char *TAG = "de1";
 
@@ -15,10 +16,19 @@ void app_main(void)
     ESP_ERROR_CHECK(lvgl_init());
 
     // Setup backlight
-    ESP_ERROR_CHECK(lcd_bl_on());
+    // ESP_ERROR_CHECK(lcd_bl_on());
 
     // Create UI
     make_widget_tree();
+
+    ESP_LOGI(TAG, "Call sd_card_init()");
+    // if (sd_card_init() == ESP_OK)
+    // {
+    //     ESP_LOGI(TAG, "sd_card_init() successful");
+    // } else {
+    //     ESP_LOGI(TAG, "sd_card_init() failed");
+    // }
+    // sd_card_test();
 
     while (1)
     {

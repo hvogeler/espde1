@@ -5,7 +5,7 @@
 #include "driver/i2c.h"
 #include "esp_lcd_touch_gt911.h"
 #include "esp_check.h"
-#include "hardware.h"
+#include "../../hardware.h"
 
 #define LVGL_PORT_LCD_RGB_BUFFER_NUMS (2)
 #define LVGL_PORT_FULL_REFRESH (0)
@@ -157,27 +157,84 @@ void display_init(void)
     ESP_LOGI(TAG, "Display initialized");
 }
 
+// bool check_device_exists(uint8_t addr) {
+//     printf("Checking if device 0x%02X exists...\n", addr);
+    
+//     esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, addr, NULL, 0, 
+//                                               100 / portTICK_PERIOD_MS);
+    
+//     if (ret == ESP_OK) {
+//         printf("Device 0x%02X found\n", addr);
+//         return true;
+//     } else {
+//         printf("Device 0x%02X not found: %s\n", addr, esp_err_to_name(ret));
+//         return false;
+//     }
+// }
+
 // Reset the touch screen
 void waveshare_esp32_s3_touch_reset()
 {
     vTaskDelay(pdMS_TO_TICKS(100));
     ESP_LOGI(TAG, "A");
-    uint8_t write_buf = 0x01;
-    i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // check_device_exists(0x24);
+    uint8_t write_buf = 0x00;
+    esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        return;
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(100));
+    write_buf = 0x01;
+    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        return;
+    }
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
     ESP_LOGI(TAG, "B");
     vTaskDelay(pdMS_TO_TICKS(100));
 
     // Reset the touch screen. It is recommended to reset the touch screen before using it.
-    write_buf = 0x2C;
-    i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // check_device_exists(0x38);
+    write_buf = 0x00; //0x2C;
+    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        return;
+    }
     ESP_LOGI(TAG, "C");
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
     vTaskDelay(pdMS_TO_TICKS(100));
     gpio_set_level(GPIO_INPUT_IO_4, 0);
     vTaskDelay(pdMS_TO_TICKS(100));
     write_buf = 0x2E;
-    i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        return;
+    }
     ESP_LOGI(TAG, "D");
 
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
@@ -190,13 +247,13 @@ void touch_init(void)
 
     ESP_LOGI(TAG, "Initialize I2C master bus");
 
-    i2c_master_init();
+    ESP_ERROR_CHECK(i2c_master_init());
     gpio_init();
 
     ESP_LOGI(TAG, "Initialize touch panel IO");
 
     // This reset somehow fails intermittently and causes touch init to not do all its steps
-    waveshare_esp32_s3_touch_reset(); 
+    waveshare_esp32_s3_touch_reset();
 
     const esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG(); // Configure I2C for GT911 touch controller
 
