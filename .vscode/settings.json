@@ -1,0 +1,17 @@
+{
+  "C_Cpp.intelliSenseEngine": "default",
+  "idf.espIdfPath": "/Users/hvo/Esp/v5.4.1/esp-idf",
+  "idf.pythonInstallPath": "/Users/hvo/.pyenv/shims/python",
+  "idf.openOcdConfigs": ["board/esp32-wrover-kit-3.3v.cfg"],
+  "idf.port": "/dev/tty.usbmodem21301",
+  "idf.toolsPath": "/Users/hvo/.espressif",
+  "idf.customExtraVars": {
+    "IDF_TARGET": "esp32s3"
+  },
+  "files.associations": {
+    "*.css": "tailwindcss",
+    "roboto_bold_40.h": "c",
+    "roboto_regular_20.h": "c",
+    "view01.h": "c"
+  }
+}
