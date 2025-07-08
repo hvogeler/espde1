@@ -196,7 +196,7 @@ void touch_init(void)
     ESP_LOGI(TAG, "Initialize touch panel IO");
 
     // This reset somehow fails intermittently and causes touch init to not do all its steps
-    // waveshare_esp32_s3_touch_reset(); 
+    waveshare_esp32_s3_touch_reset(); 
 
     const esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG(); // Configure I2C for GT911 touch controller
 
