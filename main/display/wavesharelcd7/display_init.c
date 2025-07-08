@@ -1,49 +1,11 @@
 #include "display_init.h"
 #include <string.h>
-
-#include "esp_timer.h"
-#include "esp_lcd_panel_io.h"
-#include "esp_lcd_panel_vendor.h"
-#include "esp_lcd_panel_ops.h"
-
 #include "esp_lvgl_port.h"
-
 #include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "freertos/semphr.h"
-
-#include "driver/gpio.h"
-#include "driver/spi_master.h"
-#include "driver/i2c_master.h"
-#include "driver/ledc.h"
-
-#include "esp_log.h"
+#include "driver/i2c.h"
+#include "esp_lcd_touch_gt911.h"
 #include "esp_check.h"
-#include "esp_heap_caps.h"
-
 #include "hardware.h"
-
-// #define LCD_H_RES 320
-// #define LCD_V_RES 240
-// #define TOUCH_H_RES LCD_V_RES
-// #define TOUCH_V_RES LCD_H_RES
-
-// #define LCD_CMD_BITS 8
-// #define LCD_PARAM_BITS 8
-// #define GPIO_PIN_NUM_BK_LIGHT 1
-
-// #define LCD_BL_LEDC_TIMER LEDC_TIMER_0
-// #define LCD_BL_LEDC_MODE LEDC_LOW_SPEED_MODE
-// #define LCD_BL_LEDC_CHANNEL LEDC_CHANNEL_0
-// #define LCD_BL_LEDC_DUTY_RES LEDC_TIMER_10_BIT
-// #define LCD_BL_LEDC_DUTY (1024)
-// #define LCD_BL_LEDC_FREQUENCY (10000)
-
-// // Buffer size - use 1/8 of screen for better stability
-// #define LVGL_BUFFER_SIZE (LCD_H_RES * LCD_V_RES / 8)
-// #define LCD_DRAW_BUFF_DOUBLE (1)
-// #define LCD_DRAW_BUFF_HEIGHT (50)
-// #define LCD_BL_ON_LEVEL (1)
 
 #define LVGL_PORT_LCD_RGB_BUFFER_NUMS (2)
 #define LVGL_PORT_FULL_REFRESH (0)
@@ -56,14 +18,82 @@ static const char *TAG = "display";
 // Global variables
 
 // Hardware handles
-static esp_lcd_panel_io_handle_t io_handle = NULL;
 static esp_lcd_panel_handle_t panel_handle;
-// static esp_lcd_touch_handle_t touch_handle;
-static i2c_master_bus_handle_t i2c_bus_handle;
+static esp_lcd_touch_handle_t touch_handle;
+// static i2c_master_bus_handle_t i2c_bus_handle;
+// static i2c_master_dev_handle_t device_0x24_handle;
 
 /* LVGL display and touch */
 static lv_display_t *lvgl_disp = NULL;
 static lv_indev_t *lvgl_touch_indev = NULL;
+
+// #include "driver/i2c_master.h"
+#include "driver/i2c.h"
+
+// This app needs to use the old i2c driver because some library (presumably gt911) is using it.
+// As soon as there might be an update to that library, we can switch.
+
+// static i2c_master_bus_handle_t i2c_bus_handle;
+// esp_err_t add_device_0x24(void)
+// {
+//     i2c_device_config_t dev_cfg = {
+//         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+//         .device_address = 0x24,
+//         .scl_speed_hz = I2C_MASTER_FREQ_HZ,
+//     };
+
+//     return i2c_master_bus_add_device(i2c_bus_handle, &dev_cfg, &device_0x24_handle);
+// }
+// static esp_err_t i2c_master_init(void)
+// {
+//     // Configure I2C master bus
+//     i2c_master_bus_config_t i2c_mst_config = {
+//         .clk_source = I2C_CLK_SRC_DEFAULT,
+//         .i2c_port = I2C_MASTER_NUM,
+//         .scl_io_num = I2C_MASTER_SCL_IO,
+//         .sda_io_num = I2C_MASTER_SDA_IO,
+//         .glitch_ignore_cnt = 7,
+//         .flags.enable_internal_pullup = true, // Replaces GPIO_PULLUP_ENABLE
+//     };
+//     add_device_0x24();
+//     // Create and configure the I2C master bus
+//     return i2c_new_master_bus(&i2c_mst_config, &i2c_bus_handle);
+// }
+
+static esp_err_t i2c_master_init(void)
+{
+    int i2c_master_port = I2C_MASTER_NUM;
+
+    i2c_config_t i2c_conf = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = I2C_MASTER_SDA_IO,
+        .scl_io_num = I2C_MASTER_SCL_IO,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = I2C_MASTER_FREQ_HZ,
+    };
+
+    // Configure I2C parameters
+    i2c_param_config(i2c_master_port, &i2c_conf);
+
+    // Install I2C driver
+    return i2c_driver_install(i2c_master_port, i2c_conf.mode, 0, 0, 0);
+}
+
+// GPIO initialization
+void gpio_init(void)
+{
+    // Zero-initialize the config structure
+    gpio_config_t io_conf = {};
+    // Disable interrupt
+    io_conf.intr_type = GPIO_INTR_DISABLE;
+    // Bit mask of the pins, use GPIO4 here
+    io_conf.pin_bit_mask = GPIO_INPUT_PIN_SEL;
+    // Set as input mode
+    io_conf.mode = GPIO_MODE_OUTPUT;
+
+    gpio_config(&io_conf);
+}
 
 void display_init(void)
 {
@@ -124,55 +154,76 @@ void display_init(void)
     ESP_LOGI(TAG, "Initialize RGB LCD panel");         // Log the initialization of the RGB LCD panel
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle)); // Initialize the LCD panel
 
-    // ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));
-    // ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
-    // ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel_handle, true, false));
-    // ESP_ERROR_CHECK(esp_lcd_panel_swap_xy(panel_handle, true));
-    // ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_handle, true));
-    // ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel_handle, true));
-
     ESP_LOGI(TAG, "Display initialized");
 }
 
-// void touch_init(void)
-// {
-//     esp_lcd_panel_io_handle_t tp_io_handle = NULL;
+// Reset the touch screen
+void waveshare_esp32_s3_touch_reset()
+{
+    vTaskDelay(pdMS_TO_TICKS(100));
+    ESP_LOGI(TAG, "A");
+    uint8_t write_buf = 0x01;
+    i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
+    ESP_LOGI(TAG, "B");
+    vTaskDelay(pdMS_TO_TICKS(100));
 
-//     ESP_LOGI(TAG, "Initialize I2C master bus");
+    // Reset the touch screen. It is recommended to reset the touch screen before using it.
+    write_buf = 0x2C;
+    i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    ESP_LOGI(TAG, "C");
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    gpio_set_level(GPIO_INPUT_IO_4, 0);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    write_buf = 0x2E;
+    i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    ESP_LOGI(TAG, "D");
 
-//     i2c_master_bus_config_t i2c_mst_config = {
-//         .clk_source = I2C_CLK_SRC_DEFAULT,
-//         .i2c_port = I2C_NUM,
-//         .scl_io_num = GPIO_PIN_NUM_I2C_SCL,
-//         .sda_io_num = GPIO_PIN_NUM_I2C_SDA,
-//         .glitch_ignore_cnt = 7,
-//         .flags.enable_internal_pullup = true,
-//     };
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
+    vTaskDelay(pdMS_TO_TICKS(100));
+}
 
-//     ESP_ERROR_CHECK(i2c_new_master_bus(&i2c_mst_config, &i2c_bus_handle));
+void touch_init(void)
+{
+    esp_lcd_panel_io_handle_t tp_io_handle = NULL;
 
-//     ESP_LOGI(TAG, "Initialize touch panel IO");
+    ESP_LOGI(TAG, "Initialize I2C master bus");
 
-//     const esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_CST816S_CONFIG();
-//     ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(i2c_bus_handle, &tp_io_config, &tp_io_handle));
+    i2c_master_init();
+    gpio_init();
 
-//     esp_lcd_touch_config_t tp_cfg = {
-//         .x_max = TOUCH_H_RES,
-//         .y_max = TOUCH_V_RES,
-//         .rst_gpio_num = -1,
-//         .int_gpio_num = -1,
-//         .flags = {
-//             .swap_xy = 1,
-//             .mirror_x = 1,
-//             .mirror_y = 0,
-//         },
-//     };
+    ESP_LOGI(TAG, "Initialize touch panel IO");
 
-//     ESP_LOGI(TAG, "Initialize touch controller CST816S");
-//     ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_cst816s(tp_io_handle, &tp_cfg, &touch_handle));
+    // This reset somehow fails intermittently and causes touch init to not do all its steps
+    // waveshare_esp32_s3_touch_reset(); 
 
-//     ESP_LOGI(TAG, "Touch controller initialized");
-// }
+    const esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG(); // Configure I2C for GT911 touch controller
+
+    ESP_LOGI(TAG, "Initialize I2C panel IO");                                                                          // Log I2C panel I/O initialization
+    ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c((esp_lcd_i2c_bus_handle_t)I2C_MASTER_NUM, &tp_io_config, &tp_io_handle)); // Create new I2C panel I/O
+
+    esp_lcd_touch_config_t tp_cfg = {
+        .x_max = LCD_H_RES,
+        .y_max = LCD_V_RES,
+        .rst_gpio_num = PIN_NUM_TOUCH_RST,
+        .int_gpio_num = PIN_NUM_TOUCH_INT,
+        .levels = {
+            .reset = 0,
+            .interrupt = 0,
+        },
+        .flags = {
+            .swap_xy = 0,
+            .mirror_x = 0,
+            .mirror_y = 0,
+        },
+    };
+
+    ESP_LOGI(TAG, "Initialize touch controller gt911");
+    ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_gt911(tp_io_handle, &tp_cfg, &touch_handle)); // Create new I2C GT911 touch controller
+
+    ESP_LOGI(TAG, "Touch controller initialized");
+}
 
 esp_err_t lvgl_init(void)
 {
@@ -221,65 +272,28 @@ esp_err_t lvgl_init(void)
     lvgl_disp = lvgl_port_add_disp_rgb(&disp_cfg, &rgb_cfg);
 
     /* Add touch input (for selected screen) */
-    // const lvgl_port_touch_cfg_t touch_cfg = {
-    //     .disp = lvgl_disp,
-    //     .handle = touch_handle,
-    // };
-    // lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
+    const lvgl_port_touch_cfg_t touch_cfg = {
+        .disp = lvgl_disp,
+        .handle = touch_handle,
+    };
+    lvgl_touch_indev = lvgl_port_add_touch(&touch_cfg);
 
     return ESP_OK;
 }
 
-// void bsp_brightness_init(void)
-// {
-//     ESP_LOGI(TAG, "Initialize backlight");
-
-//     gpio_set_direction(PIN_NUM_BK_LIGHT, GPIO_MODE_OUTPUT);
-//     gpio_set_level(PIN_NUM_BK_LIGHT, 1);
-
-//     ledc_timer_config_t ledc_timer = {
-//         .speed_mode = LCD_BL_LEDC_MODE,
-//         .timer_num = LCD_BL_LEDC_TIMER,
-//         .duty_resolution = LCD_BL_LEDC_DUTY_RES,
-//         .freq_hz = LCD_BL_LEDC_FREQUENCY,
-//         .clk_cfg = LEDC_AUTO_CLK};
-//     ESP_ERROR_CHECK(ledc_timer_config(&ledc_timer));
-
-//     ledc_channel_config_t ledc_channel = {
-//         .speed_mode = LCD_BL_LEDC_MODE,
-//         .channel = LCD_BL_LEDC_CHANNEL,
-//         .timer_sel = LCD_BL_LEDC_TIMER,
-//         .intr_type = LEDC_INTR_DISABLE,
-//         .gpio_num = GPIO_PIN_NUM_BK_LIGHT,
-//         .duty = 0,
-//         .hpoint = 0};
-//     ESP_ERROR_CHECK(ledc_channel_config(&ledc_channel));
-// }
-
-// void bsp_brightness_set_level(uint8_t level)
-// {
-//     if (level > 100)
-//     {
-//         ESP_LOGE(TAG, "Brightness out of range");
-//         return;
-//     }
-
-//     uint32_t duty = (level * (LCD_BL_LEDC_DUTY - 1)) / 100;
-//     ESP_ERROR_CHECK(ledc_set_duty(LCD_BL_LEDC_MODE, LCD_BL_LEDC_CHANNEL, duty));
-//     ESP_ERROR_CHECK(ledc_update_duty(LCD_BL_LEDC_MODE, LCD_BL_LEDC_CHANNEL));
-
-//     ESP_LOGI(TAG, "Brightness set to %d%%", level);
-// }
 /******************************* Turn on the screen backlight **************************************/
 esp_err_t lcd_bl_on()
 {
     // Configure CH422G to output mode
     uint8_t write_buf = 0x01;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
     // Pull the backlight pin high to light the screen backlight
     write_buf = 0x1E;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
+
     return ESP_OK;
 }
 
@@ -289,9 +303,12 @@ esp_err_t lcd_bl_off()
     // Configure CH422G to output mode
     uint8_t write_buf = 0x01;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
     // Turn off the screen backlight by pulling the backlight pin low
     write_buf = 0x1A;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
+
     return ESP_OK;
 }

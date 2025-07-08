@@ -11,7 +11,7 @@ void app_main(void)
 {
     ESP_LOGI(TAG, "Hello Decent");
     display_init();
-    // touch_init();
+    touch_init();
     ESP_ERROR_CHECK(lvgl_init());
 
     // Setup backlight

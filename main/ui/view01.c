@@ -1,8 +1,11 @@
 #include "view01.h"
 #include "esp_lvgl_port.h"
+#include "esp_log.h"
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_20.h"
+
+static const char *TAG = "view01";
 
 static lv_obj_t *lbl_weight, *lbl_battery;
 static lv_obj_t *lbl_unit, *lbl_timer, *lbl_seconds;
@@ -10,6 +13,24 @@ static lv_obj_t *btn_connect, *btn_tare, *btn_timer;
 static lv_obj_t *lbl_connect, *lbl_tare, *lbl_reset;
 static lv_obj_t *img_battery;
 static lv_style_t style_pane, style_btn;
+
+static bool on = false;
+bool is_on()
+{
+    return on;
+}
+
+void toggle_on()
+{
+    ESP_LOGI(TAG, "%s Pressed", is_on() ? "OFF" : "ON");
+
+    on = !on;
+    if (lvgl_port_lock(1000))
+    {
+        lv_label_set_text(lbl_connect, is_on() ? "OFF" : "ON");
+        lvgl_port_unlock();
+    }
+}
 
 void make_widget_tree()
 {
@@ -63,7 +84,7 @@ void make_widget_tree()
 
     // buttons
     btn_connect = lv_button_create(buttons_pane);
-    // lv_obj_add_event_cb(btn_connect, toggle_on, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(btn_connect, toggle_on, LV_EVENT_CLICKED, NULL);
     // lv_obj_add_event_cb(btn_connect, power_off, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_set_width(btn_connect, LV_PCT(100));
     lbl_connect = lv_label_create(btn_connect);
