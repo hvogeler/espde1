@@ -2,11 +2,12 @@ idf_component_register(
     SRCS 
         "main.c"
         "display/wavesharelcd7/display_init.c"
-        "ui/view01.c"
+        "ui/profile_selection.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
         "ui/fonts/roboto_regular_20.c"   
         "sdcard/sd_card.c"   
+        "de1/profile.c"
     INCLUDE_DIRS
      "."
     REQUIRES
@@ -15,4 +16,5 @@ idf_component_register(
         fatfs
         sdmmc
         driver
+        json
      )

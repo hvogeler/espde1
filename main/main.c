@@ -3,17 +3,13 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "display/wavesharelcd7/display_init.h"
-#include "ui/view01.h"
+#include "ui/profile_selection.h"
 #include "sdcard/sd_card.h"
+#include "de1/profile.h"
 
 static char *TAG = "de1";
 
-void handle_filename(char *fn)
-{
-    ESP_LOGI(TAG, "File: %s", fn);
-    add_filename(fn);
-    // vTaskDelay(pdMS_TO_TICKS(10));
-}
+
 
 void app_main(void)
 {
@@ -26,21 +22,16 @@ void app_main(void)
     // ESP_ERROR_CHECK(lcd_bl_on());
 
     // Create UI
-    make_widget_tree();
+    make_profile_selection_view();
 
     ESP_LOGI(TAG, "Call sd_card_init()");
-    if (sd_card_init() == ESP_OK)
-    {
-        ESP_LOGI(TAG, "sd_card_init() successful");
-    }
-    else
-    {
-        ESP_LOGI(TAG, "sd_card_init() failed");
-    }
+    ESP_ERROR_CHECK(sd_card_init());
+    ESP_ERROR_CHECK(init_profiles());
+    esp_err_t ret = read_profiles();
+    ESP_ERROR_CHECK(close_sdcard());
+
     // sd_card_test();
 
-    esp_err_t ret = list_directory("/sdcard/profiles", ".json", handle_filename);
-    close_sdcard();
 
     lcd_bl_on();
 

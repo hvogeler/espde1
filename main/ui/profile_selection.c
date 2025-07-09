@@ -1,4 +1,4 @@
-#include "view01.h"
+#include "profile_selection.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
 #include "ui/fonts/roboto_bold_40.h"
@@ -36,10 +36,10 @@ static const char *TAG = "view01";
 
 static lv_obj_t *file_list;
 static lv_obj_t *file_btns[MAX_FILE_NAMES];
-static char *filenames[MAX_FILE_NAMES];
-static int filenames_cursor = 0;
+// static char *filenames[MAX_FILE_NAMES];
+static int file_btns_idx = 0;
 
-void make_widget_tree()
+void make_profile_selection_view()
 {
     // setup screen
     lv_obj_t *screen = lv_scr_act();
@@ -54,14 +54,15 @@ void make_widget_tree()
     lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_START);
     lv_obj_set_style_text_color(lv_screen_active(), lv_color_hex(0xffffff), LV_PART_MAIN);
 
-        file_list = lv_list_create(screen);
-        // lv_obj_set_flex_grow(file_list, 1);
-        lv_obj_set_height(file_list, lv_pct(100));
-        lv_obj_set_width(file_list, lv_pct(80));
+    file_list = lv_list_create(screen);
+    // lv_obj_set_flex_grow(file_list, 1);
+    lv_obj_set_height(file_list, lv_pct(100));
+    lv_obj_set_width(file_list, lv_pct(50));
+    lv_obj_set_style_bg_color(file_list, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_border_color(file_list, lv_color_hex(0x888888), LV_PART_MAIN);
 
     // lv_obj_set_size(file_list, 400, 220);
     // lv_obj_center(file_list);
-    
 
     // // panestyle
     // lv_style_init(&style_pane);
@@ -175,25 +176,45 @@ void make_widget_tree()
     lvgl_port_unlock();
 }
 
-void add_filename(char *fn)
+void add_profile_name(char *profile_name)
 {
-    if (filenames_cursor >= MAX_FILE_NAMES || fn == NULL)
+    if (file_btns_idx >= MAX_FILE_NAMES || profile_name == NULL)
     {
         return;
     }
 
     if (lvgl_port_lock(1000))
     {
-        ESP_LOGI(TAG, "fn = %s", fn);
-        char *tmp = lv_strndup(fn, lv_strlen(fn));
-        filenames[filenames_cursor] = tmp;
-        if (tmp != NULL)
-        {
-            ESP_LOGI(TAG, "Adding '%s' to list", tmp);
-            lv_obj_t *file_btn = lv_list_add_button(file_list, LV_SYMBOL_FILE, tmp);
-            file_btns[filenames_cursor] = file_btn;
-            filenames_cursor++;
-        }
+        ESP_LOGI(TAG, "Adding '%s' to list", profile_name);
+        lv_obj_t *file_btn = lv_list_add_button(file_list, NULL, profile_name);
+        lv_obj_set_style_text_font(file_btn, &roboto_regular_20, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(file_btn, lv_color_black(), LV_PART_MAIN);
+        lv_obj_set_style_text_color(file_btn, lv_color_hex(0xffffff), LV_PART_MAIN);
+        file_btns[file_btns_idx] = file_btn;
+        file_btns_idx++;
         lvgl_port_unlock();
     }
 }
+
+// void add_filename(char *fn)
+// {
+//     if (filenames_cursor >= MAX_FILE_NAMES || fn == NULL)
+//     {
+//         return;
+//     }
+
+//     if (lvgl_port_lock(1000))
+//     {
+//         ESP_LOGI(TAG, "fn = %s", fn);
+//         char *tmp = lv_strndup(fn, lv_strlen(fn));
+//         filenames[filenames_cursor] = tmp;
+//         if (tmp != NULL)
+//         {
+//             ESP_LOGI(TAG, "Adding '%s' to list", tmp);
+//             lv_obj_t *file_btn = lv_list_add_button(file_list, LV_SYMBOL_FILE, tmp);
+//             file_btns[filenames_cursor] = file_btn;
+//             filenames_cursor++;
+//         }
+//         lvgl_port_unlock();
+//     }
+// }

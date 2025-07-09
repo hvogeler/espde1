@@ -31,32 +31,34 @@ static esp_err_t s_example_write_file(const char *path, char *data)
     return ESP_OK;
 }
 
-static esp_err_t s_example_read_file(const char *path)
+char *read_file_to_string(const char *filename)
 {
-    // Reading file
-    ESP_LOGW(TAG, "Reading file %s", path);
-    FILE *f = fopen(path, "r");
-    if (f == NULL)
+    FILE *file = fopen(filename, "r");
+    if (!file)
     {
-        // Failed to open file for reading
-        ESP_LOGW(TAG, "Failed to open file for reading");
-        return ESP_FAIL;
+        ESP_LOGE(TAG, "Failed to open file: %s\n", filename);
+        return NULL;
     }
-    // Read a line from the file
-    char line[EXAMPLE_MAX_CHAR_SIZE];
-    fgets(line, sizeof(line), f);
-    fclose(f);
 
-    // Strip newline
-    char *pos = strchr(line, '\n');
-    if (pos)
+    // Get file size
+    fseek(file, 0, SEEK_END);
+    long file_size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+
+    // Allocate memory for file content + null terminator
+    char *buffer = malloc(file_size + 1);
+    if (!buffer)
     {
-        *pos = '\0';
+        fclose(file);
+        return NULL;
     }
-    // Read from file
-    ESP_LOGW(TAG, "Read from file: '%s'", line);
 
-    return ESP_OK;
+    // Read file content
+    size_t bytes_read = fread(buffer, 1, file_size, file);
+    buffer[bytes_read] = '\0'; // Null terminate
+
+    fclose(file);
+    return buffer;
 }
 
 bool has_extension(const char *filename, const char *extension)
@@ -118,7 +120,7 @@ u_int16_t count_files_in_dir(const char *path, const char *extension)
     return count;
 }
 
-esp_err_t list_directory(const char *path, const char *extension, void filename_cb(char * filename))
+esp_err_t list_directory(const char *path, const char *extension, esp_err_t filename_cb(char *filename))
 {
     DIR *dir = opendir(path);
     if (dir == NULL)
@@ -154,7 +156,12 @@ esp_err_t list_directory(const char *path, const char *extension, void filename_
             if (!S_ISDIR(file_stat.st_mode))
             {
                 // ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
-                filename_cb(entry->d_name);
+                esp_err_t ret = filename_cb(entry->d_name);
+                if (ret != ESP_OK)
+                {
+                    ESP_LOGE(TAG, "handling filename failed. Stop reading directory.");
+                    return ret;
+                }
             }
         }
     }
@@ -268,7 +275,8 @@ esp_err_t sd_card_init()
     return ESP_OK;
 }
 
-esp_err_t close_sdcard() {
+esp_err_t close_sdcard()
+{
     // All done, unmount partition and disable SPI peripheral
     esp_vfs_fat_sdcard_unmount(mount_point, card);
     ESP_LOGW(TAG, "Card unmounted");
@@ -276,98 +284,4 @@ esp_err_t close_sdcard() {
     // Deinitialize the SPI bus after all devices are removed
     spi_bus_free(host.slot);
     return ESP_OK;
-}
-
-void handle_filename1(char *fn) {
-    ESP_LOGI("filename_cb", "File: %s", fn);
-}
-
-esp_err_t sd_card_test()
-{
-    esp_err_t ret;
-
-    // Card has been initialized, print its properties
-    sdmmc_card_print_info(stdout, card);
-
-    // Use POSIX and C standard library functions to work with files
-
-    // First create a file
-    const char *file_hello = MOUNT_POINT "/hello.txt";
-    char data[EXAMPLE_MAX_CHAR_SIZE];
-    snprintf(data, EXAMPLE_MAX_CHAR_SIZE, "%s %s!\n", "Hello", card->cid.name);
-    // Write data to file
-    ret = s_example_write_file(file_hello, data);
-    if (ret != ESP_OK)
-    {
-        return ESP_FAIL;
-    }
-
-    const char *file_foo = MOUNT_POINT "/foo.txt";
-
-    // Check if destination file exists before renaming
-    struct stat st;
-    if (stat(file_foo, &st) == 0)
-    {
-        // Delete it if it exists
-        unlink(file_foo);
-    }
-
-    // Rename original file
-    ESP_LOGW(TAG, "Renaming file %s to %sv", file_hello, file_foo);
-    if (rename(file_hello, file_foo) != 0)
-    {
-        // Rename failed
-        ESP_LOGW(TAG, "Rename failed");
-        return ESP_FAIL;
-    }
-
-    // Read renamed file
-    ret = s_example_read_file(file_foo);
-    if (ret != ESP_OK)
-    {
-        return ESP_FAIL;
-    }
-
-    // Format FATFS
-    // #ifdef CONFIG_EXAMPLE_FORMAT_SD_CARD
-    //     ret = esp_vfs_fat_sdcard_format(mount_point, card);
-    //     if (ret != ESP_OK) {
-    //         ESP_LOGE(TAG, "Failed to format FATFS (%s)", esp_err_to_name(ret));
-    //         return;
-    //     }
-
-    //     if (stat(file_foo, &st) == 0) {
-    //         ESP_LOGI(TAG, "file still exists");
-    //         return;
-    //     } else {
-    //         ESP_LOGI(TAG, "file doesn't exist, formatting done");
-    //     }
-    // #endif // CONFIG_EXAMPLE_FORMAT_SD_CARD
-
-    // Create a new file "nihao.txt" after formatting
-    const char *file_nihao = MOUNT_POINT "/nihao.txt";
-    memset(data, 0, EXAMPLE_MAX_CHAR_SIZE);                                     // Clear the data buffer
-    snprintf(data, EXAMPLE_MAX_CHAR_SIZE, "%s %s!\n", "Nihao", card->cid.name); // Writing data
-    ret = s_example_write_file(file_nihao, data);                               // Writing data to a file
-    if (ret != ESP_OK)
-    {
-        return ESP_FAIL;
-    }
-
-    // Open and read the newly created file
-    ret = s_example_read_file(file_nihao);
-    if (ret != ESP_OK)
-    {
-        return ESP_FAIL;
-    }
-
-    ret = list_directory(MOUNT_POINT "/profiles", ".json", handle_filename1);
-    if (ret != ESP_OK)
-    {
-        return ESP_FAIL;
-    }
-
-    // All done, unmount partition and disable SPI peripheral
-    ret = close_sdcard();
-    return ret;
 }
