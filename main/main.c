@@ -3,22 +3,37 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "display/wavesharelcd7/display_init.h"
-#include "ui/view01.h"
+#include "ui/profile_selection.h"
+#include "sdcard/sd_card.h"
+#include "de1/profile.h"
 
 static char *TAG = "de1";
+
+
 
 void app_main(void)
 {
     ESP_LOGI(TAG, "Hello Decent");
     display_init();
-    // touch_init();
+    touch_init();
     ESP_ERROR_CHECK(lvgl_init());
 
     // Setup backlight
-    ESP_ERROR_CHECK(lcd_bl_on());
+    // ESP_ERROR_CHECK(lcd_bl_on());
 
     // Create UI
-    make_widget_tree();
+    make_profile_selection_view();
+
+    ESP_LOGI(TAG, "Call sd_card_init()");
+    ESP_ERROR_CHECK(sd_card_init());
+    ESP_ERROR_CHECK(init_profiles());
+    esp_err_t ret = read_profiles();
+    ESP_ERROR_CHECK(close_sdcard());
+
+    // sd_card_test();
+
+
+    lcd_bl_on();
 
     while (1)
     {
