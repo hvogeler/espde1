@@ -159,10 +159,10 @@ void display_init(void)
 
 // bool check_device_exists(uint8_t addr) {
 //     printf("Checking if device 0x%02X exists...\n", addr);
-    
-//     esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, addr, NULL, 0, 
+
+//     esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, addr, NULL, 0,
 //                                               100 / portTICK_PERIOD_MS);
-    
+
 //     if (ret == ESP_OK) {
 //         printf("Device 0x%02X found\n", addr);
 //         return true;
@@ -172,71 +172,72 @@ void display_init(void)
 //     }
 // }
 
+// set all EXIO pins of the GPIO Extender to OUTPUT
+// CH422G configuration register is at i2c address 0x24
+// CH422G EXIO command register is at i2c address 0x38
+// Bits of 0x38 correspond to EXIO pins:
+// EXIO PIN 0: not used, set LOW
+// EXIO PIN 1: Touch Reset. To reset, pull LOW.
+// EXIO PIN 2: LCD Backlight. HIGH = ON, LOW = OFF
+// EXIO PIN 3: LCD Reset. LOW = reset. 
+// EXIO PIN 4: TF Card SPI CS. LOW = CS active
+// EXIO PIN 5: USB/CAN switch. LOW = USB
+// EXIO PIN 6: not used, set LOW
+// EXIO PIN 7: not used, set LOW
+//
+void init_ch422()
+{
+    ESP_LOGI(TAG, "Set CH422G EXIO pins to OUTPUT");
+    uint8_t write_buf = 0x01;
+    esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device 0x24, value %02X OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device 0x24 %02X FAILED", write_buf);
+        return;
+    }
+}
+
 // Reset the touch screen
 void waveshare_esp32_s3_touch_reset()
 {
     vTaskDelay(pdMS_TO_TICKS(100));
-    ESP_LOGI(TAG, "A");
-    // check_device_exists(0x24);
-    uint8_t write_buf = 0x00;
-    esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    init_ch422();
+
+    vTaskDelay(pdMS_TO_TICKS(100));
+    ESP_LOGI(TAG, "Reset Touch LCD GT911 chip");
+
+    // 00011100 = 0x1C, pull pin 1 to low, backlight on (PIN2 HIGH) and TFCard disabled (PIN4 high), USB stays enabled (PIN5 low)
+    uint8_t write_buf = 0x1C;
+    esp_err_t ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
     if (ret == ESP_OK)
     {
-        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+        ESP_LOGI(TAG, "i2c_master_write_to_device 0x38, value %02X OK", write_buf);
     }
     else
     {
-        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        ESP_LOGE(TAG, "i2c_master_write_to_device 0x38 %02X FAILED", write_buf);
         return;
     }
 
+    // 00011110 = 0x1E, pull pin 1 to high, backlight on (PIN2 HIGH) and TFCard disabled (PIN4 high), USB stays enabled (PIN5 low)
     vTaskDelay(pdMS_TO_TICKS(100));
-    write_buf = 0x01;
-    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
-    }
-    else
-    {
-        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
-        return;
-    }
-    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
-    ESP_LOGI(TAG, "B");
-    vTaskDelay(pdMS_TO_TICKS(100));
-
-    // Reset the touch screen. It is recommended to reset the touch screen before using it.
-    // check_device_exists(0x38);
-    write_buf = 0x00; //0x2C;
+    write_buf = 0x1E;
     ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
     if (ret == ESP_OK)
     {
-        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
+        ESP_LOGI(TAG, "i2c_master_write_to_device 0x38, value %02X OK", write_buf);
     }
     else
     {
-        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
+        ESP_LOGE(TAG, "i2c_master_write_to_device 0x38 %02X FAILED", write_buf);
         return;
     }
-    ESP_LOGI(TAG, "C");
-    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
-    vTaskDelay(pdMS_TO_TICKS(100));
-    gpio_set_level(GPIO_INPUT_IO_4, 0);
-    vTaskDelay(pdMS_TO_TICKS(100));
-    write_buf = 0x2E;
-    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "i2c_master_write_to_device %d OK", write_buf);
-    }
-    else
-    {
-        ESP_LOGE(TAG, "i2c_master_write_to_device %d FAILED", write_buf);
-        return;
-    }
-    ESP_LOGI(TAG, "D");
 
+    // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
     vTaskDelay(pdMS_TO_TICKS(100));
 }

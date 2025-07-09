@@ -16,5 +16,5 @@
 // Function prototypes for initializing and testing SD card functions
 esp_err_t sd_card_init();
 esp_err_t sd_card_test();
-
-
+esp_err_t list_directory(const char *path, const char *extension, void filename_cb(char * filename));
+esp_err_t close_sdcard();

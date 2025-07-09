@@ -1,4 +1,5 @@
 #include "sd_card.h"
+#include <sys/dirent.h>
 
 static const char *TAG = "sd_card";
 
@@ -58,53 +59,158 @@ static esp_err_t s_example_read_file(const char *path)
     return ESP_OK;
 }
 
+bool has_extension(const char *filename, const char *extension)
+{
+    if (filename == NULL || extension == NULL)
+    {
+        return false;
+    }
+
+    const char *dot = strrchr(filename, '.');
+    if (dot == NULL)
+    {
+        return false;
+    }
+
+    // Case-insensitive comparison
+    return strcasecmp(dot, extension) == 0;
+}
+
+u_int16_t count_files_in_dir(const char *path, const char *extension)
+{
+    DIR *dir = opendir(path);
+    if (dir == NULL)
+    {
+        ESP_LOGE(TAG, "Failed to open directory %s", path);
+        return ESP_FAIL;
+    }
+
+    struct dirent *entry;
+    struct stat file_stat;
+    char full_path[512];
+    int count = 0;
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (entry->d_name[0] == '.')
+        {
+            continue;
+        }
+        if (extension != NULL)
+        {
+            // Check if file has .json extension
+            if (!has_extension(entry->d_name, extension))
+            {
+                continue;
+            }
+        }
+
+        snprintf(full_path, sizeof(full_path), "%s/%s", path, entry->d_name);
+        if (stat(full_path, &file_stat) == 0)
+        {
+            if (!S_ISDIR(file_stat.st_mode))
+            {
+                ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
+                count++;
+            }
+        }
+    }
+    ESP_LOGI(TAG, "Diretory: %s contains %d files", path, count);
+    return count;
+}
+
+esp_err_t list_directory(const char *path, const char *extension, void filename_cb(char * filename))
+{
+    DIR *dir = opendir(path);
+    if (dir == NULL)
+    {
+        ESP_LOGE(TAG, "Failed to open directory %s", path);
+        return ESP_FAIL;
+    }
+
+    ESP_LOGI(TAG, "Listing diretory: %s", path);
+
+    struct dirent *entry;
+    struct stat file_stat;
+    char full_path[512];
+
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (entry->d_name[0] == '.')
+        {
+            continue;
+        }
+        if (extension != NULL)
+        {
+            // Check if file has .json extension
+            if (!has_extension(entry->d_name, extension))
+            {
+                continue;
+            }
+        }
+
+        snprintf(full_path, sizeof(full_path), "%s/%s", path, entry->d_name);
+        if (stat(full_path, &file_stat) == 0)
+        {
+            if (!S_ISDIR(file_stat.st_mode))
+            {
+                // ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
+                filename_cb(entry->d_name);
+            }
+        }
+    }
+    return ESP_OK;
+}
+
 /**
  * @brief i2c master initialization
  */
-esp_err_t i2c_master_init(void)
-{
-    int i2c_master_port = I2C_MASTER_NUM;
+// esp_err_t i2c_master_init(void)
+// {
+//     int i2c_master_port = I2C_MASTER_NUM;
 
-    // Configure I2C parameters
-    i2c_config_t conf = {
-        .mode = I2C_MODE_MASTER,                // Set to master mode
-        .sda_io_num = I2C_MASTER_SDA_IO,        // Set SDA pin
-        .scl_io_num = I2C_MASTER_SCL_IO,        // Set SCL pin
-        .sda_pullup_en = GPIO_PULLUP_ENABLE,    // Enable SDA pull-up
-        .scl_pullup_en = GPIO_PULLUP_ENABLE,    // Enable SCL pull-up
-        .master.clk_speed = I2C_MASTER_FREQ_HZ, // Set I2C clock speed
-    };
+//     // Configure I2C parameters
+//     i2c_config_t conf = {
+//         .mode = I2C_MODE_MASTER,                // Set to master mode
+//         .sda_io_num = I2C_MASTER_SDA_IO,        // Set SDA pin
+//         .scl_io_num = I2C_MASTER_SCL_IO,        // Set SCL pin
+//         .sda_pullup_en = GPIO_PULLUP_ENABLE,    // Enable SDA pull-up
+//         .scl_pullup_en = GPIO_PULLUP_ENABLE,    // Enable SCL pull-up
+//         .master.clk_speed = I2C_MASTER_FREQ_HZ, // Set I2C clock speed
+//     };
 
-    // Apply I2C configuration
-    i2c_param_config(i2c_master_port, &conf);
+//     // Apply I2C configuration
+//     i2c_param_config(i2c_master_port, &conf);
 
-    // Install I2C driver
-    return i2c_driver_install(i2c_master_port, conf.mode, I2C_MASTER_RX_BUF_DISABLE, I2C_MASTER_TX_BUF_DISABLE, 0);
-}
+//     // Install I2C driver
+//     return i2c_driver_install(i2c_master_port, conf.mode, I2C_MASTER_RX_BUF_DISABLE, I2C_MASTER_TX_BUF_DISABLE, 0);
+// }
 
 esp_err_t sd_card_init()
 {
-    ESP_LOGI(TAG, "*** A");
     esp_err_t ret;
     // Initialize I2C
     // ESP_ERROR_CHECK(i2c_master_init());
-    ESP_LOGI(TAG, "*** B");
+
+    ESP_LOGI(TAG, "Activate SD Card CS");
 
     // Control CH422G to pull down the CS pin of the SD
-    uint8_t write_buf = 0x01;
-    i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
-    write_buf = 0x0A;
-    i2c_master_write_to_device(I2C_MASTER_NUM, 0x24, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
-
-    ESP_LOGI(TAG, "*** C");
+    // 00001110 = 0x0E, pull PIN4 to LOW, backlight on (PIN2 HIGH), Touch Reset disabled (PIN1 high), USB stays enabled (PIN5 low)
+    uint8_t write_buf = 0x0E;
+    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    if (ret == ESP_OK)
+    {
+        ESP_LOGI(TAG, "i2c_master_write_to_device 0x38, value %02X OK", write_buf);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "i2c_master_write_to_device 0x38 %02X FAILED", write_buf);
+        return ESP_FAIL;
+    }
 
     // Options for mounting the filesystem
     esp_vfs_fat_sdmmc_mount_config_t mount_config = {
-#ifdef CONFIG_EXAMPLE_FORMAT_IF_MOUNT_FAILED
-        .format_if_mount_failed = true, // If mount fails, format the card
-#else
-        .format_if_mount_failed = false, // If mount fails, do not format card
-#endif
+        // .format_if_mount_failed = true, // If mount fails, format the card
+        .format_if_mount_failed = false,  // If mount fails, do not format card
         .max_files = 5,                   // Maximum number of files
         .allocation_unit_size = 16 * 1024 // Set allocation unit size
     };
@@ -132,7 +238,7 @@ esp_err_t sd_card_init()
 
     // Configure SD card slot
     sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.gpio_cs = GPIO_PIN_CS; // Set CS pin
+    slot_config.gpio_cs = GPIO_PIN_CS; // Set CS pin. Note: GPIO_PIN_CS is -1 because CS is activated via CH422G GPIO extender.
     slot_config.host_id = host.slot;   // Set host ID
 
     // Mounting filesystem
@@ -160,6 +266,20 @@ esp_err_t sd_card_init()
     // Filesystem mounted
     ESP_LOGW(TAG, "Filesystem mounted");
     return ESP_OK;
+}
+
+esp_err_t close_sdcard() {
+    // All done, unmount partition and disable SPI peripheral
+    esp_vfs_fat_sdcard_unmount(mount_point, card);
+    ESP_LOGW(TAG, "Card unmounted");
+
+    // Deinitialize the SPI bus after all devices are removed
+    spi_bus_free(host.slot);
+    return ESP_OK;
+}
+
+void handle_filename1(char *fn) {
+    ESP_LOGI("filename_cb", "File: %s", fn);
 }
 
 esp_err_t sd_card_test()
@@ -241,11 +361,13 @@ esp_err_t sd_card_test()
         return ESP_FAIL;
     }
 
-    // All done, unmount partition and disable SPI peripheral
-    esp_vfs_fat_sdcard_unmount(mount_point, card);
-    ESP_LOGW(TAG, "Card unmounted");
+    ret = list_directory(MOUNT_POINT "/profiles", ".json", handle_filename1);
+    if (ret != ESP_OK)
+    {
+        return ESP_FAIL;
+    }
 
-    // Deinitialize the SPI bus after all devices are removed
-    spi_bus_free(host.slot);
-    return ESP_OK;
+    // All done, unmount partition and disable SPI peripheral
+    ret = close_sdcard();
+    return ret;
 }
