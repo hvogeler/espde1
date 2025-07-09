@@ -8,8 +8,11 @@
 
 static char *TAG = "de1";
 
-void handle_filename(char *fn) {
+void handle_filename(char *fn)
+{
     ESP_LOGI(TAG, "File: %s", fn);
+    add_filename(fn);
+    // vTaskDelay(pdMS_TO_TICKS(10));
 }
 
 void app_main(void)
@@ -29,27 +32,17 @@ void app_main(void)
     if (sd_card_init() == ESP_OK)
     {
         ESP_LOGI(TAG, "sd_card_init() successful");
-    } else {
+    }
+    else
+    {
         ESP_LOGI(TAG, "sd_card_init() failed");
     }
     // sd_card_test();
 
     esp_err_t ret = list_directory("/sdcard/profiles", ".json", handle_filename);
     close_sdcard();
-    
-    vTaskDelay(pdMS_TO_TICKS(1000));
-
-    lcd_bl_off();
-    vTaskDelay(pdMS_TO_TICKS(1000));
 
     lcd_bl_on();
-    vTaskDelay(pdMS_TO_TICKS(1000));
-
-    lcd_bl_off();
-    vTaskDelay(pdMS_TO_TICKS(1000));
-
-    lcd_bl_on();
-    vTaskDelay(pdMS_TO_TICKS(1000));
 
     while (1)
     {
