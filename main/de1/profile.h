@@ -17,3 +17,4 @@ typedef struct
 
 esp_err_t init_profiles();
 esp_err_t read_profiles();
+profile_t *get_profile(int idx);

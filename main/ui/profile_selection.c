@@ -1,6 +1,6 @@
 #include "profile_selection.h"
-#include "../util.h"
 #include "../de1/profile.h"
+#include "../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
 #include "ui/fonts/roboto_bold_40.h"
@@ -35,6 +35,7 @@ static const char *TAG = "view01";
 // }
 
 #define MAX_FILE_NAMES 256
+#define PROFILE_IDX_PROP ()
 
 static lv_obj_t *file_list;
 static lv_obj_t *file_btns[MAX_FILE_NAMES];
@@ -66,19 +67,36 @@ void make_profile_selection_view()
     lvgl_port_unlock();
 }
 
-void add_profile_item(char *profile_name)
+static void file_btn_cb(lv_event_t *e)
 {
-    if (file_btns_idx >= MAX_FILE_NAMES || profile_name == NULL)
+    ESP_LOGI(TAG, "profile item pressed");
+    if (lv_event_get_code(e) == LV_EVENT_PRESSED)
+    {
+        lv_obj_t *btn = lv_event_get_target(e);
+
+        // Get the stored integer
+        int profile_id = (int)(intptr_t)lv_obj_get_user_data(btn);
+
+        profile_t *profile = get_profile(profile_id);
+        ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
+    }
+}
+
+void add_profile_item(profile_t *profile, int idx)
+{
+    if (file_btns_idx >= MAX_FILE_NAMES || profile == NULL)
     {
         return;
     }
 
     if (lvgl_port_lock(1000))
     {
-        ESP_LOGI(TAG, "Adding '%s' to list", profile_name);
+        ESP_LOGI(TAG, "Adding '%s' to list", profile->name);
         char buf[MAX_PROFILE_NAME_LEN] = {0};
-        trim_string(profile_name, buf, 30);
+        trim_string(profile->name, buf, 30);
         lv_obj_t *file_btn = lv_list_add_button(file_list, NULL, buf);
+        lv_obj_set_user_data(file_btn, (void *)(intptr_t)idx);
+        lv_obj_add_event_cb(file_btn, file_btn_cb, LV_EVENT_PRESSED, NULL);
         lv_obj_set_style_text_font(file_btn, &roboto_regular_20, LV_PART_MAIN);
         lv_obj_set_style_bg_color(file_btn, lv_color_black(), LV_PART_MAIN);
         // lv_obj_set_style_bg_color(file_btn, lv_color_hex(0x007777), LV_PART_MAIN | LV_PART_SELECTED);

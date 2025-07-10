@@ -7,7 +7,8 @@
 
 static char *TAG = "profile";
 static profile_t *profiles;
-static int profile_idx = 0;
+static int profile_idx = -1;
+static SemaphoreHandle_t profile_mutex = NULL;
 
 esp_err_t init_profiles()
 {
@@ -16,7 +17,7 @@ esp_err_t init_profiles()
     {
         return ESP_ERR_NO_MEM;
     }
-    strcpy(profiles[1].filename, "sdf");
+    profile_mutex = xSemaphoreCreateMutex();
     return ESP_OK;
 }
 
@@ -33,6 +34,57 @@ void destroy_profiles()
     {
         heap_caps_free(profiles);
     }
+
+    profile_idx = -1;
+}
+
+// Comparison function for sorting by name (alphabetical)
+int compare_by_name(const void *a, const void *b)
+{
+    const profile_t *prof1 = (const profile_t *)a;
+    const profile_t *prof2 = (const profile_t *)b;
+
+    return strcmp(prof1->name, prof2->name);
+}
+
+static void sort_profiles()
+{
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        qsort(profiles, profile_idx + 1, sizeof(profile_t), compare_by_name);
+        xSemaphoreGive(profile_mutex);
+    }
+}
+
+static void add_profiles_to_ui()
+{
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        ESP_LOGI(TAG, "profiles: %d", profile_idx);
+        for (int i = 0; i <= profile_idx; i++)
+        {
+            ESP_LOGI(TAG, "   %s", profiles[i].name);
+            add_profile_item(&profiles[i], i);
+        }
+        xSemaphoreGive(profile_mutex);
+    }
+}
+
+profile_t *get_profile(int idx)
+{
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        if (idx > profile_idx)
+        {
+            xSemaphoreGive(profile_mutex);
+            return NULL;
+        }
+        profile_t *ret = &profiles[idx];
+        xSemaphoreGive(profile_mutex);
+        return ret;
+    }
+    xSemaphoreGive(profile_mutex);
+    return NULL;
 }
 
 esp_err_t handle_filename_cb(char *fn)
@@ -62,27 +114,32 @@ esp_err_t handle_filename_cb(char *fn)
         }
         return ESP_FAIL;
     }
-
     cJSON *title_item = cJSON_GetObjectItem(profile_json, "title");
     char *title = cJSON_GetStringValue(title_item);
     if (title != NULL)
     {
         ESP_LOGI(TAG, "Profile Title: %s", title);
+        profile_idx++;
         strcpy(profiles[profile_idx].filename, fn);
         strcpy(profiles[profile_idx].name, title);
         profiles[profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
         strcpy(profiles[profile_idx].content, content);
-        add_profile_item(profiles[profile_idx].name);
-        profile_idx++;
     }
     cJSON_Delete(title_item);
-    heap_caps_free(content);
 
+    heap_caps_free(content);
     return ESP_OK;
 }
 
 esp_err_t read_profiles()
 {
-    esp_err_t ret = list_directory(PROFILES_DIR, ".json", handle_filename_cb);
-    return ret;
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        esp_err_t ret = list_directory(PROFILES_DIR, ".json", handle_filename_cb);
+        sort_profiles();
+        add_profiles_to_ui();
+        xSemaphoreGive(profile_mutex);
+        return ret;
+    }
+    return ESP_FAIL;
 }
