@@ -72,19 +72,32 @@ static void add_profiles_to_ui()
 
 profile_t *get_profile(int idx)
 {
+    if (idx > profile_idx)
+    {
+        return NULL;
+    }
+
     if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
     {
-        if (idx > profile_idx)
-        {
-            xSemaphoreGive(profile_mutex);
-            return NULL;
-        }
         profile_t *ret = &profiles[idx];
         xSemaphoreGive(profile_mutex);
         return ret;
     }
-    xSemaphoreGive(profile_mutex);
     return NULL;
+}
+
+void set_selected(int idx, bool value)
+{
+    if (idx > profile_idx)
+    {
+        return;
+    }
+
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        profiles[idx].isSelected = value;
+        xSemaphoreGive(profile_mutex);
+    }
 }
 
 esp_err_t handle_filename_cb(char *fn)
@@ -118,12 +131,16 @@ esp_err_t handle_filename_cb(char *fn)
     char *title = cJSON_GetStringValue(title_item);
     if (title != NULL)
     {
-        ESP_LOGI(TAG, "Profile Title: %s", title);
-        profile_idx++;
-        strcpy(profiles[profile_idx].filename, fn);
-        strcpy(profiles[profile_idx].name, title);
-        profiles[profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
-        strcpy(profiles[profile_idx].content, content);
+        if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+        {
+            ESP_LOGI(TAG, "Profile Title: %s", title);
+            profile_idx++;
+            strcpy(profiles[profile_idx].filename, fn);
+            strcpy(profiles[profile_idx].name, title);
+            profiles[profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+            strcpy(profiles[profile_idx].content, content);
+            xSemaphoreGive(profile_mutex);
+        }
     }
     cJSON_Delete(title_item);
 
@@ -133,13 +150,8 @@ esp_err_t handle_filename_cb(char *fn)
 
 esp_err_t read_profiles()
 {
-    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
-    {
-        esp_err_t ret = list_directory(PROFILES_DIR, ".json", handle_filename_cb);
-        sort_profiles();
-        add_profiles_to_ui();
-        xSemaphoreGive(profile_mutex);
-        return ret;
-    }
-    return ESP_FAIL;
+    esp_err_t ret = list_directory(PROFILES_DIR, ".json", handle_filename_cb);
+    sort_profiles();
+    add_profiles_to_ui();
+    return ret;
 }

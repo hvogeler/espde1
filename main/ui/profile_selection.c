@@ -78,6 +78,24 @@ static void file_btn_cb(lv_event_t *e)
         int profile_id = (int)(intptr_t)lv_obj_get_user_data(btn);
 
         profile_t *profile = get_profile(profile_id);
+        bool new_selected = profile->isSelected ? false : true;
+        set_selected(profile_id, new_selected);
+        if (new_selected)
+        {
+            ESP_LOGI(TAG, "SELECT Profile %s", profile->name);
+            char buf[68] = {0};
+            strcat(buf, profile->name);
+            strcat(buf, " (*)");
+            lv_obj_t *btn_lbl = lv_obj_get_child(btn, 0);
+            lv_label_set_text(btn_lbl, buf);
+        }
+        else
+        {
+            ESP_LOGI(TAG, "DE-SELECT Profile %s", profile->name);
+            lv_obj_t *btn_lbl = lv_obj_get_child(btn, 0);
+            lv_label_set_text(btn_lbl, profile->name);
+        }
+
         ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
     }
 }
