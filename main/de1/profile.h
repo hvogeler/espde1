@@ -3,13 +3,16 @@
 #include "sdcard/sd_card.h"
 
 #define PROFILES_DIR MOUNT_POINT "/profiles"
-#define MAX_PROFILES 256
+#define MAX_PROFILES 100
+#define MAX_PROFILE_NAME_LEN 64
+#define MAX_FILENAME_LEN 256
 
 typedef struct
 {
-    char name[64];
-    char filename[256];
+    char name[MAX_PROFILE_NAME_LEN];
+    char filename[MAX_FILENAME_LEN];
     bool isSelected;
+    char *content;
 } profile_t;
 
 esp_err_t init_profiles();

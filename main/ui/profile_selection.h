@@ -3,4 +3,4 @@
 
 
 void make_profile_selection_view(void);
-void add_profile_name(char *profile_name);
+void add_profile_item(char *profile_name);

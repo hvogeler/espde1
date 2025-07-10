@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS 
         "main.c"
+        "util.c"
         "display/wavesharelcd7/display_init.c"
         "ui/profile_selection.c"
         "ui/fonts/roboto_bold_40.c"      

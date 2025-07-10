@@ -6,7 +6,7 @@
 #include "cJSON.h"
 
 static char *TAG = "profile";
-profile_t *profiles;
+static profile_t *profiles;
 static int profile_idx = 0;
 
 esp_err_t init_profiles()
@@ -22,11 +22,26 @@ esp_err_t init_profiles()
 
 void destroy_profiles()
 {
-    heap_caps_free(profiles);
+    for (int i = 0; i < profile_idx; i++)
+    {
+        if (profiles[i].content != NULL)
+        {
+            heap_caps_free(profiles[i].content);
+        }
+    }
+    if (profiles != NULL)
+    {
+        heap_caps_free(profiles);
+    }
 }
 
 esp_err_t handle_filename_cb(char *fn)
 {
+    if (profiles == NULL)
+    {
+        return ESP_ERR_NO_MEM;
+    }
+
     char file_path[MAX_FILE_NAME_LEN] = {0};
     snprintf(file_path, MAX_FILE_NAME_LEN, "%s/%s", PROFILES_DIR, fn);
 
@@ -55,9 +70,12 @@ esp_err_t handle_filename_cb(char *fn)
         ESP_LOGI(TAG, "Profile Title: %s", title);
         strcpy(profiles[profile_idx].filename, fn);
         strcpy(profiles[profile_idx].name, title);
-        add_profile_name(profiles[profile_idx].name);
+        profiles[profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        strcpy(profiles[profile_idx].content, content);
+        add_profile_item(profiles[profile_idx].name);
         profile_idx++;
     }
+    cJSON_Delete(title_item);
     heap_caps_free(content);
 
     return ESP_OK;
