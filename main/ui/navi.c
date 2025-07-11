@@ -11,7 +11,7 @@ enum Screen
 };
 
 static lv_obj_t *screens[MAX_SCREENS] = {0};
-static int current_screen = PROFILE_SELECTION;
+static uint16_t current_screen = PROFILE_SELECTION;
 
 void navi_init()
 {
@@ -41,6 +41,15 @@ void navi_next_screen()
     if (lvgl_port_lock(100))
     {
         lv_screen_load(screens[(++current_screen) % MAX_SCREENS]);
+        lvgl_port_unlock();
+    }
+}
+
+void navi_previous_screen()
+{
+    if (lvgl_port_lock(100))
+    {
+        lv_screen_load(screens[(--current_screen) % MAX_SCREENS]);
         lvgl_port_unlock();
     }
 }

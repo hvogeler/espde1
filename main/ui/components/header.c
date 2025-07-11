@@ -2,6 +2,7 @@
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/fonts/roboto_regular_20.h"
 #include "ui/fonts/roboto_bold_40.h"
+#include "../navi.h"
 
 static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
 static lv_obj_t *btn_back, *btn_next;
@@ -22,7 +23,8 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lv_obj_set_flex_align(pane_header, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     btn_back = lv_button_create(pane_header);
-    lv_obj_set_style_bg_color(btn_back, lv_color_hex(0x555555), LV_PART_MAIN);
+    lv_obj_add_event_cb(btn_back, navi_previous_screen, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_style_bg_color(btn_back, lv_color_hex(0x000000), LV_PART_MAIN);
     lv_obj_set_style_text_font(btn_back, &roboto_regular_16, LV_PART_MAIN);
     lbl_back = lv_label_create(btn_back);
     lv_label_set_text(lbl_back, LV_SYMBOL_LEFT);
@@ -37,7 +39,9 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lv_obj_set_style_text_font(lbl_title, &roboto_regular_16, LV_PART_MAIN);
 
     btn_next = lv_btn_create(pane_header);
-    lv_obj_set_style_bg_color(btn_next, lv_color_hex(0x555555), LV_PART_MAIN);
+        lv_obj_add_event_cb(btn_next, navi_next_screen, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_set_style_bg_color(btn_next, lv_color_hex(0x000000), LV_PART_MAIN);
     lbl_next = lv_label_create(btn_next);
     lv_obj_set_style_text_color(lbl_next, lv_color_hex(0xffffff), LV_PART_MAIN);
     lv_label_set_text(lbl_next, LV_SYMBOL_RIGHT);

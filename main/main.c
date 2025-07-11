@@ -28,15 +28,6 @@ void app_main(void)
     esp_err_t ret = profiles_load();
     ESP_ERROR_CHECK(close_sdcard());
 
-    vTaskDelay(pdMS_TO_TICKS(500));
-
-    navi_next_screen();
-    // vTaskDelay(pdMS_TO_TICKS(3000));
-
-    // navi_next_screen();
-
-    // sd_card_test();
-
     lcd_bl_on();
 
     while (1)

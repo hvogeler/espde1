@@ -29,7 +29,7 @@ void make_brew_screen(lv_obj_t *screen)
 
     // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
 
-    lv_obj_t *header = header_create(screen, "Brew");
+    lv_obj_t *header = header_create(screen, TITLE);
     // lv_obj_set_style_height(header, 20, LV_PART_MAIN);
     pane_main = lv_obj_create(screen);
     lv_obj_set_width(pane_main, lv_pct(100));
