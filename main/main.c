@@ -3,13 +3,11 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "display/wavesharelcd7/display_init.h"
-#include "ui/profile_selection.h"
+#include "ui/navi.h"
 #include "sdcard/sd_card.h"
 #include "de1/profile.h"
 
 static char *TAG = "de1";
-
-
 
 void app_main(void)
 {
@@ -22,7 +20,7 @@ void app_main(void)
     // ESP_ERROR_CHECK(lcd_bl_on());
 
     // Create UI
-    make_profile_selection_view();
+    navi_init();
 
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_card_init());
@@ -30,8 +28,14 @@ void app_main(void)
     esp_err_t ret = profiles_load();
     ESP_ERROR_CHECK(close_sdcard());
 
-    // sd_card_test();
+    vTaskDelay(pdMS_TO_TICKS(3000));
 
+    navi_next_screen();
+    vTaskDelay(pdMS_TO_TICKS(3000));
+
+    navi_next_screen();
+
+    // sd_card_test();
 
     lcd_bl_on();
 

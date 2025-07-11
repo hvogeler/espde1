@@ -9,53 +9,22 @@
 
 static const char *TAG = "view01";
 
-// static lv_obj_t *lbl_weight, *lbl_battery;
-// static lv_obj_t *lbl_unit, *lbl_timer, *lbl_seconds;
-// static lv_obj_t *btn_connect, *btn_tare, *btn_timer;
-// static lv_obj_t *lbl_connect, *lbl_tare, *lbl_reset;
-// static lv_obj_t *img_battery;
-// static lv_style_t style_pane, style_btn;
-
-// static bool on = false;
-// bool is_on()
-// {
-//     return on;
-// }
-
-// void toggle_on()
-// {
-//     ESP_LOGI(TAG, "%s Pressed", is_on() ? "OFF" : "ON");
-
-//     on = !on;
-//     if (lvgl_port_lock(1000))
-//     {
-//         lv_label_set_text(lbl_connect, is_on() ? "OFF" : "ON");
-//         lvgl_port_unlock();
-//     }
-// }
-
 #define MAX_FILE_NAMES 256
 #define PROFILE_IDX_PROP ()
 
 static lv_obj_t *file_list;
-// static lv_obj_t *file_btns[MAX_FILE_NAMES];
-// static char *filenames[MAX_FILE_NAMES];
-// static int file_btns_idx = 0;
 
-void make_profile_selection_view()
+void make_profile_selection_screen(lv_obj_t *screen)
 {
-    // setup screen
-    lv_obj_t *screen = lv_scr_act();
 
-    /* Task lock */
-    lvgl_port_lock(1000);
+    // lv_obj_set_layout(screen, LV_LAYOUT_FLEX);
 
     // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_layout(screen, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_START);
-    lv_obj_set_style_text_color(lv_screen_active(), lv_color_hex(0xffffff), LV_PART_MAIN);
+    lv_obj_set_style_text_color(screen, lv_color_hex(0xffffff), LV_PART_MAIN);
 
     file_list = lv_list_create(screen);
     // lv_obj_set_flex_grow(file_list, 1);
@@ -63,8 +32,6 @@ void make_profile_selection_view()
     lv_obj_set_width(file_list, lv_pct(50));
     lv_obj_set_style_bg_color(file_list, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_style_border_color(file_list, lv_color_hex(0x888888), LV_PART_MAIN);
-
-    lvgl_port_unlock();
 }
 
 static void file_btn_cb(lv_event_t *e)
@@ -121,26 +88,3 @@ void add_profile_item(int profile_idx)
         lvgl_port_unlock();
     }
 }
-
-// void add_filename(char *fn)
-// {
-//     if (filenames_cursor >= MAX_FILE_NAMES || fn == NULL)
-//     {
-//         return;
-//     }
-
-//     if (lvgl_port_lock(1000))
-//     {
-//         ESP_LOGI(TAG, "fn = %s", fn);
-//         char *tmp = lv_strndup(fn, lv_strlen(fn));
-//         filenames[filenames_cursor] = tmp;
-//         if (tmp != NULL)
-//         {
-//             ESP_LOGI(TAG, "Adding '%s' to list", tmp);
-//             lv_obj_t *file_btn = lv_list_add_button(file_list, LV_SYMBOL_FILE, tmp);
-//             file_btns[filenames_cursor] = file_btn;
-//             filenames_cursor++;
-//         }
-//         lvgl_port_unlock();
-//     }
-// }
