@@ -6,6 +6,7 @@ idf_component_register(
         "ui/profile_selection.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
+        "ui/fonts/roboto_regular_16.c"   
         "ui/fonts/roboto_regular_20.c"   
         "sdcard/sd_card.c"   
         "de1/profile.c"

@@ -3,4 +3,4 @@
 #include "../de1/profile.h"
 
 void make_profile_selection_view(void);
-void add_profile_item(profile_t *, int);
+void add_profile_item(int);

@@ -6,24 +6,37 @@
 #include "cJSON.h"
 
 static char *TAG = "profile";
-static profile_t *profiles;
-static int profile_idx = -1;
+static profile_t *profiles = NULL;
+static int last_profile_idx = -1;
 static SemaphoreHandle_t profile_mutex = NULL;
 
-esp_err_t init_profiles()
+esp_err_t profiles_init()
 {
-    profiles = heap_caps_malloc(sizeof(profile_t) * MAX_PROFILES, MALLOC_CAP_SPIRAM);
+    if (profiles != NULL)
+    {
+        profiles_destroy();
+    }
+    profiles = heap_caps_calloc(MAX_PROFILES, sizeof(profile_t), MALLOC_CAP_SPIRAM);
     if (profiles == NULL)
     {
         return ESP_ERR_NO_MEM;
     }
-    profile_mutex = xSemaphoreCreateMutex();
+    if (profile_mutex == NULL)
+    {
+        profile_mutex = xSemaphoreCreateMutex();
+    }
+    last_profile_idx = -1;
     return ESP_OK;
 }
 
-void destroy_profiles()
+void profiles_destroy()
 {
-    for (int i = 0; i < profile_idx; i++)
+    if (profiles == NULL)
+    {
+        return;
+    }
+
+    for (int i = 0; i < last_profile_idx; i++)
     {
         if (profiles[i].content != NULL)
         {
@@ -34,12 +47,12 @@ void destroy_profiles()
     {
         heap_caps_free(profiles);
     }
-
-    profile_idx = -1;
+    profiles = NULL;
+    last_profile_idx = -1;
 }
 
 // Comparison function for sorting by name (alphabetical)
-int compare_by_name(const void *a, const void *b)
+static int compare_by_name(const void *a, const void *b)
 {
     const profile_t *prof1 = (const profile_t *)a;
     const profile_t *prof2 = (const profile_t *)b;
@@ -51,44 +64,40 @@ static void sort_profiles()
 {
     if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
     {
-        qsort(profiles, profile_idx + 1, sizeof(profile_t), compare_by_name);
+        qsort(profiles, last_profile_idx + 1, sizeof(profile_t), compare_by_name);
         xSemaphoreGive(profile_mutex);
     }
 }
 
 static void add_profiles_to_ui()
 {
-    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    ESP_LOGI(TAG, "profiles: %d", last_profile_idx);
+    for (int i = 0; i < last_profile_idx; i++)
     {
-        ESP_LOGI(TAG, "profiles: %d", profile_idx);
-        for (int i = 0; i <= profile_idx; i++)
-        {
-            ESP_LOGI(TAG, "   %s", profiles[i].name);
-            add_profile_item(&profiles[i], i);
-        }
-        xSemaphoreGive(profile_mutex);
+        ESP_LOGI(TAG, "   %s", profiles[i].name);
+        add_profile_item(i);
     }
 }
 
-profile_t *get_profile(int idx)
+profile_t *profiles_get_profile(int idx)
 {
-    if (idx > profile_idx)
+    if (idx > last_profile_idx)
     {
         return NULL;
     }
 
     if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
     {
-        profile_t *ret = &profiles[idx];
+        profile_t *ret = &(profiles[idx]);
         xSemaphoreGive(profile_mutex);
         return ret;
     }
     return NULL;
 }
 
-void set_selected(int idx, bool value)
+void profiles_set_selected(int idx, bool value)
 {
-    if (idx > profile_idx)
+    if (idx > last_profile_idx)
     {
         return;
     }
@@ -105,6 +114,11 @@ esp_err_t handle_filename_cb(char *fn)
     if (profiles == NULL)
     {
         return ESP_ERR_NO_MEM;
+    }
+
+    if (last_profile_idx >= MAX_PROFILES - 1)
+    {
+        return ESP_FAIL;
     }
 
     char file_path[MAX_FILE_NAME_LEN] = {0};
@@ -134,11 +148,11 @@ esp_err_t handle_filename_cb(char *fn)
         if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
         {
             ESP_LOGI(TAG, "Profile Title: %s", title);
-            profile_idx++;
-            strcpy(profiles[profile_idx].filename, fn);
-            strcpy(profiles[profile_idx].name, title);
-            profiles[profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
-            strcpy(profiles[profile_idx].content, content);
+            last_profile_idx++;
+            strcpy(profiles[last_profile_idx].filename, fn);
+            strcpy(profiles[last_profile_idx].name, title);
+            profiles[last_profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+            strcpy(profiles[last_profile_idx].content, content);
             xSemaphoreGive(profile_mutex);
         }
     }
@@ -148,7 +162,7 @@ esp_err_t handle_filename_cb(char *fn)
     return ESP_OK;
 }
 
-esp_err_t read_profiles()
+esp_err_t profiles_load()
 {
     esp_err_t ret = list_directory(PROFILES_DIR, ".json", handle_filename_cb);
     sort_profiles();

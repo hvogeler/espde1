@@ -5,7 +5,7 @@
 #include "esp_log.h"
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
-#include "ui/fonts/roboto_regular_20.h"
+#include "ui/fonts/roboto_regular_16.h"
 
 static const char *TAG = "view01";
 
@@ -38,9 +38,9 @@ static const char *TAG = "view01";
 #define PROFILE_IDX_PROP ()
 
 static lv_obj_t *file_list;
-static lv_obj_t *file_btns[MAX_FILE_NAMES];
+// static lv_obj_t *file_btns[MAX_FILE_NAMES];
 // static char *filenames[MAX_FILE_NAMES];
-static int file_btns_idx = 0;
+// static int file_btns_idx = 0;
 
 void make_profile_selection_view()
 {
@@ -77,14 +77,14 @@ static void file_btn_cb(lv_event_t *e)
         // Get the stored integer
         int profile_id = (int)(intptr_t)lv_obj_get_user_data(btn);
 
-        profile_t *profile = get_profile(profile_id);
+        profile_t *profile = profiles_get_profile(profile_id);
         bool new_selected = profile->isSelected ? false : true;
-        set_selected(profile_id, new_selected);
+        profiles_set_selected(profile_id, new_selected);
         if (new_selected)
         {
             ESP_LOGI(TAG, "SELECT Profile %s", profile->name);
-            char buf[68] = {0};
-            strcat(buf, profile->name);
+            char buf[MAX_PROFILE_NAME_LEN + 4] = {0};
+            trim_string(profile->name, buf, 30);
             strcat(buf, " (*)");
             lv_obj_t *btn_lbl = lv_obj_get_child(btn, 0);
             lv_label_set_text(btn_lbl, buf);
@@ -93,34 +93,31 @@ static void file_btn_cb(lv_event_t *e)
         {
             ESP_LOGI(TAG, "DE-SELECT Profile %s", profile->name);
             lv_obj_t *btn_lbl = lv_obj_get_child(btn, 0);
-            lv_label_set_text(btn_lbl, profile->name);
+            char buf[MAX_PROFILE_NAME_LEN + 4] = {0};
+            trim_string(profile->name, buf, 30);
+            lv_label_set_text(btn_lbl, buf);
         }
 
         ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
     }
 }
 
-void add_profile_item(profile_t *profile, int idx)
+void add_profile_item(int profile_idx)
 {
-    if (file_btns_idx >= MAX_FILE_NAMES || profile == NULL)
-    {
-        return;
-    }
 
     if (lvgl_port_lock(1000))
     {
+        profile_t *profile = profiles_get_profile(profile_idx);
         ESP_LOGI(TAG, "Adding '%s' to list", profile->name);
         char buf[MAX_PROFILE_NAME_LEN] = {0};
         trim_string(profile->name, buf, 30);
         lv_obj_t *file_btn = lv_list_add_button(file_list, NULL, buf);
-        lv_obj_set_user_data(file_btn, (void *)(intptr_t)idx);
+        lv_obj_set_user_data(file_btn, (void *)(intptr_t)profile_idx);
         lv_obj_add_event_cb(file_btn, file_btn_cb, LV_EVENT_PRESSED, NULL);
-        lv_obj_set_style_text_font(file_btn, &roboto_regular_20, LV_PART_MAIN);
+        lv_obj_set_style_text_font(file_btn, &roboto_regular_16, LV_PART_MAIN);
         lv_obj_set_style_bg_color(file_btn, lv_color_black(), LV_PART_MAIN);
         // lv_obj_set_style_bg_color(file_btn, lv_color_hex(0x007777), LV_PART_MAIN | LV_PART_SELECTED);
         lv_obj_set_style_text_color(file_btn, lv_color_hex(0xffffff), LV_PART_MAIN);
-        file_btns[file_btns_idx] = file_btn;
-        file_btns_idx++;
         lvgl_port_unlock();
     }
 }

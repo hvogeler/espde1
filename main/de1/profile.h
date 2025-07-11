@@ -15,7 +15,8 @@ typedef struct
     char *content;
 } profile_t;
 
-esp_err_t init_profiles();
-esp_err_t read_profiles();
-profile_t *get_profile(int idx);
-void set_selected(int idx, bool value);
+void profiles_destroy(void);
+esp_err_t profiles_init(void);
+esp_err_t profiles_load();
+profile_t *profiles_get_profile(int idx);
+void profiles_set_selected(int idx, bool value);
