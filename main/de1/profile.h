@@ -20,3 +20,4 @@ esp_err_t profiles_init(void);
 esp_err_t profiles_load();
 profile_t *profiles_get_profile(int idx);
 void profiles_set_selected(int idx, bool value);
+int *profiles_get_selected(int *count);

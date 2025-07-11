@@ -16,10 +16,6 @@ void app_main(void)
     touch_init();
     ESP_ERROR_CHECK(lvgl_init());
 
-    // Setup backlight
-    // ESP_ERROR_CHECK(lcd_bl_on());
-
-    // Create UI
     navi_init();
 
     ESP_LOGI(TAG, "Call sd_card_init()");

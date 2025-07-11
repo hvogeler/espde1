@@ -109,6 +109,37 @@ void profiles_set_selected(int idx, bool value)
     }
 }
 
+int *profiles_get_selected(int *count)
+{
+    int *profile_indexes = NULL;
+    int profiles_found_count = 0;
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        for (int i = 0; i < last_profile_idx; i++)
+        {
+            if (profiles[i].isSelected)
+            {
+                profiles_found_count++;
+            }
+        }
+        if (profiles_found_count > 0)
+        {
+            profile_indexes = heap_caps_calloc(profiles_found_count, sizeof(int), MALLOC_CAP_SPIRAM);
+            int found_idx = 0;
+            for (int i = 0; i < last_profile_idx; i++)
+            {
+                if (profiles[i].isSelected)
+                {
+                    profile_indexes[found_idx++] = i;
+                }
+            }
+        }
+        xSemaphoreGive(profile_mutex);
+    }
+    *count = profiles_found_count;
+    return profile_indexes;
+}
+
 esp_err_t handle_filename_cb(char *fn)
 {
     if (profiles == NULL)

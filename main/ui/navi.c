@@ -1,7 +1,10 @@
 #include "lvgl.h"
+#include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "profile_selection.h"
 #include "brew_screen.h"
+
+static const char *TAG = "navi";
 
 enum Screen
 {
@@ -26,21 +29,43 @@ void navi_init()
     lvgl_port_lock(100);
     lv_screen_load(screens[current_screen]);
     lvgl_port_unlock();
-    // vTaskDelay(pdTICKS_TO_MS(1000));
+}
 
-    // lv_screen_load(screens[BREW]);
-    // vTaskDelay(pdTICKS_TO_MS(1000));
-
-    // lv_screen_load(screens[PROFILE_SELECTION]);
-
-    // lvgl_port_unlock();
+void create_profile_btns(enum Screen screen_idx)
+{
+    if (screen_idx == BREW)
+    {
+        int profiles_found_count;
+        int *sel_profs = profiles_get_selected(&profiles_found_count);
+        ESP_LOGI(TAG, "%d profiles selected", profiles_found_count);
+        profiles_found_count = profiles_found_count > 5 ? 5 : profiles_found_count;
+        if (profiles_found_count > 0 && sel_profs != NULL)
+        {
+            make_profile_buttons(sel_profs, profiles_found_count);
+            heap_caps_free(sel_profs);
+        }
+    }
 }
 
 void navi_next_screen()
 {
     if (lvgl_port_lock(100))
     {
-        lv_screen_load(screens[(++current_screen) % MAX_SCREENS]);
+        u_int16_t screen_idx = (++current_screen) % MAX_SCREENS;
+        create_profile_btns(screen_idx);
+        // if (screen_idx == BREW)
+        // {
+        //     int profiles_found_count;
+        //     int *sel_profs = profiles_get_selected(&profiles_found_count);
+        //     ESP_LOGI(TAG, "%d profiles selected", profiles_found_count);
+        //     profiles_found_count = profiles_found_count > 5 ? 5 : profiles_found_count;
+        //     if (profiles_found_count > 0 && sel_profs != NULL)
+        //     {
+        //         make_profile_buttons(sel_profs, profiles_found_count);
+        //         heap_caps_free(sel_profs);
+        //     }
+        // }
+        lv_screen_load(screens[screen_idx]);
         lvgl_port_unlock();
     }
 }
@@ -49,7 +74,9 @@ void navi_previous_screen()
 {
     if (lvgl_port_lock(100))
     {
-        lv_screen_load(screens[(--current_screen) % MAX_SCREENS]);
+        u_int16_t screen_idx = (--current_screen) % MAX_SCREENS;
+        create_profile_btns(screen_idx);
+        lv_screen_load(screens[screen_idx]);
         lvgl_port_unlock();
     }
 }

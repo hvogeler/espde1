@@ -18,6 +18,10 @@
     "profile.h": "c",
     "util.h": "c",
     "header.h": "c",
-    "roboto_regular_16.h": "c"
+    "roboto_regular_16.h": "c",
+    "bitset": "c",
+    "algorithm": "c",
+    "format": "c",
+    "cstdlib": "c"
   }
 }
