@@ -1,4 +1,4 @@
 #pragma once
 #include "lvgl.h"
 
-void header_create(lv_obj_t *screen, const char* title);
+lv_obj_t *header_create(lv_obj_t *screen, const char *title);

@@ -17,6 +17,7 @@
     "sd_card.h": "c",
     "profile.h": "c",
     "util.h": "c",
-    "header.h": "c"
+    "header.h": "c",
+    "roboto_regular_16.h": "c"
   }
 }

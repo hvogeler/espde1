@@ -14,24 +14,34 @@ static const char *TAG = "brew_screen";
 #define PROFILE_IDX_PROP ()
 
 static char *TITLE = "Brew";
-static lv_obj_t *lbl_dummy;
+static lv_obj_t *lbl_dummy, *pane_main;
 // static lv_obj_t *file_btns[MAX_FILE_NAMES];
 // static char *filenames[MAX_FILE_NAMES];
 // static int file_btns_idx = 0;
 
 void make_brew_screen(lv_obj_t *screen)
 {
-
-    // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
     lv_obj_set_layout(screen, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_text_color(screen, lv_color_hex(0x00ffff), LV_PART_MAIN);
 
-    header_create(screen, "Brew");
+    // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
 
-    lbl_dummy = lv_label_create(screen);
+    lv_obj_t *header = header_create(screen, "Brew");
+    // lv_obj_set_style_height(header, 20, LV_PART_MAIN);
+    pane_main = lv_obj_create(screen);
+    lv_obj_set_width(pane_main, lv_pct(100));
+    lv_obj_set_style_bg_color(pane_main, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_layout(pane_main, LV_LAYOUT_FLEX);
+    lv_obj_set_style_flex_grow(pane_main, 1, LV_PART_MAIN);
+    lv_obj_set_flex_flow(pane_main, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(pane_main, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_text_color(pane_main, lv_color_hex(0x00ffff), LV_PART_MAIN);
+    lv_obj_set_style_border_width(pane_main, 0, LV_PART_MAIN);
+
+    lbl_dummy = lv_label_create(pane_main);
     // lv_obj_set_flex_grow(file_list, 1);
     // lv_obj_set_height(file_list, lv_pct(100));
     // lv_obj_set_width(file_list, lv_pct(50));
