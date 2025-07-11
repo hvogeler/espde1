@@ -53,18 +53,6 @@ void navi_next_screen()
     {
         u_int16_t screen_idx = (++current_screen) % MAX_SCREENS;
         create_profile_btns(screen_idx);
-        // if (screen_idx == BREW)
-        // {
-        //     int profiles_found_count;
-        //     int *sel_profs = profiles_get_selected(&profiles_found_count);
-        //     ESP_LOGI(TAG, "%d profiles selected", profiles_found_count);
-        //     profiles_found_count = profiles_found_count > 5 ? 5 : profiles_found_count;
-        //     if (profiles_found_count > 0 && sel_profs != NULL)
-        //     {
-        //         make_profile_buttons(sel_profs, profiles_found_count);
-        //         heap_caps_free(sel_profs);
-        //     }
-        // }
         lv_screen_load(screens[screen_idx]);
         lvgl_port_unlock();
     }
