@@ -28,8 +28,8 @@ void make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_text_color(screen, lv_color_hex(0xffffff), LV_PART_MAIN);
 
-    lv_obj_t *header = header_create(screen, TITLE);
-
+    // lv_obj_t *header = header_create(screen, TITLE);
+    header_create(screen, TITLE);
     pane_main = lv_obj_create(screen);
     lv_obj_set_width(pane_main, lv_pct(100));
     lv_obj_set_style_bg_color(pane_main, lv_color_black(), LV_PART_MAIN);

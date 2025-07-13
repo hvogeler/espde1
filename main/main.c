@@ -21,7 +21,7 @@ void app_main(void)
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_card_init());
     ESP_ERROR_CHECK(profiles_init());
-    esp_err_t ret = profiles_load();
+    ESP_ERROR_CHECK(profiles_load());
     ESP_ERROR_CHECK(close_sdcard());
 
     lcd_bl_on();
