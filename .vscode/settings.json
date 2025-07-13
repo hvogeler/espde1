@@ -2,7 +2,7 @@
   "C_Cpp.intelliSenseEngine": "default",
   "idf.espIdfPath": "/Users/hvo/Esp/v5.4.1/esp-idf",
   "idf.pythonInstallPath": "/Users/hvo/.pyenv/shims/python",
-  "idf.openOcdConfigs": ["board/esp32-wrover-kit-3.3v.cfg"],
+  "idf.openOcdConfigs": ["board/esp32s3-builtin.cfg"],
   "idf.port": "/dev/tty.usbmodem21301",
   "idf.toolsPath": "/Users/hvo/.espressif",
   "idf.customExtraVars": {
@@ -23,5 +23,6 @@
     "algorithm": "c",
     "format": "c",
     "cstdlib": "c"
-  }
+  },
+  "idf.flashType": "JTAG"
 }
