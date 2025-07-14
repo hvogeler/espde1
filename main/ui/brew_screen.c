@@ -21,7 +21,7 @@ static int last_profile_btns_idx = -1;
 
 void make_brew_screen(lv_obj_t *screen)
 {
-    lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(0x000033), LV_PART_MAIN);
     lv_obj_set_layout(screen, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
@@ -37,7 +37,7 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_set_width(pane_main, lv_pct(100));
     lv_obj_set_style_pad_ver(pane_main, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_hor(pane_main, 10, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(pane_main, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(pane_main, lv_color_hex(0x000033), LV_PART_MAIN);
     lv_obj_set_layout(pane_main, LV_LAYOUT_FLEX);
     lv_obj_set_style_flex_grow(pane_main, 1, LV_PART_MAIN);
     lv_obj_set_flex_flow(pane_main, LV_FLEX_FLOW_COLUMN);
@@ -71,7 +71,8 @@ void make_brew_screen(lv_obj_t *screen)
 
 void make_profile_buttons(const int *profile_indexes, int len)
 {
-    if (profile_indexes == NULL) {
+    if (profile_indexes == NULL)
+    {
         return;
     }
     ESP_LOGI(TAG, "A");

@@ -22,7 +22,8 @@
     "bitset": "c",
     "algorithm": "c",
     "format": "c",
-    "cstdlib": "c"
+    "cstdlib": "c",
+    "profile_selection.h": "c"
   },
   "idf.flashType": "JTAG"
 }

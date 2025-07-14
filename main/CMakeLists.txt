@@ -7,6 +7,7 @@ idf_component_register(
         "ui/profile_selection.c"
         "ui/brew_screen.c"
         "ui/components/header.c"
+        # "ui/components/profile_list.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
         "ui/fonts/roboto_regular_16.c"   

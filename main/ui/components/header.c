@@ -50,7 +50,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lv_obj_set_height(pane_header, LV_SIZE_CONTENT);
     lv_obj_set_width(pane_header, lv_pct(100));
     lv_obj_set_style_pad_all(pane_header, 10, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(pane_header, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(pane_header, lv_color_hex(0x000033), LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_header, 1, LV_PART_MAIN);
     lv_obj_set_style_border_side(pane_header, LV_BORDER_SIDE_BOTTOM, LV_PART_MAIN);
     lv_obj_set_style_border_color(pane_header, lv_color_hex(0xaaaaaa), LV_PART_MAIN);
@@ -80,7 +80,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lbl_title = lv_label_create(pane_header);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(0xffffff), LV_PART_MAIN);
     lv_label_set_text(lbl_title, title);
-    lv_obj_set_style_text_font(lbl_title, &roboto_regular_16, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_20, LV_PART_MAIN);
 
     // btn_next = lv_btn_create(pane_header);
 
