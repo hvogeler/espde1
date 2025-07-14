@@ -59,7 +59,7 @@ void make_profile_selection_screen(lv_obj_t *screen)
 static void file_btn_cb(lv_event_t *e)
 {
     ESP_LOGI(TAG, "profile item pressed");
-    if (lv_event_get_code(e) == LV_EVENT_PRESSED)
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED)
     {
         lv_obj_t *profile_item = lv_event_get_target(e);
 
@@ -99,7 +99,6 @@ void add_profile_item(int profile_idx)
 
     if (lvgl_port_lock(1000))
     {
-
         profile_item = lv_obj_create(pane_main);
         lv_obj_set_layout(profile_item, LV_LAYOUT_FLEX);
         lv_obj_set_flex_flow(profile_item, LV_FLEX_FLOW_ROW);
@@ -111,7 +110,7 @@ void add_profile_item(int profile_idx)
         lv_obj_set_width(profile_item, lv_pct(100));
         lv_obj_set_user_data(profile_item, (void *)(intptr_t)profile_idx);
         lv_obj_set_style_border_width(profile_item, 0, LV_PART_MAIN);
-        lv_obj_add_event_cb(profile_item, file_btn_cb, LV_EVENT_PRESSED, NULL);
+        lv_obj_add_event_cb(profile_item, file_btn_cb, LV_EVENT_CLICKED, NULL);
         lv_obj_add_flag(profile_item, LV_OBJ_FLAG_CLICKABLE);
 
         lbl_name = lv_label_create(profile_item);
@@ -122,6 +121,7 @@ void add_profile_item(int profile_idx)
 
         lbl_select = lv_label_create(profile_item);
         lv_label_set_text(lbl_select, LV_SYMBOL_BULLET);
+        lv_obj_set_style_text_align(lbl_select, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
         lv_obj_set_style_width(lbl_select, lv_pct(20), LV_PART_MAIN);
         lv_obj_set_style_text_font(lbl_select, &roboto_bold_40, LV_PART_MAIN);
         lv_obj_set_style_text_color(lbl_select, lv_color_hex(0xeeeeee), LV_PART_MAIN);
