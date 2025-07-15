@@ -1,9 +1,10 @@
 #pragma once
 #include <stdbool.h>
-#include "sdcard/sd_card.h"
+#include "sdcard/util.h"
 
 #define PROFILES_DIR MOUNT_POINT "/profiles"
 #define MAX_PROFILES 100
+#define MAX_SELECTED_PROFILES 5
 #define MAX_PROFILE_NAME_LEN 64
 #define MAX_FILENAME_LEN 256
 
@@ -21,3 +22,4 @@ esp_err_t profiles_load();
 profile_t *profiles_get_profile(int idx);
 void profiles_set_selected(int idx, bool value);
 int *profiles_get_selected(int *count);
+void profiles_write_selected_profiles_file();
