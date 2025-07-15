@@ -15,8 +15,10 @@ static TaskHandle_t worker_task_handle = NULL;
 QueueHandle_t sd_cmdq = NULL;
 QueueHandle_t sd_respq = NULL;
 
-void list_dir(void *params)
+static void list_dir(void *params)
 {
+        // esp_err_t ret = write_file("/sdcard/dudel.txt", "Ein Werwolf\n");
+
     sd_list_dir_par_t *list_dir_params = (sd_list_dir_par_t *)params;
     ESP_LOGI(TAG, "list_dir - path = %s, extension = %s", list_dir_params->path, list_dir_params->extension);
 
@@ -27,6 +29,31 @@ void list_dir(void *params)
     };
     sd_resp.data = (void *)profile_names;
     sd_resp.data_len = profile_names_count;
+    xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
+}
+
+static void sd_write(void *params)
+{
+    sd_write_par_t *write_pars = (sd_write_par_t *)params;
+    ESP_LOGI(TAG, "write - Writing %s to %s", write_pars->data, write_pars->path);
+
+    esp_err_t ret = write_file(write_pars->path, write_pars->data);
+
+    sd_response_t sd_resp = {
+        .response_type = BYTEARRAY,
+    };
+    if (ret == ESP_OK)
+    {
+        sd_resp.data = (void *)"OK";
+        sd_resp.data_len = strlen(sd_resp.data);
+    }
+    else
+    {
+        sd_resp.response_type = ERRORMESSAGE;
+        sd_resp.data = (void *)"Could not write file";
+        sd_resp.data_len = strlen(sd_resp.data);
+    }
+
     xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
 }
 
@@ -47,6 +74,8 @@ static void sd_worker_task(void *params)
         case READ:
             break;
         case WRITE:
+            sd_write(sd_cmd.params);
+            xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case LISTDIR:
             list_dir(sd_cmd.params);
@@ -55,7 +84,7 @@ static void sd_worker_task(void *params)
         default:
             ESP_LOGE(TAG, "invalid sd worker command");
         }
-        
+
         if (sd_cmd.completion_sem)
         {
             xSemaphoreGive(sd_cmd.completion_sem);

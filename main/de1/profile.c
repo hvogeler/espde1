@@ -11,8 +11,7 @@ static profile_t *profiles = NULL;
 static int last_profile_idx = -1;
 static SemaphoreHandle_t profile_mutex = NULL;
 static char *SELECTED_PROFILES_FILE = MOUNT_POINT "/selprof.dat";
-static char selected_profiles[MAX_SELECTED_PROFILES][MAX_PROFILE_NAME_LEN] = {0};
-static int selected_profiles_count = 0;
+// static char *SELECTED_PROFILES_FILE = "/selprof.dat";
 
 extern QueueHandle_t sd_cmdq;
 extern QueueHandle_t sd_respq;
@@ -79,10 +78,8 @@ static void sort_profiles()
 
 static void add_profiles_to_ui()
 {
-    // ESP_LOGI(TAG, "profiles: %d", last_profile_idx);
     for (int i = 0; i < last_profile_idx; i++)
     {
-        // ESP_LOGI(TAG, "   %s", profiles[i].name);
         add_profile_item(i);
     }
 }
@@ -115,31 +112,7 @@ void profiles_set_selected(int idx, bool value)
         profiles[idx].isSelected = value;
         xSemaphoreGive(profile_mutex);
     }
-
-    // sd_worker_sem = xSemaphoreCreateBinary();
-    // sd_cmd.completion_sem = sd_worker_sem;
-    // sd_list_dir_par_t ppp = {.path = "PPPATH", .extension = "EEEExtension"};
-    // sd_cmd.params = (void *) &ppp;
-    // // profiles_write_selected_profiles_file();
-    // if (sd_cmdq)
-    // {
-    //     xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
-    // }
-    // if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(1000)) != pdTRUE)
-    // {
-    //     ESP_LOGE(TAG, "sd card operation timed out");
-    //     vSemaphoreDelete(sd_worker_sem);
-    //     return;
-    // }
-    // sd_response_t sd_resp;
-    // if (xQueueReceive(sd_respq, &sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
-    // {
-    //     ESP_LOGW(TAG, "Response from file op timed out");
-    //     vSemaphoreDelete(sd_worker_sem);
-    //     return;
-    // }
-    // ESP_LOGI(TAG, "Received sd respnse type %d", sd_resp.response_type);
-    // vSemaphoreDelete(sd_worker_sem);
+    profiles_write_selected_profiles_file();
 }
 
 int *profiles_get_selected(int *count)
@@ -240,26 +213,69 @@ void profiles_write_selected_profiles_file()
         }
     }
     ESP_LOGI(TAG, "We got %d selected profiles with a necessary buf_siz of %d", count, buf_siz);
-    char *buf = heap_caps_calloc(buf_siz, sizeof(char), MALLOC_CAP_SPIRAM);
+    char *buf = heap_caps_calloc(buf_siz + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+    if (!buf)
+    {
+        ESP_LOGE(TAG, "Can not allocate memory for selected profiles list");
+        return;
+    }
+
     char temp_name[MAX_PROFILE_NAME_LEN + 1] = {0};
     for (int i = 0; i < count; i++)
     {
         profile_t *prof = profiles_get_profile(selected_profile_idxs[i]);
         if (prof != NULL)
         {
-            strcpy(temp_name, prof->name);
-            temp_name[strlen(temp_name)] = '\n';
+            snprintf(temp_name, MAX_PROFILE_NAME_LEN + 1, "%s\n", prof->name);
             strcat(buf, temp_name);
         }
     }
 
-    esp_err_t ret = write_file(SELECTED_PROFILES_FILE, buf);
-    if (ret != ESP_OK)
+    sd_command_t sd_cmd = {.command_id = WRITE};
+    sd_worker_sem = xSemaphoreCreateBinary();
+    sd_cmd.completion_sem = sd_worker_sem;
+    sd_write_par_t ppp = {.data = buf, .path = SELECTED_PROFILES_FILE};
+    ppp.data_len = buf_siz;
+    sd_cmd.params = (void *)&ppp;
+
+    if (sd_cmdq)
     {
-        ESP_LOGE(TAG, "Writing selected profiles file failed for file %s", SELECTED_PROFILES_FILE);
+        xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
     }
-    heap_caps_free(buf);
-    heap_caps_free(selected_profile_idxs);
+    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGE(TAG, "sd card operation timed out");
+        vSemaphoreDelete(sd_worker_sem);
+        return;
+    }
+
+    sd_response_t sd_resp;
+    if (xQueueReceive(sd_respq, &sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGW(TAG, "Response from file op timed out");
+        vSemaphoreDelete(sd_worker_sem);
+        return;
+    }
+    if (sd_resp.response_type == ERRORMESSAGE)
+    {
+        ESP_LOGE(TAG, "Writing selected profiles failed: %s", sd_resp.data == NULL ? "Unknown reason" : (char *)sd_resp.data);
+        vSemaphoreDelete(sd_worker_sem);
+        return;
+    }
+
+    ESP_LOGI(TAG, "profiles_set_selected - Write reponse: %s", (char *)sd_resp.data);
+    vSemaphoreDelete(sd_worker_sem);
+
+    if (buf)
+    {
+        heap_caps_free(buf);
+        buf = NULL;
+    }
+    if (selected_profile_idxs)
+    {
+        heap_caps_free(selected_profile_idxs);
+        selected_profile_idxs = NULL;
+    }
 }
 
 void read_selected_profiles_file()
@@ -278,6 +294,7 @@ esp_err_t profiles_load()
     // if (!profile_names) {
     //     return ESP_FAIL;
     // }
+
     sd_command_t sd_cmd = {.command_id = LISTDIR};
     sd_worker_sem = xSemaphoreCreateBinary();
     sd_cmd.completion_sem = sd_worker_sem;

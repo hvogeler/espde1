@@ -24,6 +24,7 @@ typedef enum
 {
     BYTEARRAY,
     STRINGARRAY,
+    ERRORMESSAGE,
 } sd_response_type_t;
 
 typedef struct
@@ -33,9 +34,17 @@ typedef struct
     unsigned int data_len;
 } sd_response_t;
 
-typedef struct {
+typedef struct
+{
     char *path;
     char *extension;
 } sd_list_dir_par_t;
+
+typedef struct
+{
+    char *path;
+    char *data;
+    int data_len;
+} sd_write_par_t;
 
 esp_err_t sd_worker_init(void);
