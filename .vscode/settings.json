@@ -2,7 +2,7 @@
   "C_Cpp.intelliSenseEngine": "default",
   "idf.espIdfPath": "/Users/hvo/Esp/v5.4.1/esp-idf",
   "idf.pythonInstallPath": "/Users/hvo/.pyenv/shims/python",
-  "idf.openOcdConfigs": ["board/esp32-wrover-kit-3.3v.cfg"],
+  "idf.openOcdConfigs": ["board/esp32s3-builtin.cfg"],
   "idf.port": "/dev/tty.usbmodem21301",
   "idf.toolsPath": "/Users/hvo/.espressif",
   "idf.customExtraVars": {
@@ -14,6 +14,16 @@
     "roboto_regular_20.h": "c",
     "view01.h": "c",
     "list": "c",
-    "sd_card.h": "c"
-  }
+    "sd_card.h": "c",
+    "profile.h": "c",
+    "util.h": "c",
+    "header.h": "c",
+    "roboto_regular_16.h": "c",
+    "bitset": "c",
+    "algorithm": "c",
+    "format": "c",
+    "cstdlib": "c",
+    "profile_selection.h": "c"
+  },
+  "idf.flashType": "JTAG"
 }

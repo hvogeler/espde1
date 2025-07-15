@@ -1,10 +1,16 @@
 idf_component_register(
     SRCS 
         "main.c"
+        "util.c"
         "display/wavesharelcd7/display_init.c"
+        "ui/navi.c"
         "ui/profile_selection.c"
+        "ui/brew_screen.c"
+        "ui/components/header.c"
+        # "ui/components/profile_list.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
+        "ui/fonts/roboto_regular_16.c"   
         "ui/fonts/roboto_regular_20.c"   
         "sdcard/sd_card.c"   
         "de1/profile.c"
