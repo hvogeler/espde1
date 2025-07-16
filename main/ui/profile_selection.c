@@ -58,9 +58,6 @@ void make_profile_selection_screen(lv_obj_t *screen)
 
 static void file_btn_cb(lv_event_t *e)
 {
-    // esp_err_t ret = write_file("/sdcard/dudel02.txt", "Ein Werwolf\n");
-
-    ESP_LOGI(TAG, "profile item pressed");
     if (lv_event_get_code(e) == LV_EVENT_CLICKED)
     {
         lv_obj_t *profile_item = lv_event_get_target(e);
@@ -84,7 +81,7 @@ static void file_btn_cb(lv_event_t *e)
             lv_label_set_text(lbl_selected, LV_SYMBOL_BULLET);
         }
 
-        ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
+        // ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
     }
 }
 
@@ -95,7 +92,7 @@ void add_profile_item(int profile_idx)
         return;
 
     profile_t *profile = profiles_get_profile(profile_idx);
-    ESP_LOGI(TAG, "Adding '%s' to list", profile->name);
+    // ESP_LOGI(TAG, "Adding '%s' to list", profile->name);
     char buf[MAX_PROFILE_NAME_LEN] = {0};
     trim_string(profile->name, buf, 50);
 
