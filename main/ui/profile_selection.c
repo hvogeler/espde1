@@ -7,6 +7,7 @@
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/components/header.h"
+#include "colors.h"
 
 static const char *TAG = "profile_selection";
 static char *TITLE = "Profile Selection";
@@ -25,11 +26,11 @@ void make_profile_selection_screen(lv_obj_t *screen)
     }
 
     // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_style_bg_color(screen, lv_color_hex(0x000033), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
     lv_obj_set_layout(screen, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_style_text_color(screen, lv_color_hex(0xffffff), LV_PART_MAIN);
+    lv_obj_set_style_text_color(screen, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
     // lv_obj_t *header = header_create(screen, TITLE);
     header_create(screen, TITLE);
@@ -39,12 +40,12 @@ void make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_height(pane_main, LV_SIZE_CONTENT);
     lv_obj_set_style_pad_ver(pane_main, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_hor(pane_main, 10, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(pane_main, lv_color_hex(0x000033), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(pane_main, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
     lv_obj_set_layout(pane_main, LV_LAYOUT_FLEX);
     lv_obj_set_style_flex_grow(pane_main, 1, LV_PART_MAIN);
     lv_obj_set_flex_flow(pane_main, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(pane_main, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_style_text_color(pane_main, lv_color_hex(0x00ffff), LV_PART_MAIN);
+    lv_obj_set_style_text_color(pane_main, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_main, 0, LV_PART_MAIN);
 
     // file_list = lv_list_create(pane_main);
@@ -102,7 +103,7 @@ void add_profile_item(int profile_idx)
         lv_obj_set_layout(profile_item, LV_LAYOUT_FLEX);
         lv_obj_set_flex_flow(profile_item, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(profile_item, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_bg_color(profile_item, lv_color_hex(0x222244), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(profile_item, lv_color_hex(CLR_LIST_ITEM_BG), LV_PART_MAIN);
         lv_obj_set_style_pad_left(profile_item, 10, LV_PART_MAIN);
         lv_obj_set_style_pad_ver(profile_item, 0, LV_PART_MAIN);
         lv_obj_set_height(profile_item, LV_SIZE_CONTENT);
@@ -116,7 +117,7 @@ void add_profile_item(int profile_idx)
         lv_label_set_text(lbl_name, buf);
         lv_obj_set_style_width(lbl_name, lv_pct(70), LV_PART_MAIN);
         lv_obj_set_style_text_font(lbl_name, &lv_font_montserrat_20, LV_PART_MAIN);
-        lv_obj_set_style_text_color(lbl_name, lv_color_hex(0xeeeeee), LV_PART_MAIN);
+        lv_obj_set_style_text_color(lbl_name, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
         lbl_select = lv_label_create(profile_item);
         if (profile->isSelected)
@@ -130,7 +131,7 @@ void add_profile_item(int profile_idx)
         lv_obj_set_style_text_align(lbl_select, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
         lv_obj_set_style_width(lbl_select, lv_pct(20), LV_PART_MAIN);
         lv_obj_set_style_text_font(lbl_select, &roboto_bold_40, LV_PART_MAIN);
-        lv_obj_set_style_text_color(lbl_select, lv_color_hex(0xeeeeee), LV_PART_MAIN);
+        lv_obj_set_style_text_color(lbl_select, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
         lvgl_port_unlock();
     }
