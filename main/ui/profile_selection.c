@@ -58,7 +58,7 @@ void make_profile_selection_screen(lv_obj_t *screen)
 
 static void file_btn_cb(lv_event_t *e)
 {
-            // esp_err_t ret = write_file("/sdcard/dudel02.txt", "Ein Werwolf\n");
+    // esp_err_t ret = write_file("/sdcard/dudel02.txt", "Ein Werwolf\n");
 
     ESP_LOGI(TAG, "profile item pressed");
     if (lv_event_get_code(e) == LV_EVENT_CLICKED)
@@ -122,7 +122,14 @@ void add_profile_item(int profile_idx)
         lv_obj_set_style_text_color(lbl_name, lv_color_hex(0xeeeeee), LV_PART_MAIN);
 
         lbl_select = lv_label_create(profile_item);
-        lv_label_set_text(lbl_select, LV_SYMBOL_BULLET);
+        if (profile->isSelected)
+        {
+            lv_label_set_text(lbl_select, LV_SYMBOL_OK);
+        }
+        else
+        {
+            lv_label_set_text(lbl_select, LV_SYMBOL_BULLET);
+        }
         lv_obj_set_style_text_align(lbl_select, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
         lv_obj_set_style_width(lbl_select, lv_pct(20), LV_PART_MAIN);
         lv_obj_set_style_text_font(lbl_select, &roboto_bold_40, LV_PART_MAIN);
@@ -131,4 +138,3 @@ void add_profile_item(int profile_idx)
         lvgl_port_unlock();
     }
 }
-

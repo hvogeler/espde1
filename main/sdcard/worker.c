@@ -20,6 +20,48 @@ QueueHandle_t sd_respq = NULL;
 static void make_error_response(char *errmsg, sd_response_t *sd_resp);
 static void make_ok_response(char *msg, sd_response_t *sd_resp);
 
+esp_err_t worker_read(char *file_path, sd_response_t *sd_resp)
+{
+    sd_command_t sd_cmd = {.command_id = READ};
+    sd_worker_sem = xSemaphoreCreateBinary();
+    sd_cmd.completion_sem = sd_worker_sem;
+    sd_read_par_t ppp = {.path = file_path};
+    sd_cmd.params = (void *)&ppp;
+
+    if (sd_cmdq)
+    {
+        xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
+    }
+    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGE(TAG, "sd card operation timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "sd card operation timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+
+    if (xQueueReceive(sd_respq, sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGW(TAG, "Response from file op timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "Response from file op timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+    if (sd_resp->response_type == ERRORMESSAGE)
+    {
+        ESP_LOGE(TAG, "Reading selected profiles failed: %s", sd_resp->data == NULL ? "Unknown reason" : (char *)sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+
+    vSemaphoreDelete(sd_worker_sem);
+    return ESP_OK;
+}
+
 esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t *sd_resp)
 {
     sd_command_t sd_cmd = {.command_id = WRITE};
@@ -59,7 +101,6 @@ esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t 
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "profiles_set_selected - Write reponse: %s", (char *)sd_resp->data);
     vSemaphoreDelete(sd_worker_sem);
     return ESP_OK;
 }
@@ -100,7 +141,7 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
-    ESP_LOGI(TAG, "Received sd respnse type %d", sd_resp->response_type);
+    ESP_LOGI(TAG, "Received sd response type %d", sd_resp->response_type);
     vSemaphoreDelete(sd_worker_sem);
     return ESP_OK;
 }

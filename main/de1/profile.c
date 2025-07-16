@@ -11,10 +11,11 @@ static profile_t *profiles = NULL;
 static int last_profile_idx = -1;
 static SemaphoreHandle_t profile_mutex = NULL;
 static char *SELECTED_PROFILES_FILE = MOUNT_POINT "/selprof.dat";
-// static char *SELECTED_PROFILES_FILE = "/selprof.dat";
 
 extern QueueHandle_t sd_cmdq;
 extern QueueHandle_t sd_respq;
+
+bool is_selected(char *profile, char **selected_profiles, int selected_profiles_count);
 
 esp_err_t profiles_init()
 {
@@ -145,7 +146,7 @@ int *profiles_get_selected(int *count)
     return profile_indexes;
 }
 
-static esp_err_t make_profile_entry(char *fn)
+static esp_err_t make_profile_entry(char *fn, char **selected_profiles, int selected_profiles_count)
 {
     if (profiles == NULL)
     {
@@ -189,6 +190,7 @@ static esp_err_t make_profile_entry(char *fn)
             strcpy(profiles[last_profile_idx].name, title);
             profiles[last_profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
             strcpy(profiles[last_profile_idx].content, content);
+            profiles[last_profile_idx].isSelected = is_selected(title, selected_profiles, selected_profiles_count);
             xSemaphoreGive(profile_mutex);
         }
     }
@@ -254,9 +256,45 @@ void profiles_write_selected_profiles_file()
     }
 }
 
-void read_selected_profiles_file()
+int read_selected_profiles_file(char **selected_profiles)
 {
-    char *content = read_file_to_string(SELECTED_PROFILES_FILE);
+    sd_response_t sd_resp;
+    esp_err_t ret = worker_read(SELECTED_PROFILES_FILE, &sd_resp);
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Reading Selected Files failed");
+        return 0;
+    }
+
+    int count = 0;
+    if (sd_resp.data != NULL)
+    {
+        char *token = strtok(sd_resp.data, "\n");
+        while (token != NULL && count < MAX_SELECTED_PROFILES)
+        {
+            if (strlen(token) < MAX_PROFILE_NAME_LEN)
+            {
+                selected_profiles[count] = heap_caps_calloc(strlen(token) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+                strcpy(selected_profiles[count], token);
+                count++;
+            }
+            token = strtok(NULL, "\n");
+        }
+    }
+
+    return count;
+}
+
+bool is_selected(char *profile, char **selected_profiles, int selected_profiles_count)
+{
+    for (int i = 0; i < selected_profiles_count; i++)
+    {
+        if (strcmp(profile, selected_profiles[i]) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 esp_err_t profiles_load()
@@ -272,20 +310,19 @@ esp_err_t profiles_load()
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "A");
+    char *selected_profiles[MAX_SELECTED_PROFILES];
+    int selected_profiles_count = read_selected_profiles_file(selected_profiles);
 
     char **profile_names = (char **)sd_resp.data;
     if (profile_names)
     {
         for (int i = 0; i < sd_resp.data_len; i++)
         {
-            make_profile_entry(profile_names[i]);
+            make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
             heap_caps_free(profile_names[i]);
         }
         heap_caps_free(profile_names);
     }
-
-    ESP_LOGI(TAG, "C");
 
     sort_profiles();
     add_profiles_to_ui();
