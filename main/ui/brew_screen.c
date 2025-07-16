@@ -77,7 +77,7 @@ void make_profile_buttons(const int *profile_indexes, int len)
     }
     for (int i = 0; i <= last_profile_btns_idx; i++)
     {
-        ESP_LOGI(TAG, "Delete button %d", i);
+        // ESP_LOGI(TAG, "Delete button %d", i);
         lv_obj_delete(profile_btns[i]);
     }
     last_profile_btns_idx = -1;
@@ -87,7 +87,7 @@ void make_profile_buttons(const int *profile_indexes, int len)
         profile_t *prof = profiles_get_profile(profile_indexes[i]);
         if (prof != NULL)
         {
-            ESP_LOGI(TAG, "%d", i);
+            // ESP_LOGI(TAG, "%d", i);
             lv_obj_t *btn = lv_button_create(pane_profile_buttons);
             lv_obj_set_width(btn, lv_pct((100 / len) - 1));
             lv_obj_set_style_bg_color(btn, lv_color_hex(0x777777), LV_PART_MAIN);

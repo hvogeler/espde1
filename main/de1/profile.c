@@ -230,11 +230,16 @@ void profiles_write_selected_profiles_file()
         }
     }
 
-    sd_response_t sd_resp = {.data = NULL};
+    sd_response_t sd_resp;
     esp_err_t ret = worker_write(SELECTED_PROFILES_FILE, buf, buf_siz, &sd_resp);
     if (ret != ESP_OK)
     {
         ESP_LOGE(TAG, "error worker_write(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
+    }
+
+    if (sd_resp.data != NULL)
+    {
+        heap_caps_free(sd_resp.data);
     }
 
     if (buf)
@@ -252,29 +257,22 @@ void profiles_write_selected_profiles_file()
 void read_selected_profiles_file()
 {
     char *content = read_file_to_string(SELECTED_PROFILES_FILE);
-    if (content == NULL)
-    {
-        write_file(SELECTED_PROFILES_FILE, "");
-    }
 }
 
 esp_err_t profiles_load()
 {
-    sd_response_t sd_resp1 = {.data = NULL};
-    worker_write("/sdcard/dudel05.dat", "Ein Werwolf eines nachts 1", 26, &sd_resp1);
-
-
-    if (sd_resp1.response_type == ERRORMESSAGE)
-    {
-        ESP_LOGE(TAG, "ERROR write test: %s", sd_resp1.data == NULL ? "unknown reason" : (char *)sd_resp1.data);
-    }
-
-    sd_response_t sd_resp = {.data = NULL};
+    sd_response_t sd_resp;
     if (worker_list_dir(PROFILES_DIR, &sd_resp) == ESP_FAIL)
     {
         ESP_LOGE(TAG, "error worker_list_dir(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
+        if (sd_resp.data != NULL)
+        {
+            heap_caps_free(sd_resp.data);
+        }
         return ESP_FAIL;
     }
+
+    ESP_LOGI(TAG, "A");
 
     char **profile_names = (char **)sd_resp.data;
     if (profile_names)
@@ -286,6 +284,9 @@ esp_err_t profiles_load()
         }
         heap_caps_free(profile_names);
     }
+
+    ESP_LOGI(TAG, "C");
+
     sort_profiles();
     add_profiles_to_ui();
 

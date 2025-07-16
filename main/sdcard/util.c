@@ -47,7 +47,7 @@ char *read_file_to_string(const char *filename)
     fseek(file, 0, SEEK_SET);
 
     // Allocate memory for file content + null terminator
-    char *buffer = malloc(file_size + 1);
+    char *buffer = heap_caps_malloc(file_size + 1, MALLOC_CAP_SPIRAM);
     if (!buffer)
     {
         fclose(file);

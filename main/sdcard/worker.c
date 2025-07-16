@@ -17,6 +17,9 @@ static SemaphoreHandle_t sd_worker_sem = NULL;
 QueueHandle_t sd_cmdq = NULL;
 QueueHandle_t sd_respq = NULL;
 
+static void make_error_response(char *errmsg, sd_response_t *sd_resp);
+static void make_ok_response(char *msg, sd_response_t *sd_resp);
+
 esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t *sd_resp)
 {
     sd_command_t sd_cmd = {.command_id = WRITE};
@@ -102,7 +105,7 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
     return ESP_OK;
 }
 
-static void sd_list_dir(void *params)
+static void sd_list_dir_helper(void *params)
 {
     // esp_err_t ret = write_file("/sdcard/dudel.txt", "Ein Werwolf\n");
 
@@ -111,43 +114,59 @@ static void sd_list_dir(void *params)
 
     int profile_names_count = 0;
     char **profile_names = list_directory2(list_dir_params->path, list_dir_params->extension, &profile_names_count);
+
     sd_response_t sd_resp;
 
     if (profile_names == NULL)
     {
         ESP_LOGI(TAG, "No profile files found in path %s", list_dir_params->path);
-        sd_resp.response_type = ERRORMESSAGE;
-        sd_resp.data = "No profile files found in path";
-        sd_resp.data_len = strlen(sd_resp.data);
+        make_error_response("No profile files found in path", &sd_resp);
     }
+    else
+    {
+        sd_resp.response_type = STRINGARRAY;
+        sd_resp.data = (void *)profile_names;
+        sd_resp.data_len = profile_names_count;
+    }
+    xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
+}
 
-    sd_resp.response_type = STRINGARRAY;
-    sd_resp.data = (void *)profile_names;
-    sd_resp.data_len = profile_names_count;
+static void sd_write_helper(void *params)
+{
+    sd_write_par_t *write_pars = (sd_write_par_t *)params;
+    ESP_LOGI(TAG, "sd_write - Writing %s to %s", write_pars->data, write_pars->path);
+
+    esp_err_t ret = write_file(write_pars->path, write_pars->data);
+
+    sd_response_t sd_resp;
+    if (ret == ESP_OK)
+    {
+        make_ok_response("OK", &sd_resp);
+    }
+    else
+    {
+        make_error_response("Could not write file", &sd_resp);
+    }
 
     xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
 }
 
-static void sd_write(void *params)
+static void sd_read_helper(void *params)
 {
-    sd_write_par_t *write_pars = (sd_write_par_t *)params;
-    ESP_LOGI(TAG, "write - Writing %s to %s", write_pars->data, write_pars->path);
+    sd_read_par_t *read_pars = (sd_read_par_t *)params;
+    ESP_LOGI(TAG, "sd_read - Reading from file %s", read_pars->path);
 
-    esp_err_t ret = write_file(write_pars->path, write_pars->data);
-
-    sd_response_t sd_resp = {
-        .response_type = BYTEARRAY,
-    };
-    if (ret == ESP_OK)
+    sd_response_t sd_resp;
+    char *content = read_file_to_string(read_pars->path);
+    if (content != NULL)
     {
-        sd_resp.data = (void *)"OK";
-        sd_resp.data_len = strlen(sd_resp.data);
+        sd_resp.response_type = BYTEARRAY;
+        sd_resp.data = (void *)content;
+        sd_resp.data_len = strlen(content);
     }
     else
     {
-        sd_resp.response_type = ERRORMESSAGE;
-        sd_resp.data = (void *)"Could not write file";
-        sd_resp.data_len = strlen(sd_resp.data);
+        make_error_response("Could not read file", &sd_resp);
     }
 
     xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
@@ -168,13 +187,15 @@ static void sd_worker_task(void *params)
         switch (sd_cmd.command_id)
         {
         case READ:
+            sd_read_helper(sd_cmd.params);
+            xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case WRITE:
-            sd_write(sd_cmd.params);
+            sd_write_helper(sd_cmd.params);
             xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case LISTDIR:
-            sd_list_dir(sd_cmd.params);
+            sd_list_dir_helper(sd_cmd.params);
             xSemaphoreGive(sd_cmd.completion_sem);
             break;
         default:
@@ -224,4 +245,26 @@ esp_err_t sd_worker_init(void)
     }
     ESP_LOGI(TAG, "sd_worker started");
     return ESP_OK;
+}
+
+static void make_ok_response(char *msg, sd_response_t *sd_resp)
+{
+    if (sd_resp != NULL)
+    {
+        sd_resp->response_type = BYTEARRAY;
+        sd_resp->data = heap_caps_calloc(strlen(msg) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        strcpy(sd_resp->data, msg);
+        sd_resp->data_len = strlen(msg);
+    }
+}
+
+static void make_error_response(char *errmsg, sd_response_t *sd_resp)
+{
+    if (sd_resp != NULL)
+    {
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = heap_caps_calloc(strlen(errmsg) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        strcpy(sd_resp->data, errmsg);
+        sd_resp->data_len = strlen(errmsg);
+    }
 }
