@@ -71,10 +71,6 @@ void make_brew_screen(lv_obj_t *screen)
 
 void make_profile_buttons(const int *profile_indexes, int len)
 {
-    if (profile_indexes == NULL)
-    {
-        return;
-    }
     for (int i = 0; i <= last_profile_btns_idx; i++)
     {
         // ESP_LOGI(TAG, "Delete button %d", i);
@@ -82,6 +78,10 @@ void make_profile_buttons(const int *profile_indexes, int len)
     }
     last_profile_btns_idx = -1;
 
+    if (profile_indexes == NULL)
+    {
+        return;
+    }
     for (int i = 0; i < len; i++)
     {
         profile_t *prof = profiles_get_profile(profile_indexes[i]);

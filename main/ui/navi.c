@@ -35,15 +35,15 @@ void create_profile_btns(enum Screen screen_idx)
 {
     if (screen_idx == BREW)
     {
-        int profiles_found_count;
+        int profiles_found_count = 0;
         int *sel_profs = profiles_get_selected(&profiles_found_count);
         ESP_LOGI(TAG, "%d profiles selected", profiles_found_count);
-        profiles_found_count = profiles_found_count > 5 ? 5 : profiles_found_count;
-        if (profiles_found_count > 0 && sel_profs != NULL)
-        {
-            make_profile_buttons(sel_profs, profiles_found_count);
-            heap_caps_free(sel_profs);
-        }
+        profiles_found_count = profiles_found_count > MAX_SELECTED_PROFILES ? MAX_SELECTED_PROFILES : profiles_found_count;
+        // if (sel_profs != NULL)
+        // {
+        make_profile_buttons(sel_profs, profiles_found_count);
+        heap_caps_free(sel_profs);
+        // }
     }
 }
 
