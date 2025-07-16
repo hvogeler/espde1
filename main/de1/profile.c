@@ -15,7 +15,6 @@ static char *SELECTED_PROFILES_FILE = MOUNT_POINT "/selprof.dat";
 
 extern QueueHandle_t sd_cmdq;
 extern QueueHandle_t sd_respq;
-static SemaphoreHandle_t sd_worker_sem = NULL;
 
 esp_err_t profiles_init()
 {
@@ -231,40 +230,12 @@ void profiles_write_selected_profiles_file()
         }
     }
 
-    sd_command_t sd_cmd = {.command_id = WRITE};
-    sd_worker_sem = xSemaphoreCreateBinary();
-    sd_cmd.completion_sem = sd_worker_sem;
-    sd_write_par_t ppp = {.data = buf, .path = SELECTED_PROFILES_FILE};
-    ppp.data_len = buf_siz;
-    sd_cmd.params = (void *)&ppp;
-
-    if (sd_cmdq)
+    sd_response_t sd_resp = {.data = NULL};
+    esp_err_t ret = worker_write(SELECTED_PROFILES_FILE, buf, buf_siz, &sd_resp);
+    if (ret != ESP_OK)
     {
-        xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
+        ESP_LOGE(TAG, "error worker_write(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
     }
-    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(1000)) != pdTRUE)
-    {
-        ESP_LOGE(TAG, "sd card operation timed out");
-        vSemaphoreDelete(sd_worker_sem);
-        return;
-    }
-
-    sd_response_t sd_resp;
-    if (xQueueReceive(sd_respq, &sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
-    {
-        ESP_LOGW(TAG, "Response from file op timed out");
-        vSemaphoreDelete(sd_worker_sem);
-        return;
-    }
-    if (sd_resp.response_type == ERRORMESSAGE)
-    {
-        ESP_LOGE(TAG, "Writing selected profiles failed: %s", sd_resp.data == NULL ? "Unknown reason" : (char *)sd_resp.data);
-        vSemaphoreDelete(sd_worker_sem);
-        return;
-    }
-
-    ESP_LOGI(TAG, "profiles_set_selected - Write reponse: %s", (char *)sd_resp.data);
-    vSemaphoreDelete(sd_worker_sem);
 
     if (buf)
     {
@@ -289,46 +260,34 @@ void read_selected_profiles_file()
 
 esp_err_t profiles_load()
 {
-    // int profile_names_count = 0;
-    // char **profile_names = list_directory2(PROFILES_DIR, ".json", &profile_names_count);
-    // if (!profile_names) {
-    //     return ESP_FAIL;
-    // }
+    sd_response_t sd_resp1 = {.data = NULL};
+    worker_write("/sdcard/dudel05.dat", "Ein Werwolf eines nachts 1", 26, &sd_resp1);
 
-    sd_command_t sd_cmd = {.command_id = LISTDIR};
-    sd_worker_sem = xSemaphoreCreateBinary();
-    sd_cmd.completion_sem = sd_worker_sem;
-    sd_list_dir_par_t ppp = {.path = PROFILES_DIR, .extension = ".json"};
-    sd_cmd.params = (void *)&ppp;
-    if (!sd_cmdq)
+
+    if (sd_resp1.response_type == ERRORMESSAGE)
     {
-        ESP_LOGE(TAG, "sd command queue not initialized");
+        ESP_LOGE(TAG, "ERROR write test: %s", sd_resp1.data == NULL ? "unknown reason" : (char *)sd_resp1.data);
+    }
+
+    sd_response_t sd_resp = {.data = NULL};
+    if (worker_list_dir(PROFILES_DIR, &sd_resp) == ESP_FAIL)
+    {
+        ESP_LOGE(TAG, "error worker_list_dir(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
         return ESP_FAIL;
     }
-    xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
-    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(10000)) != pdTRUE)
-    {
-        ESP_LOGE(TAG, "sd card operation timed out");
-        vSemaphoreDelete(sd_worker_sem);
-        return ESP_FAIL;
-    }
-    sd_response_t sd_resp;
-    if (xQueueReceive(sd_respq, &sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
-    {
-        ESP_LOGW(TAG, "Response from file op timed out");
-        vSemaphoreDelete(sd_worker_sem);
-        return ESP_FAIL;
-    }
-    ESP_LOGI(TAG, "Received sd respnse type %d", sd_resp.response_type);
-    vSemaphoreDelete(sd_worker_sem);
+
     char **profile_names = (char **)sd_resp.data;
-    for (int i = 0; i < sd_resp.data_len; i++)
+    if (profile_names)
     {
-        make_profile_entry(profile_names[i]);
-        heap_caps_free(profile_names[i]);
+        for (int i = 0; i < sd_resp.data_len; i++)
+        {
+            make_profile_entry(profile_names[i]);
+            heap_caps_free(profile_names[i]);
+        }
+        heap_caps_free(profile_names);
     }
-    heap_caps_free(profile_names);
     sort_profiles();
     add_profiles_to_ui();
+
     return ESP_OK;
 }

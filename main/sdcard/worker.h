@@ -48,3 +48,5 @@ typedef struct
 } sd_write_par_t;
 
 esp_err_t sd_worker_init(void);
+esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t *sd_resp);
+esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp);

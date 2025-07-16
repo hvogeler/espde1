@@ -58,6 +58,8 @@ void make_profile_selection_screen(lv_obj_t *screen)
 
 static void file_btn_cb(lv_event_t *e)
 {
+            // esp_err_t ret = write_file("/sdcard/dudel02.txt", "Ein Werwolf\n");
+
     ESP_LOGI(TAG, "profile item pressed");
     if (lv_event_get_code(e) == LV_EVENT_CLICKED)
     {

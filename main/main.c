@@ -18,11 +18,9 @@ void app_main(void)
     ESP_ERROR_CHECK(lvgl_init());
 
     ESP_LOGI(TAG, "Call sd_card_init()");
-    ESP_ERROR_CHECK(sd_card_init());
     ESP_ERROR_CHECK(sd_worker_init());
 
     navi_init();
-
     ESP_ERROR_CHECK(profiles_init());
     ESP_ERROR_CHECK(profiles_load());
     // ESP_ERROR_CHECK(close_sdcard());

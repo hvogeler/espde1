@@ -12,23 +12,119 @@
 static char *TAG = "sd_worker";
 
 static TaskHandle_t worker_task_handle = NULL;
+static SemaphoreHandle_t sd_worker_sem = NULL;
+
 QueueHandle_t sd_cmdq = NULL;
 QueueHandle_t sd_respq = NULL;
 
-static void list_dir(void *params)
+esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t *sd_resp)
 {
-        // esp_err_t ret = write_file("/sdcard/dudel.txt", "Ein Werwolf\n");
+    sd_command_t sd_cmd = {.command_id = WRITE};
+    sd_worker_sem = xSemaphoreCreateBinary();
+    sd_cmd.completion_sem = sd_worker_sem;
+    sd_write_par_t ppp = {.data = data, .path = file_path};
+    ppp.data_len = data_len;
+    sd_cmd.params = (void *)&ppp;
+
+    if (sd_cmdq)
+    {
+        xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
+    }
+    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGE(TAG, "sd card operation timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "sd card operation timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+
+    if (xQueueReceive(sd_respq, sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGW(TAG, "Response from file op timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "Response from file op timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+    if (sd_resp->response_type == ERRORMESSAGE)
+    {
+        ESP_LOGE(TAG, "Writing selected profiles failed: %s", sd_resp->data == NULL ? "Unknown reason" : (char *)sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+
+    ESP_LOGI(TAG, "profiles_set_selected - Write reponse: %s", (char *)sd_resp->data);
+    vSemaphoreDelete(sd_worker_sem);
+    return ESP_OK;
+}
+
+esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
+{
+    sd_command_t sd_cmd = {.command_id = LISTDIR};
+    sd_worker_sem = xSemaphoreCreateBinary();
+    sd_cmd.completion_sem = sd_worker_sem;
+    sd_list_dir_par_t ppp = {.path = dir_path, .extension = ".json"};
+    sd_cmd.params = (void *)&ppp;
+    if (!sd_cmdq)
+    {
+        ESP_LOGE(TAG, "sd command queue not initialized");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "sd command queue not initialized";
+        sd_resp->data_len = strlen(sd_resp->data);
+        return ESP_FAIL;
+    }
+
+    xQueueSend(sd_cmdq, &sd_cmd, pdMS_TO_TICKS(1000));
+    if (xSemaphoreTake(sd_worker_sem, pdMS_TO_TICKS(10000)) != pdTRUE)
+    {
+        ESP_LOGE(TAG, "sd card operation timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "sd card operation timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+
+    if (xQueueReceive(sd_respq, sd_resp, pdMS_TO_TICKS(1000)) != pdTRUE)
+    {
+        ESP_LOGW(TAG, "Response from file op timed out");
+        sd_resp->response_type = ERRORMESSAGE;
+        sd_resp->data = "Response from file op timed out";
+        sd_resp->data_len = strlen(sd_resp->data);
+        vSemaphoreDelete(sd_worker_sem);
+        return ESP_FAIL;
+    }
+    ESP_LOGI(TAG, "Received sd respnse type %d", sd_resp->response_type);
+    vSemaphoreDelete(sd_worker_sem);
+    return ESP_OK;
+}
+
+static void sd_list_dir(void *params)
+{
+    // esp_err_t ret = write_file("/sdcard/dudel.txt", "Ein Werwolf\n");
 
     sd_list_dir_par_t *list_dir_params = (sd_list_dir_par_t *)params;
     ESP_LOGI(TAG, "list_dir - path = %s, extension = %s", list_dir_params->path, list_dir_params->extension);
 
     int profile_names_count = 0;
     char **profile_names = list_directory2(list_dir_params->path, list_dir_params->extension, &profile_names_count);
-    sd_response_t sd_resp = {
-        .response_type = STRINGARRAY,
-    };
+    sd_response_t sd_resp;
+
+    if (profile_names == NULL)
+    {
+        ESP_LOGI(TAG, "No profile files found in path %s", list_dir_params->path);
+        sd_resp.response_type = ERRORMESSAGE;
+        sd_resp.data = "No profile files found in path";
+        sd_resp.data_len = strlen(sd_resp.data);
+    }
+
+    sd_resp.response_type = STRINGARRAY;
     sd_resp.data = (void *)profile_names;
     sd_resp.data_len = profile_names_count;
+
     xQueueSend(sd_respq, &sd_resp, pdMS_TO_TICKS(1000));
 }
 
@@ -78,7 +174,7 @@ static void sd_worker_task(void *params)
             xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case LISTDIR:
-            list_dir(sd_cmd.params);
+            sd_list_dir(sd_cmd.params);
             xSemaphoreGive(sd_cmd.completion_sem);
             break;
         default:
@@ -94,6 +190,12 @@ static void sd_worker_task(void *params)
 
 esp_err_t sd_worker_init(void)
 {
+    if (sd_card_init() != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize sd card");
+        return ESP_FAIL;
+    }
+
     sd_cmdq = xQueueCreate(10, sizeof(sd_command_t));
     if (sd_cmdq == NULL)
     {

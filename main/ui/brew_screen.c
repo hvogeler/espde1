@@ -75,13 +75,11 @@ void make_profile_buttons(const int *profile_indexes, int len)
     {
         return;
     }
-    ESP_LOGI(TAG, "A");
     for (int i = 0; i <= last_profile_btns_idx; i++)
     {
         ESP_LOGI(TAG, "Delete button %d", i);
         lv_obj_delete(profile_btns[i]);
     }
-    ESP_LOGI(TAG, "B");
     last_profile_btns_idx = -1;
 
     for (int i = 0; i < len; i++)

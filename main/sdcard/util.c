@@ -14,7 +14,6 @@ sdmmc_host_t host = SDSPI_HOST_DEFAULT();
 
 esp_err_t write_file(const char *path, char *data)
 {
-    // Opening file
     ESP_LOGW(TAG, "Opening file %s", path);
     FILE *f = fopen(path, "w");
     if (f == NULL)
@@ -26,6 +25,7 @@ esp_err_t write_file(const char *path, char *data)
     // Write data to file
     fprintf(f, data);
     fclose(f);
+
     // File written
     ESP_LOGW(TAG, "File written");
 
@@ -136,6 +136,7 @@ char **list_directory2(const char *path, const char *extension, int *file_count)
     {
         return NULL;
     }
+
     char **file_list = heap_caps_calloc(*file_count, sizeof(char *), MALLOC_CAP_SPIRAM);
     if (!file_list)
     {

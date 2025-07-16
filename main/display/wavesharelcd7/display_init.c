@@ -348,7 +348,7 @@ esp_err_t lcd_bl_on()
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
     // Pull the backlight pin high to light the screen backlight
-    write_buf = 0x1E;
+    write_buf = 0x0E;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
@@ -364,7 +364,7 @@ esp_err_t lcd_bl_off()
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
     // Turn off the screen backlight by pulling the backlight pin low
-    write_buf = 0x1A;
+    write_buf = 0x0A;
     i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
     // i2c_master_transmit(device_0x24_handle, &write_buf, 1, I2C_MASTER_TIMEOUT_MS);
 
