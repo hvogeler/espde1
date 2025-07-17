@@ -8,8 +8,8 @@ static const char *TAG = "navi";
 
 enum Screen
 {
-    PROFILE_SELECTION = 0,
-    BREW = 1,
+    BREW = 0,
+    PROFILE_SELECTION = 1,
     MAX_SCREENS = 2
 };
 
@@ -19,11 +19,11 @@ static uint16_t current_screen = PROFILE_SELECTION;
 void navi_init()
 {
     lvgl_port_lock(100);
-    screens[PROFILE_SELECTION] = lv_obj_create(NULL);
-    make_profile_selection_screen(screens[PROFILE_SELECTION]);
-
     screens[BREW] = lv_obj_create(NULL);
     make_brew_screen(screens[BREW]);
+
+    screens[PROFILE_SELECTION] = lv_obj_create(NULL);
+    make_profile_selection_screen(screens[PROFILE_SELECTION]);
     lvgl_port_unlock();
 
     lvgl_port_lock(100);

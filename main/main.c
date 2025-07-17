@@ -24,7 +24,8 @@ void app_main(void)
     ESP_ERROR_CHECK(profiles_init());
     ESP_ERROR_CHECK(profiles_load());
     // ESP_ERROR_CHECK(close_sdcard());
-
+    navi_next_screen();
+    
     lcd_bl_on();
 
     while (1)

@@ -13,6 +13,7 @@ typedef struct
     char name[MAX_PROFILE_NAME_LEN];
     char filename[MAX_FILENAME_LEN];
     bool isSelected;
+    bool isActive;
     char *content;
 } profile_t;
 
@@ -23,3 +24,6 @@ profile_t *profiles_get_profile(int idx);
 void profiles_set_selected(int idx, bool value);
 int *profiles_get_selected(int *count);
 void profiles_write_selected_profiles_file();
+profile_t *profiles_get_active_profile();
+void profiles_set_active_profile(int active_profile_idx);
+void correct_active_profile();

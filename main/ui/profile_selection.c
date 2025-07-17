@@ -97,7 +97,7 @@ void add_profile_item(int profile_idx)
     char buf[MAX_PROFILE_NAME_LEN] = {0};
     trim_string(profile->name, buf, 50);
 
-    if (lvgl_port_lock(1000))
+    if (lvgl_port_lock(0))
     {
         profile_item = lv_obj_create(pane_main);
         lv_obj_set_layout(profile_item, LV_LAYOUT_FLEX);

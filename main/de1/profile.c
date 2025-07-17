@@ -115,6 +115,51 @@ void profiles_set_selected(int idx, bool value)
     profiles_write_selected_profiles_file();
 }
 
+void correct_active_profile()
+{
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        bool active_profile_found = false;
+        for (int i = 0; i <= last_profile_idx; i++)
+        {
+            profile_t *prof = &profiles[i];
+
+            // Only selected profiles can be active
+            if (!prof->isSelected && prof->isActive)
+            {
+                prof->isActive = false;
+            }
+
+            // If multiple profiles are active just keep the first
+            if (prof->isSelected && prof->isActive)
+            {
+                if (active_profile_found)
+                {
+                    prof->isActive = false;
+                }
+                else
+                {
+                    active_profile_found = true;
+                }
+            }
+        }
+        // If there was no selected profile active, set the first selected active
+        // if (!active_profile_found)
+        // {
+        //     for (int i = 0; i <= last_profile_idx; i++)
+        //     {
+        //         profile_t *prof = &profiles[i];
+        //         if (prof->isSelected) {
+        //             prof->isActive = true;
+        //             break;
+        //         }
+        //     }
+        // }
+        xSemaphoreGive(profile_mutex);
+    }
+}
+
+// caller must free returned pointer
 int *profiles_get_selected(int *count)
 {
     int *profile_indexes = NULL;
@@ -316,9 +361,15 @@ esp_err_t profiles_load()
     char **profile_names = (char **)sd_resp.data;
     if (profile_names)
     {
+        bool is_active_profile_set = false;
         for (int i = 0; i < sd_resp.data_len; i++)
         {
             make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
+            if (!is_active_profile_set && profiles[i].isSelected)
+            {
+                profiles[i].isActive = true;
+                is_active_profile_set = true;
+            }
             heap_caps_free(profile_names[i]);
         }
         heap_caps_free(profile_names);
@@ -328,4 +379,58 @@ esp_err_t profiles_load()
     add_profiles_to_ui();
 
     return ESP_OK;
+}
+
+profile_t *profiles_get_active_profile()
+{
+    if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+    {
+        for (int i = 0; i <= last_profile_idx; i++)
+        {
+            if (profiles[i].isActive)
+            {
+                return &profiles[i];
+            }
+        }
+        xSemaphoreGive(profile_mutex);
+    }
+    return NULL;
+}
+
+void profiles_set_active_profile(int active_profile_idx)
+{
+    correct_active_profile();
+    int count = 0;
+    int *selected_idxs = profiles_get_selected(&count);
+    if (selected_idxs)
+    {
+        if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
+        {
+            bool is_active_profile_set = false;
+            for (int i = 0; i < count; i++)
+            {
+                profile_t *prof = &(profiles[selected_idxs[i]]);
+
+                if (prof != NULL)
+                {
+                    prof->isActive = false;
+                    if (selected_idxs[i] == active_profile_idx)
+                    {
+                        prof->isActive = true;
+                        is_active_profile_set = true;
+                    }
+                }
+            }
+            if (!is_active_profile_set)
+            {
+                profile_t *prof = &(profiles[selected_idxs[0]]);
+                if (prof)
+                {
+                    prof->isActive = true;
+                }
+            }
+            xSemaphoreGive(profile_mutex);
+        }
+        heap_caps_free(selected_idxs);
+    }
 }

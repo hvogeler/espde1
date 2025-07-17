@@ -48,6 +48,7 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_set_style_border_width(pane_main, 0, LV_PART_MAIN);
 
     pane_profile_buttons = lv_obj_create(pane_main);
+    lv_obj_set_scrollbar_mode(pane_profile_buttons, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_width(pane_profile_buttons, lv_pct(100));
     lv_obj_set_height(pane_profile_buttons, lv_pct(15));
     lv_obj_set_style_pad_all(pane_profile_buttons, 0, LV_PART_MAIN);
@@ -85,8 +86,24 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_center(lbl_dummy);
 }
 
+static void profile_button_click_handler(lv_event_t *e)
+{
+    lv_obj_t *profile_btn = lv_event_get_target(e);
+    int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_btn);
+    profiles_set_active_profile(profile_id);
+
+    int count = 0;
+    int *profile_idxs = profiles_get_selected(&count);
+    if (profile_idxs)
+    {
+        make_profile_buttons(profile_idxs, count);
+        heap_caps_free(profile_idxs);
+    }
+}
+
 void make_profile_buttons(const int *profile_indexes, int len)
 {
+    correct_active_profile();
     for (int i = 0; i <= last_profile_btns_idx; i++)
     {
         // ESP_LOGI(TAG, "Delete button %d", i);
@@ -103,15 +120,23 @@ void make_profile_buttons(const int *profile_indexes, int len)
         profile_t *prof = profiles_get_profile(profile_indexes[i]);
         if (prof != NULL)
         {
+            uint32_t btn_color = CLR_BUTTON_INACTIVE;
+            if (prof->isActive)
+            {
+                btn_color = CLR_BUTTON_ACTIVE;
+            }
+
             // ESP_LOGI(TAG, "%d", i);
             lv_obj_t *btn = lv_button_create(pane_profile_buttons);
             lv_obj_set_width(btn, lv_pct((100 / len) - 1));
             lv_obj_set_height(btn, lv_pct(100));
-            lv_obj_set_style_bg_color(btn, lv_color_hex(CLR_BUTTON_INACTIVE), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(btn, lv_color_hex(btn_color), LV_PART_MAIN);
+            lv_obj_set_user_data(btn, (void *)(intptr_t)profile_indexes[i]);
+            lv_obj_add_event_cb(btn, profile_button_click_handler, LV_EVENT_CLICKED, NULL);
 
             lv_obj_t *lbl = lv_label_create(btn);
             lv_obj_set_width(lbl, lv_pct(95));
-            lv_obj_set_style_bg_color(lbl, lv_color_hex(CLR_BUTTON_INACTIVE), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(lbl, lv_color_hex(btn_color), LV_PART_MAIN);
             lv_obj_set_style_pad_all(lbl, 0, LV_PART_MAIN);
             lv_label_set_text(lbl, prof->name);
             lv_label_set_long_mode(lbl, LV_LABEL_LONG_MODE_WRAP);
