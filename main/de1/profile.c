@@ -1,6 +1,5 @@
 #include <string.h>
 #include "profile.h"
-#include "profile_content.h"
 #include "../ui/profile_selection.h"
 #include "../sdcard/worker.h"
 #include "esp_heap_caps.h"
@@ -467,4 +466,9 @@ void profiles_set_active_profile(int active_profile_idx)
         }
         heap_caps_free(selected_idxs);
     }
+}
+
+profile_content_t *profiles_get_active_profile_content()
+{
+    return active_pc;
 }

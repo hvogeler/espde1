@@ -17,7 +17,7 @@ static const char *TAG = "brew_screen";
 #define PROFILE_IDX_PROP ()
 
 static char *TITLE = "Brew";
-static lv_obj_t *lbl_dummy;
+static lv_obj_t *lbl_target_weight, *lbl_target_weight_value;
 static lv_obj_t *pane_main, *pane_profile_buttons, *pane_brew;
 static lv_obj_t *profile_btns[10];
 static int last_profile_btns_idx = -1;
@@ -74,18 +74,6 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_set_style_pad_all(pane_brew, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_brew, 0, LV_PART_MAIN);
     // lv_obj_set_style_margin_bottom(pane_brew, 10, LV_PART_MAIN);
-
-    lbl_dummy = lv_label_create(pane_brew);
-    // lv_obj_set_flex_grow(file_list, 1);
-    // lv_obj_set_height(file_list, lv_pct(100));
-    // lv_obj_set_width(file_list, lv_pct(50));
-    lv_obj_set_style_pad_all(lbl_dummy, 10, LV_PART_MAIN);
-    lv_obj_set_style_border_color(lbl_dummy, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
-    lv_obj_set_style_border_width(lbl_dummy, 0, LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl_dummy, &roboto_bold_60, LV_PART_MAIN);
-    lv_label_set_text(lbl_dummy, TITLE);
-    lv_obj_set_style_text_color(lbl_dummy, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
-    lv_obj_center(lbl_dummy);
 }
 
 static void profile_button_click_handler(lv_event_t *e)
@@ -99,7 +87,7 @@ static void profile_button_click_handler(lv_event_t *e)
     }
 
     profiles_set_active_profile(profile_id);
-
+    display_active_profile(profiles_get_active_profile_content());
     int count = 0;
     int *profile_idxs = profiles_get_selected(&count);
     if (profile_idxs)
@@ -152,4 +140,36 @@ void make_profile_buttons(const int *profile_indexes, int len)
             profile_btns[++last_profile_btns_idx] = btn;
         }
     }
+}
+
+void display_active_profile(profile_content_t *pc)
+{
+    lv_obj_t *card = lv_obj_create(pane_brew);
+    lv_obj_set_layout(card, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_ROW);
+    lv_obj_set_width(card, lv_pct(50));
+    lv_obj_set_style_bg_color(card, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+
+    lbl_target_weight = lv_label_create(card);
+    // lv_obj_set_flex_grow(file_list, 1);
+    // lv_obj_set_height(file_list, lv_pct(100));
+    lv_obj_set_style_pad_all(lbl_target_weight, 10, LV_PART_MAIN);
+    lv_obj_set_style_border_color(lbl_target_weight, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+    lv_obj_set_style_border_width(lbl_target_weight, 0, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl_target_weight, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(lbl_target_weight, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    lv_obj_set_style_text_color(lbl_target_weight, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
+    lv_label_set_text(lbl_target_weight, "Target Weight:");
+
+    lbl_target_weight_value = lv_label_create(card);
+    lv_obj_set_style_pad_all(lbl_target_weight_value, 10, LV_PART_MAIN);
+    lv_obj_set_style_border_color(lbl_target_weight_value, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+    lv_obj_set_style_border_width(lbl_target_weight_value, 0, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl_target_weight_value, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(lbl_target_weight_value, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    lv_obj_set_style_text_color(lbl_target_weight_value, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
+
+    char temp_buffer[32];
+    snprintf(temp_buffer, sizeof(temp_buffer), "%.1f", pc->target_weight);
+    lv_label_set_text_fmt(lbl_target_weight_value, "%s", temp_buffer);
 }

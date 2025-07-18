@@ -1,6 +1,7 @@
 #pragma once
 #include <stdbool.h>
 #include "sdcard/util.h"
+#include "profile_content.h"
 
 #define PROFILES_DIR MOUNT_POINT "/profiles"
 #define MAX_PROFILES 100
@@ -29,3 +30,4 @@ profile_t *profiles_get_active_profile();
 void profiles_set_active_profile(int active_profile_idx);
 void correct_active_profile();
 bool is_valid_profile_id(int profile_id_to_check);
+profile_content_t *profiles_get_active_profile_content();
