@@ -1,0 +1,200 @@
+#include "profile_content.h"
+#include "esp_log.h"
+#include "esp_heap_caps.h"
+
+static char *TAG = "profile_content";
+
+char *get_json_str(cJSON *json_obj, char *attr_name)
+{
+    char *v = NULL;
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsString(js_attr) && js_attr->valuestring != NULL)
+    {
+        int len = strlen(js_attr->valuestring) + 1;
+        v = heap_caps_calloc(len, sizeof(char), MALLOC_CAP_SPIRAM);
+        if (!v)
+        {
+            ESP_LOGE(TAG, "Can allocate memory for attribute %s", attr_name);
+        }
+        else
+        {
+            strcpy(v, js_attr->valuestring);
+        }
+    }
+    return v;
+}
+
+double get_json_double(cJSON *json_obj, char *attr_name)
+{
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsNumber(js_attr))
+    {
+        return js_attr->valuedouble;
+    }
+    if (cJSON_IsString(js_attr))
+    {
+        char *endptr;
+        double value = strtod(js_attr->valuestring, &endptr);
+
+        if (endptr != js_attr->valuestring && *endptr == '\0')
+        {
+            // ESP_LOGI(TAG, "Converted value: %f", value);
+        }
+        else
+        {
+            ESP_LOGE(TAG, "Failed to convert string to double: %s = %s", attr_name, js_attr->valuestring);
+            goto finally;
+        }
+        return value;
+    }
+finally:
+    return 0;
+}
+
+bool get_json_bool(cJSON *json_obj, char *attr_name)
+{
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsNumber(js_attr))
+    {
+        return js_attr->valueint;
+    }
+    if (cJSON_IsString(js_attr))
+    {
+        char *endptr;
+        double value = strtod(js_attr->valuestring, &endptr);
+
+        if (endptr != js_attr->valuestring && *endptr == '\0')
+        {
+            ESP_LOGI(TAG, "Converted value: %f", value);
+        }
+        else
+        {
+            ESP_LOGE(TAG, "Failed to convert string to bool: %s", attr_name);
+            goto finally;
+        }
+        return value != 0 ? true : false;
+    }
+finally:
+    return 0;
+}
+
+void pc_dump(profile_content_t *pc)
+{
+    ESP_LOGI(TAG, "\ntitle: %s\nnotes: %s\ntarget_weight: %f\nhidden: %d",
+             pc->title, pc->notes, pc->target_weight, pc->hidden);
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        ESP_LOGI(TAG, "   - Step: %s", pc->steps[i]->name);
+    }
+}
+
+// Consumes *json_obj!
+profile_content_t *pc_from_json(cJSON *json_obj)
+{
+    profile_content_t *pc = heap_caps_malloc(sizeof(profile_content_t), MALLOC_CAP_SPIRAM);
+
+    pc->title = get_json_str(json_obj, "title");
+    pc->author = get_json_str(json_obj, "author");
+    pc->notes = get_json_str(json_obj, "notes");
+    pc->beverage_type = get_json_str(json_obj, "beverage_type");
+    pc->type = get_json_str(json_obj, "type");
+    pc->lang = get_json_str(json_obj, "lang");
+    pc->reference_file = get_json_str(json_obj, "reference_file");
+    pc->changes_since_last_espresso = get_json_str(json_obj, "changes_since_last_espresso");
+    pc->version = get_json_str(json_obj, "version");
+    pc->legacy_profile_type = get_json_str(json_obj, "legacy_profile_type");
+
+    pc->tank_temperature = get_json_double(json_obj, "tank_temperature");
+    pc->target_weight = get_json_double(json_obj, "target_weight");
+    pc->target_volume_count_start = get_json_double(json_obj, "target_volume_count_start");
+
+    pc->hidden = get_json_bool(json_obj, "hidden");
+
+    cJSON *steps = cJSON_GetObjectItemCaseSensitive(json_obj, "steps");
+    if (cJSON_IsArray(steps))
+    {
+        int step_count = cJSON_GetArraySize(steps);
+        pc->steps = heap_caps_malloc(sizeof(profile_step_t) * step_count, MALLOC_CAP_SPIRAM);
+        ESP_LOGI(TAG, "steps: %d", step_count);
+        pc->step_count = step_count;
+        for (int i = 0; i < step_count; i++)
+        {
+            cJSON *step = cJSON_GetArrayItem(steps, i);
+
+            profile_step_t *ps = heap_caps_malloc(sizeof(profile_step_t), MALLOC_CAP_SPIRAM);
+            ps->name = get_json_str(step, "name");
+            ps->temperature = get_json_double(step, "temperature");
+            ps->sensor = get_json_str(step, "sensor");
+            ps->pump = get_json_str(step, "pump");
+            ps->transition = get_json_str(step, "transition");
+            ps->pressure = get_json_double(step, "pressure");
+            ps->flow = get_json_double(step, "flow");
+            ps->seconds = get_json_double(step, "seconds");
+            ps->volume = get_json_double(step, "volume");
+            ps->weight = get_json_double(step, "weight");
+
+            cJSON *psl = cJSON_GetObjectItemCaseSensitive(step, "limiter");
+            if (psl != NULL)
+            {
+                // profile_step_limiter_t *limiter = heap_caps_malloc(sizeof(profile_step_limiter_t), MALLOC_CAP_SPIRAM);
+                ps->limiter.value = get_json_double(psl, "value");
+                ps->limiter.range = get_json_double(psl, "range");
+            }
+            pc->steps[i] = ps;
+        }
+    }
+
+    cJSON_Delete(json_obj);
+    return pc;
+}
+
+cJSON *pc_json_from_str(char *s)
+{
+    cJSON *json_obj = cJSON_Parse(s);
+    if (json_obj == NULL)
+    {
+        const char *error_ptr = cJSON_GetErrorPtr();
+        if (error_ptr != NULL)
+        {
+            ESP_LOGE(TAG, "Error parsing json: %s\n", error_ptr);
+        }
+        return NULL;
+    }
+    return json_obj;
+}
+
+void pc_free_obj(void *ptr)
+{
+    if (ptr != NULL)
+    {
+        heap_caps_free(ptr);
+    }
+}
+
+void pc_delete(profile_content_t *pc)
+{
+    if (pc)
+    {
+        pc_free_obj(pc->title);
+        pc_free_obj(pc->author);
+        pc_free_obj(pc->notes);
+        pc_free_obj(pc->beverage_type);
+        pc_free_obj(pc->legacy_profile_type);
+        pc_free_obj(pc->type);
+        pc_free_obj(pc->lang);
+        pc_free_obj(pc->reference_file);
+        pc_free_obj(pc->changes_since_last_espresso);
+        pc_free_obj(pc->version);
+        for (int i = 0; i < pc->step_count; i++)
+        {
+            profile_step_t *step = pc->steps[i];
+            pc_free_obj(step->name);
+            pc_free_obj(step->sensor);
+            pc_free_obj(step->pump);
+            pc_free_obj(step->transition);
+            pc_free_obj(step);
+        }
+        pc_free_obj(pc->steps);
+        pc_free_obj(pc);
+    }
+}

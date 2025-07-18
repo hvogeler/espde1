@@ -1,5 +1,6 @@
 #include "brew_screen.h"
 #include "../de1/profile.h"
+#include "../de1/profile_content.h"
 #include "../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
@@ -7,6 +8,7 @@
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/components/header.h"
+#include "esp_heap_trace.h"
 #include "colors.h"
 
 static const char *TAG = "brew_screen";
@@ -90,6 +92,12 @@ static void profile_button_click_handler(lv_event_t *e)
 {
     lv_obj_t *profile_btn = lv_event_get_target(e);
     int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_btn);
+    if (!is_valid_profile_id(profile_id))
+    {
+        ESP_LOGE(TAG, "Profile ID %d invalid", profile_id);
+        return;
+    }
+
     profiles_set_active_profile(profile_id);
 
     int count = 0;

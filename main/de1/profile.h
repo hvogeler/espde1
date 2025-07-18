@@ -8,6 +8,7 @@
 #define MAX_PROFILE_NAME_LEN 64
 #define MAX_FILENAME_LEN 256
 
+
 typedef struct
 {
     char name[MAX_PROFILE_NAME_LEN];
@@ -27,3 +28,4 @@ void profiles_write_selected_profiles_file();
 profile_t *profiles_get_active_profile();
 void profiles_set_active_profile(int active_profile_idx);
 void correct_active_profile();
+bool is_valid_profile_id(int profile_id_to_check);

@@ -1,15 +1,21 @@
 #include <string.h>
 #include "profile.h"
+#include "profile_content.h"
 #include "../ui/profile_selection.h"
 #include "../sdcard/worker.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "cJSON.h"
+#include "esp_err.h"
+// #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
 static profile_t *profiles = NULL;
 static int last_profile_idx = -1;
 static SemaphoreHandle_t profile_mutex = NULL;
+
+static profile_content_t *active_pc = NULL;
+
 static char *SELECTED_PROFILES_FILE = MOUNT_POINT "/selprof.dat";
 
 extern QueueHandle_t sd_cmdq;
@@ -56,6 +62,15 @@ void profiles_destroy()
     }
     profiles = NULL;
     last_profile_idx = -1;
+}
+
+bool is_valid_profile_id(int profile_id_to_check)
+{
+    if (profile_id_to_check >= 0 && profile_id_to_check <= last_profile_idx)
+    {
+        return true;
+    }
+    return false;
 }
 
 // Comparison function for sorting by name (alphabetical)
@@ -112,6 +127,7 @@ void profiles_set_selected(int idx, bool value)
         profiles[idx].isSelected = value;
         xSemaphoreGive(profile_mutex);
     }
+
     profiles_write_selected_profiles_file();
 }
 
@@ -263,7 +279,7 @@ void profiles_write_selected_profiles_file()
     if (!buf)
     {
         ESP_LOGE(TAG, "Can not allocate memory for selected profiles list");
-        return;
+        goto finally;
     }
 
     char temp_name[MAX_PROFILE_NAME_LEN + 1] = {0};
@@ -284,6 +300,7 @@ void profiles_write_selected_profiles_file()
         ESP_LOGE(TAG, "error worker_write(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
     }
 
+finally:
     if (sd_resp.data != NULL)
     {
         heap_caps_free(sd_resp.data);
@@ -397,6 +414,22 @@ profile_t *profiles_get_active_profile()
     return NULL;
 }
 
+void profiles_set_active_profile_content(char *content)
+{
+    if (content == NULL)
+    {
+        active_pc = NULL;
+        return;
+    }
+    if (active_pc)
+    {
+        pc_delete(active_pc);
+    }
+    cJSON *pc_obj = pc_json_from_str(content);
+    active_pc = pc_from_json(pc_obj);
+    pc_dump(active_pc);
+}
+
 void profiles_set_active_profile(int active_profile_idx)
 {
     correct_active_profile();
@@ -417,6 +450,7 @@ void profiles_set_active_profile(int active_profile_idx)
                     if (selected_idxs[i] == active_profile_idx)
                     {
                         prof->isActive = true;
+                        profiles_set_active_profile_content(prof->content);
                         is_active_profile_set = true;
                     }
                 }

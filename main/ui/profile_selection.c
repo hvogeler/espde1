@@ -8,6 +8,7 @@
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/components/header.h"
 #include "colors.h"
+// #include "esp_heap_trace.h"
 
 static const char *TAG = "profile_selection";
 static char *TITLE = "Profile Selection";
@@ -15,7 +16,6 @@ static char *TITLE = "Profile Selection";
 #define MAX_FILE_NAMES 256
 #define PROFILE_IDX_PROP ()
 
-static lv_obj_t *file_list;
 static lv_obj_t *pane_main = NULL;
 
 void make_profile_selection_screen(lv_obj_t *screen)
@@ -47,14 +47,6 @@ void make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_flex_align(pane_main, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_text_color(pane_main, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_main, 0, LV_PART_MAIN);
-
-    // file_list = lv_list_create(pane_main);
-
-    // // lv_obj_set_flex_grow(file_list, 1);
-    // lv_obj_set_height(file_list, lv_pct(100));
-    // lv_obj_set_width(file_list, lv_pct(50));
-    // lv_obj_set_style_bg_color(file_list, lv_color_black(), LV_PART_MAIN);
-    // lv_obj_set_style_border_color(file_list, lv_color_hex(0x888888), LV_PART_MAIN);
 }
 
 static void file_btn_cb(lv_event_t *e)

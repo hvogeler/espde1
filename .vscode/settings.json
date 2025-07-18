@@ -24,7 +24,12 @@
     "format": "c",
     "cstdlib": "c",
     "profile_selection.h": "c",
-    "esp_log.h": "c"
+    "esp_log.h": "c",
+    "string.h": "c",
+    "stdbool.h": "c",
+    "worker.h": "c",
+    "sstream": "c",
+    "regex": "c"
   },
   "idf.flashType": "JTAG"
 }
