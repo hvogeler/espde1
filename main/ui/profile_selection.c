@@ -58,32 +58,39 @@ static void file_btn_cb(lv_event_t *e)
         // Get the stored integer
         int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_item);
 
-        profile_t *profile = profiles_get_profile(profile_id);
-        bool new_selected = profile->isSelected ? false : true;
-        profiles_set_selected(profile_id, new_selected);
-        if (new_selected)
+        if (profiles_lock(1000))
         {
-            ESP_LOGI(TAG, "SELECT Profile %s", profile->name);
-            lv_obj_t *lbl_selected = lv_obj_get_child(profile_item, 1);
-            lv_label_set_text(lbl_selected, LV_SYMBOL_OK);
-        }
-        else
-        {
-            ESP_LOGI(TAG, "DE-SELECT Profile %s", profile->name);
-            lv_obj_t *lbl_selected = lv_obj_get_child(profile_item, 1);
-            lv_label_set_text(lbl_selected, LV_SYMBOL_BULLET);
+            profile_t *profile = profiles_get_profile(profile_id);
+            bool new_selected = profile->isSelected ? false : true;
+            profiles_set_selected(profile_id, new_selected);
+            if (new_selected)
+            {
+                ESP_LOGI(TAG, "SELECT Profile %s", profile->name);
+                lv_obj_t *lbl_selected = lv_obj_get_child(profile_item, 1);
+                lv_label_set_text(lbl_selected, LV_SYMBOL_OK);
+            }
+            else
+            {
+                ESP_LOGI(TAG, "DE-SELECT Profile %s", profile->name);
+                lv_obj_t *lbl_selected = lv_obj_get_child(profile_item, 1);
+                lv_label_set_text(lbl_selected, LV_SYMBOL_BULLET);
+            }
+            profiles_unlock();
         }
 
         // ESP_LOGI(TAG, "Button clicked! Profile IDX: %d, name: %s", profile_id, profile != NULL ? profile->name : "NO PROFILE FOR IDX");
     }
 }
 
+// Note: This function is meant to be called within the context of a locked profile
 void add_profile_item(int profile_idx)
 {
     lv_obj_t *profile_item, *lbl_name, *lbl_select;
     if (pane_main == NULL)
         return;
 
+    // if (profiles_lock(1000))
+    // {
     profile_t *profile = profiles_get_profile(profile_idx);
     // ESP_LOGI(TAG, "Adding '%s' to list", profile->name);
     char buf[MAX_PROFILE_NAME_LEN] = {0};
@@ -126,5 +133,7 @@ void add_profile_item(int profile_idx)
         lv_obj_set_style_text_color(lbl_select, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
         lvgl_port_unlock();
+        // }
+        // profiles_unlock();
     }
 }

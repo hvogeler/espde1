@@ -168,11 +168,15 @@ void pc_free_obj(void *ptr)
     if (ptr != NULL)
     {
         heap_caps_free(ptr);
+        ptr = NULL;
     }
 }
 
-void pc_delete(profile_content_t *pc)
+// free all memory held by *pc_ptr AND
+// set *pc_ptr to NULL
+void pc_delete(profile_content_t **pc_ptr)
 {
+    profile_content_t *pc = *pc_ptr;
     if (pc)
     {
         pc_free_obj(pc->title);
@@ -196,5 +200,6 @@ void pc_delete(profile_content_t *pc)
         }
         pc_free_obj(pc->steps);
         pc_free_obj(pc);
+        *pc_ptr = NULL;
     }
 }

@@ -28,7 +28,11 @@ void app_main(void)
 
     navi_init();
     ESP_ERROR_CHECK(profiles_init());
-    ESP_ERROR_CHECK(profiles_load());
+    if (profiles_lock(1000))
+    {
+        ESP_ERROR_CHECK(profiles_load());
+        profiles_unlock();
+    }
     // ESP_ERROR_CHECK(close_sdcard());
     navi_next_screen();
 
