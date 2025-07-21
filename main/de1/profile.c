@@ -118,54 +118,15 @@ void profiles_set_selected(int idx, bool value)
     }
 
     profiles[idx].isSelected = value;
-    profiles_set_active_profile(idx);
+    // if the active profile is de-selected make sure to select one
+    if (!value && profiles[idx].isActive)
+    {
+        pc_delete(&active_pc);
+        profiles_set_active_profile(idx);
+    }
 
     profiles_write_selected_profiles_file();
 }
-
-// void profiles_correct_active_profile()
-// {
-//     if (xSemaphoreTake(profile_mutex, pdMS_TO_TICKS(1000)) == pdTRUE)
-//     {
-//         bool active_profile_found = false;
-//         for (int i = 0; i <= last_profile_idx; i++)
-//         {
-//             profile_t *prof = &profiles[i];
-
-//             // Only selected profiles can be active
-//             if (!prof->isSelected && prof->isActive)
-//             {
-//                 prof->isActive = false;
-//             }
-
-//             // If multiple profiles are active just keep the first
-//             if (prof->isSelected && prof->isActive)
-//             {
-//                 if (active_profile_found)
-//                 {
-//                     prof->isActive = false;
-//                 }
-//                 else
-//                 {
-//                     active_profile_found = true;
-//                 }
-//             }
-//         }
-//         // If there was no selected profile active, set the first selected active
-//         // if (!active_profile_found)
-//         // {
-//         //     for (int i = 0; i <= last_profile_idx; i++)
-//         //     {
-//         //         profile_t *prof = &profiles[i];
-//         //         if (prof->isSelected) {
-//         //             prof->isActive = true;
-//         //             break;
-//         //         }
-//         //     }
-//         // }
-//         xSemaphoreGive(profile_mutex);
-//     }
-// }
 
 // caller must free returned pointer
 int *profiles_get_selected(int *count)

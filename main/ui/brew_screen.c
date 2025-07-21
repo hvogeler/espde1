@@ -18,9 +18,12 @@ static const char *TAG = "brew_screen";
 
 static char *TITLE = "Brew";
 static lv_obj_t *lbl_target_weight, *lbl_target_weight_value;
-static lv_obj_t *pane_main, *pane_profile_buttons, *pane_brew;
+static lv_obj_t *pane_main, *pane_profile_buttons;
+static lv_obj_t *pane_brew = NULL;
 static lv_obj_t *profile_btns[10];
 static int last_profile_btns_idx = -1;
+
+static void make_pane_brew();
 
 static void brew_screen_loading(lv_event_t *e)
 {
@@ -31,11 +34,10 @@ static void brew_screen_loading(lv_event_t *e)
         int *sel_profs = profiles_get_selected(&profiles_found_count);
         ESP_LOGI(TAG, "%d profiles selected", profiles_found_count);
         profiles_found_count = profiles_found_count > MAX_SELECTED_PROFILES ? MAX_SELECTED_PROFILES : profiles_found_count;
-        // if (sel_profs != NULL)
-        // {
         make_profile_buttons(sel_profs, profiles_found_count);
         heap_caps_free(sel_profs);
-        // }
+        lv_obj_t *screen = lv_event_get_target(e);
+        display_active_profile(profiles_get_active_profile_content());
         profiles_unlock();
     }
 }
@@ -85,14 +87,12 @@ void make_brew_screen(lv_obj_t *screen)
     // lv_obj_set_style_border_width(pane_profile_buttons, CLR_SEPERATOR_WIDTH, LV_PART_MAIN);
     // lv_obj_set_style_border_side(pane_profile_buttons, LV_BORDER_SIDE_BOTTOM, LV_PART_MAIN);
     // lv_obj_set_style_border_color(pane_profile_buttons, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
-
     pane_brew = lv_obj_create(pane_main);
     lv_obj_set_style_flex_grow(pane_brew, 1, LV_PART_MAIN);
     lv_obj_set_width(pane_brew, lv_pct(100));
     lv_obj_set_style_bg_color(pane_brew, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
     lv_obj_set_style_pad_all(pane_brew, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_brew, 0, LV_PART_MAIN);
-    // lv_obj_set_style_margin_bottom(pane_brew, 10, LV_PART_MAIN);
 }
 
 static void profile_button_click_handler(lv_event_t *e)
