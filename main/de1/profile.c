@@ -179,11 +179,6 @@ esp_err_t profiles_load()
         for (int i = 0; i < sd_resp.data_len; i++)
         {
             make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
-            // if (!is_active_profile_set && profiles[i].isSelected)
-            // {
-            //     profiles[i].isActive = true;
-            //     is_active_profile_set = true;
-            // }
             heap_caps_free(profile_names[i]);
         }
         heap_caps_free(profile_names);
@@ -209,7 +204,6 @@ profile_t *profiles_get_active_profile()
 
 void profiles_set_active_profile(int active_profile_idx)
 {
-    // correct_active_profile();
     int selected_idxs_count = 0;
     int *selected_idxs = profiles_get_selected(&selected_idxs_count);
     if (selected_idxs)

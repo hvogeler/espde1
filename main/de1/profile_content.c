@@ -4,79 +4,10 @@
 
 static char *TAG = "profile_content";
 
-char *get_json_str(cJSON *json_obj, char *attr_name)
-{
-    char *v = NULL;
-    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
-    if (cJSON_IsString(js_attr) && js_attr->valuestring != NULL)
-    {
-        int len = strlen(js_attr->valuestring) + 1;
-        v = heap_caps_calloc(len, sizeof(char), MALLOC_CAP_SPIRAM);
-        if (!v)
-        {
-            ESP_LOGE(TAG, "Can allocate memory for attribute %s", attr_name);
-        }
-        else
-        {
-            strcpy(v, js_attr->valuestring);
-        }
-    }
-    return v;
-}
-
-double get_json_double(cJSON *json_obj, char *attr_name)
-{
-    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
-    if (cJSON_IsNumber(js_attr))
-    {
-        return js_attr->valuedouble;
-    }
-    if (cJSON_IsString(js_attr))
-    {
-        char *endptr;
-        double value = strtod(js_attr->valuestring, &endptr);
-
-        if (endptr != js_attr->valuestring && *endptr == '\0')
-        {
-            // ESP_LOGI(TAG, "Converted value: %f", value);
-        }
-        else
-        {
-            ESP_LOGE(TAG, "Failed to convert string to double: %s = %s", attr_name, js_attr->valuestring);
-            goto finally;
-        }
-        return value;
-    }
-finally:
-    return 0;
-}
-
-bool get_json_bool(cJSON *json_obj, char *attr_name)
-{
-    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
-    if (cJSON_IsNumber(js_attr))
-    {
-        return js_attr->valueint;
-    }
-    if (cJSON_IsString(js_attr))
-    {
-        char *endptr;
-        double value = strtod(js_attr->valuestring, &endptr);
-
-        if (endptr != js_attr->valuestring && *endptr == '\0')
-        {
-            ESP_LOGI(TAG, "Converted value: %f", value);
-        }
-        else
-        {
-            ESP_LOGE(TAG, "Failed to convert string to bool: %s", attr_name);
-            goto finally;
-        }
-        return value != 0 ? true : false;
-    }
-finally:
-    return 0;
-}
+static void pc_free_obj(void *ptr);
+static char *get_json_str(cJSON *json_obj, char *attr_name);
+static double get_json_double(cJSON *json_obj, char *attr_name);
+static bool get_json_bool(cJSON *json_obj, char *attr_name);
 
 void pc_dump(profile_content_t *pc)
 {
@@ -163,15 +94,6 @@ cJSON *pc_json_from_str(char *s)
     return json_obj;
 }
 
-void pc_free_obj(void *ptr)
-{
-    if (ptr != NULL)
-    {
-        heap_caps_free(ptr);
-        ptr = NULL;
-    }
-}
-
 // free all memory held by *pc_ptr AND
 // set *pc_ptr to NULL
 void pc_delete(profile_content_t **pc_ptr)
@@ -203,3 +125,87 @@ void pc_delete(profile_content_t **pc_ptr)
         *pc_ptr = NULL;
     }
 }
+
+static void pc_free_obj(void *ptr)
+{
+    if (ptr != NULL)
+    {
+        heap_caps_free(ptr);
+        ptr = NULL;
+    }
+}
+
+static char *get_json_str(cJSON *json_obj, char *attr_name)
+{
+    char *v = NULL;
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsString(js_attr) && js_attr->valuestring != NULL)
+    {
+        int len = strlen(js_attr->valuestring) + 1;
+        v = heap_caps_calloc(len, sizeof(char), MALLOC_CAP_SPIRAM);
+        if (!v)
+        {
+            ESP_LOGE(TAG, "Can allocate memory for attribute %s", attr_name);
+        }
+        else
+        {
+            strcpy(v, js_attr->valuestring);
+        }
+    }
+    return v;
+}
+
+static double get_json_double(cJSON *json_obj, char *attr_name)
+{
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsNumber(js_attr))
+    {
+        return js_attr->valuedouble;
+    }
+    if (cJSON_IsString(js_attr))
+    {
+        char *endptr;
+        double value = strtod(js_attr->valuestring, &endptr);
+
+        if (endptr != js_attr->valuestring && *endptr == '\0')
+        {
+            // ESP_LOGI(TAG, "Converted value: %f", value);
+        }
+        else
+        {
+            ESP_LOGE(TAG, "Failed to convert string to double: %s = %s", attr_name, js_attr->valuestring);
+            goto finally;
+        }
+        return value;
+    }
+finally:
+    return 0;
+}
+
+static bool get_json_bool(cJSON *json_obj, char *attr_name)
+{
+    cJSON *js_attr = cJSON_GetObjectItemCaseSensitive(json_obj, attr_name);
+    if (cJSON_IsNumber(js_attr))
+    {
+        return js_attr->valueint;
+    }
+    if (cJSON_IsString(js_attr))
+    {
+        char *endptr;
+        double value = strtod(js_attr->valuestring, &endptr);
+
+        if (endptr != js_attr->valuestring && *endptr == '\0')
+        {
+            ESP_LOGI(TAG, "Converted value: %f", value);
+        }
+        else
+        {
+            ESP_LOGE(TAG, "Failed to convert string to bool: %s", attr_name);
+            goto finally;
+        }
+        return value != 0 ? true : false;
+    }
+finally:
+    return 0;
+}
+
