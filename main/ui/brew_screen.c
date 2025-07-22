@@ -11,6 +11,7 @@
 #include "ui/components/field.h"
 #include "esp_heap_trace.h"
 #include "colors.h"
+#include "cJSON.h"
 
 static const char *TAG = "brew_screen";
 
@@ -52,7 +53,7 @@ void make_pane_brew()
     // lv_obj_set_style_pad_top(pane_brew, 5, LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_brew, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(pane_brew, 0, 0);
-        lv_obj_set_style_border_width(pane_brew, CLR_SEPERATOR_WIDTH, LV_PART_MAIN);
+    lv_obj_set_style_border_width(pane_brew, CLR_SEPERATOR_WIDTH, LV_PART_MAIN);
     lv_obj_set_style_border_side(pane_brew, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_set_style_border_color(pane_brew, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
 }
@@ -100,7 +101,6 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_set_style_text_color(pane_profile_buttons, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_profile_buttons, 0, LV_PART_MAIN);
     // lv_obj_set_style_margin_bottom(pane_profile_buttons, 0, LV_PART_MAIN);
-
 
     // lv_obj_set_style_margin_bottom(pane_profile_buttons, 5, LV_PART_MAIN);
 
@@ -202,6 +202,37 @@ static void display_select_profile()
     lv_label_set_text(lbl_no_data, "Please select a profile");
 }
 
+void field_btn_cb(lv_event_t *e)
+{
+    lv_obj_t *btn = lv_event_get_target(e);
+    int id = (int)(intptr_t)lv_obj_get_user_data(btn);
+    ESP_LOGI(TAG, "Button Pressed: %d", id);
+    if (profiles_lock(1000))
+    {
+        profile_content_t *pc = profiles_get_active_profile_content();
+        profile_t *active_profile = profiles_get_active_profile();
+        switch (id)
+        {
+        case FIELD_TGT_WEIGHT_MINUS:
+            pc->target_weight--;
+            cJSON *pc_json = pc_from_pc(pc);
+            char *tmp = cJSON_Print(pc_json);
+            heap_caps_free(active_profile->content);
+            active_profile->content = heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+            strcpy(active_profile->content, tmp);
+            ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
+            free(tmp);
+
+            break;
+        case FIELD_TGT_WEIGHT_PLUS:
+            pc->target_weight++;
+            break;
+        }
+        display_active_profile(pc);
+        profiles_unlock();
+    }
+}
+
 void display_active_profile(profile_content_t *pc)
 {
     lv_obj_delete(pane_brew);
@@ -225,10 +256,60 @@ void display_active_profile(profile_content_t *pc)
     lv_obj_set_style_radius(card, 0, 0);
     // lv_obj_set_flex_grow(file_list, 1);
     // lv_obj_set_height(file_list, lv_pct(100));
+
+    field_config_t fc_tgt_weight = {
+        .id_minus = FIELD_TGT_WEIGHT_MINUS,
+        .id_plus = FIELD_TGT_WEIGHT_PLUS,
+        .lbl = "Target Weight",
+        .str_value = NULL,
+        .num_value = &pc->target_weight,
+        .unit = " g",
+        .field_btn_cb = field_btn_cb,
+    };
+    field_create(card, &fc_tgt_weight);
+
     double temp = 87.0;
-    field_create(card, "Target Weight", NULL, &pc->target_weight, "g");
-    field_create(card, "Brew Temp", NULL, &temp, "C");
-    field_create(card, "Steam", "57", NULL, "s");
-    field_create(card, "Flush", "4", NULL, "s");
-    field_create(card, "Hot Water", "60", NULL, "C");
+    field_config_t fc_brew_temp = {
+        .id_minus = FIELD_BREW_TEMP_MINUS,
+        .id_plus = FIELD_BREW_TEMP_PLUS,
+        .lbl = "Brew Temp",
+        .str_value = NULL,
+        .num_value = &temp,
+        .unit = " C",
+        .field_btn_cb = field_btn_cb,
+    };
+    field_create(card, &fc_brew_temp);
+
+    field_config_t fc_steam = {
+        .id_minus = FIELD_STEAM_MINUS,
+        .id_plus = FIELD_STEAM_PLUS,
+        .lbl = "Steam",
+        .str_value = "57",
+        .num_value = NULL,
+        .unit = " s",
+        .field_btn_cb = field_btn_cb,
+    };
+    field_create(card, &fc_steam);
+
+    field_config_t fc_flush = {
+        .id_minus = FIELD_FLUSH_MINUS,
+        .id_plus = FIELD_FLUSH_PLUS,
+        .lbl = "Flush",
+        .str_value = "4",
+        .num_value = NULL,
+        .unit = " s",
+        .field_btn_cb = field_btn_cb,
+    };
+    field_create(card, &fc_flush);
+
+    field_config_t fc_hot_water = {
+        .id_minus = FIELD_HOT_WATER_MINUS,
+        .id_plus = FIELD_HOT_WATER_PLUS,
+        .lbl = "Hot Water",
+        .str_value = "60",
+        .num_value = NULL,
+        .unit = " C",
+        .field_btn_cb = field_btn_cb,
+    };
+    field_create(card, &fc_hot_water);
 }

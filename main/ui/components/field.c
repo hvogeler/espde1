@@ -2,8 +2,13 @@
 #include <stdio.h>
 #include "../colors.h"
 
-lv_obj_t *field_create(lv_obj_t *parent, char *lbl, char *str_value, double *num_value, char *unit)
+lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
 {
+    char *lbl = params->lbl;
+    char *str_value = params->str_value;
+    double *num_value = params->num_value;
+    char *unit = params->unit;
+
     // --------- field ----------
     lv_obj_t *field = lv_obj_create(parent);
 
@@ -57,6 +62,12 @@ lv_obj_t *field_create(lv_obj_t *parent, char *lbl, char *str_value, double *num
     lv_obj_set_style_pad_hor(minus, 5, LV_PART_MAIN);
     lv_obj_set_style_text_color(minus, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_label_set_text(minus, LV_SYMBOL_MINUS);
+    if (params->field_btn_cb)
+    {
+        lv_obj_set_user_data(minus, (void *)(intptr_t)params->id_minus);
+        lv_obj_add_event_cb(minus, params->field_btn_cb, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_flag(minus, LV_OBJ_FLAG_CLICKABLE);
+    }
 
     // value
     lv_obj_t *field_value = lv_label_create(value_widget);
@@ -86,7 +97,12 @@ lv_obj_t *field_create(lv_obj_t *parent, char *lbl, char *str_value, double *num
     lv_obj_set_style_pad_hor(plus, 5, LV_PART_MAIN);
     // lv_obj_set_style_margin_left(plus, 5, LV_PART_MAIN);
     lv_label_set_text(plus, LV_SYMBOL_PLUS);
-
+    if (params->field_btn_cb)
+    {
+        lv_obj_set_user_data(plus, (void *)(intptr_t)params->id_plus);
+        lv_obj_add_event_cb(plus, params->field_btn_cb, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_flag(plus, LV_OBJ_FLAG_CLICKABLE);
+    }
     char buf[32];
     if (num_value)
     {

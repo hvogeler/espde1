@@ -19,6 +19,53 @@ void pc_dump(profile_content_t *pc)
     }
 }
 
+cJSON *pc_from_pc(profile_content_t *pc)
+{
+    cJSON *pc_json = cJSON_CreateObject();
+    cJSON_AddStringToObject(pc_json, "title", pc->title);
+    cJSON_AddStringToObject(pc_json, "author", pc->author);
+    cJSON_AddStringToObject(pc_json, "notes", pc->notes);
+    cJSON_AddStringToObject(pc_json, "beverage_type", pc->beverage_type);
+    cJSON_AddNumberToObject(pc_json, "tank_temperature", pc->tank_temperature);
+    cJSON_AddNumberToObject(pc_json, "target_weight", pc->target_weight);
+    cJSON_AddNumberToObject(pc_json, "target_volume", pc->target_volume);
+    cJSON_AddNumberToObject(pc_json, "target_volume_count_start", pc->target_volume_count_start);
+    cJSON_AddStringToObject(pc_json, "legacy_profile_type", pc->legacy_profile_type);
+    cJSON_AddStringToObject(pc_json, "type", pc->type);
+    cJSON_AddStringToObject(pc_json, "lang", pc->lang);
+    cJSON_AddBoolToObject(pc_json, "hidden", pc->hidden);
+    cJSON_AddStringToObject(pc_json, "reference_file", pc->reference_file);
+    cJSON_AddStringToObject(pc_json, "changes_since_last_espresso", pc->changes_since_last_espresso);
+    cJSON_AddStringToObject(pc_json, "version", pc->version);
+
+    cJSON *steps_json = NULL;
+    steps_json = cJSON_AddArrayToObject(pc_json, "steps");
+
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        cJSON *step_json = cJSON_CreateObject();
+        cJSON_AddStringToObject(step_json, "name", pc->steps[i]->name);
+        cJSON_AddNumberToObject(step_json, "temperature", pc->steps[i]->temperature);
+        cJSON_AddStringToObject(step_json, "sensor", pc->steps[i]->sensor);
+        cJSON_AddStringToObject(step_json, "pump", pc->steps[i]->pump);
+        cJSON_AddStringToObject(step_json, "transition", pc->steps[i]->transition);
+        cJSON_AddNumberToObject(step_json, "pressure", pc->steps[i]->pressure);
+        cJSON_AddNumberToObject(step_json, "flow", pc->steps[i]->flow);
+        cJSON_AddNumberToObject(step_json, "seconds", pc->steps[i]->seconds);
+        cJSON_AddNumberToObject(step_json, "volume", pc->steps[i]->volume);
+        cJSON_AddNumberToObject(step_json, "weight", pc->steps[i]->weight);
+
+        cJSON *limiter_json = cJSON_CreateObject();
+        cJSON_AddNumberToObject(limiter_json, "value", pc->steps[i]->limiter.value);
+        cJSON_AddNumberToObject(limiter_json, "range", pc->steps[i]->limiter.range);
+        cJSON_AddItemToObject(step_json, "limiter", limiter_json);
+
+        cJSON_AddItemToArray(steps_json, step_json);
+    }
+
+    return pc_json;
+}
+
 // Consumes *json_obj!
 profile_content_t *pc_from_json(cJSON *json_obj)
 {
@@ -208,4 +255,3 @@ static bool get_json_bool(cJSON *json_obj, char *attr_name)
 finally:
     return 0;
 }
-

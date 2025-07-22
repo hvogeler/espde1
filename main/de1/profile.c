@@ -242,6 +242,12 @@ profile_content_t *profiles_get_active_profile_content()
     return active_pc;
 }
 
+void profiles_update_content(int profile_id, profile_content_t *content) {
+    profile_t *prof = profiles_get_profile(profile_id);
+    //TODO: Create json string from profile content
+    // char *new_content = cJSON_Print()
+}
+
 // ------------------------------------------------------------
 // Static functions
 // ------------------------------------------------------------

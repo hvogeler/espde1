@@ -49,3 +49,4 @@ cJSON *pc_json_from_str(char *);
 profile_content_t *pc_from_json(cJSON *json_obj);
 void pc_dump(profile_content_t *pc);
 void pc_delete(profile_content_t **pc);
+cJSON *pc_from_pc(profile_content_t *pc);
