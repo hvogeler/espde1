@@ -23,7 +23,15 @@
     "algorithm": "c",
     "format": "c",
     "cstdlib": "c",
-    "profile_selection.h": "c"
+    "profile_selection.h": "c",
+    "esp_log.h": "c",
+    "string.h": "c",
+    "stdbool.h": "c",
+    "worker.h": "c",
+    "sstream": "c",
+    "regex": "c",
+    "chrono": "c",
+    "esp_heap_caps.h": "c"
   },
   "idf.flashType": "JTAG"
 }

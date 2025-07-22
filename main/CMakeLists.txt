@@ -7,13 +7,16 @@ idf_component_register(
         "ui/profile_selection.c"
         "ui/brew_screen.c"
         "ui/components/header.c"
-        # "ui/components/profile_list.c"
+        "ui/components/field.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
         "ui/fonts/roboto_regular_16.c"   
         "ui/fonts/roboto_regular_20.c"   
-        "sdcard/sd_card.c"   
+        "sdcard/util.c"   
+        "sdcard/worker.c"   
         "de1/profile.c"
+        "de1/profile_content.c"
+        "de1/de1_machine.c"
     INCLUDE_DIRS
      "."
     REQUIRES
@@ -23,4 +26,5 @@ idf_component_register(
         sdmmc
         driver
         json
+#        nvs_flash
      )

@@ -1,7 +1,8 @@
-#include "sd_card.h"
+#include "util.h"
 #include <sys/dirent.h>
+#include "../de1/profile.h"
 
-static const char *TAG = "sd_card";
+static const char *TAG = "sd_card_util";
 
 sdmmc_card_t *card;
 const char mount_point[] = MOUNT_POINT;
@@ -11,9 +12,8 @@ const char mount_point[] = MOUNT_POINT;
 // Example: for fixed frequency of 10MHz, use host.max_freq_khz = 10000;
 sdmmc_host_t host = SDSPI_HOST_DEFAULT();
 
-static esp_err_t s_example_write_file(const char *path, char *data)
+esp_err_t write_file(const char *path, char *data)
 {
-    // Opening file
     ESP_LOGW(TAG, "Opening file %s", path);
     FILE *f = fopen(path, "w");
     if (f == NULL)
@@ -25,6 +25,7 @@ static esp_err_t s_example_write_file(const char *path, char *data)
     // Write data to file
     fprintf(f, data);
     fclose(f);
+
     // File written
     ESP_LOGW(TAG, "File written");
 
@@ -46,7 +47,7 @@ char *read_file_to_string(const char *filename)
     fseek(file, 0, SEEK_SET);
 
     // Allocate memory for file content + null terminator
-    char *buffer = malloc(file_size + 1);
+    char *buffer = heap_caps_malloc(file_size + 1, MALLOC_CAP_SPIRAM);
     if (!buffer)
     {
         fclose(file);
@@ -78,7 +79,7 @@ bool has_extension(const char *filename, const char *extension)
     return strcasecmp(dot, extension) == 0;
 }
 
-u_int16_t count_files_in_dir(const char *path, const char *extension)
+static int count_files_in_dir(const char *path, const char *extension)
 {
     DIR *dir = opendir(path);
     if (dir == NULL)
@@ -111,13 +112,77 @@ u_int16_t count_files_in_dir(const char *path, const char *extension)
         {
             if (!S_ISDIR(file_stat.st_mode))
             {
-                ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
+                // ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
                 count++;
             }
         }
     }
-    ESP_LOGI(TAG, "Diretory: %s contains %d files", path, count);
+    ESP_LOGI(TAG, "Directory: %s contains %d files", path, count);
     return count;
+}
+
+char **list_directory2(const char *path, const char *extension, int *file_count)
+{
+    DIR *dir = opendir(path);
+    if (dir == NULL)
+    {
+        ESP_LOGE(TAG, "list_directory2 Failed to open directory %s", path);
+        *file_count = 0;
+        return NULL;
+    }
+
+    *file_count = count_files_in_dir(path, extension);
+    if (*file_count == 0)
+    {
+        return NULL;
+    }
+
+    char **file_list = heap_caps_calloc(*file_count, sizeof(char *), MALLOC_CAP_SPIRAM);
+    if (!file_list)
+    {
+        ESP_LOGE(TAG, "list_directory2 can not allocate memory for profile name list");
+        *file_count = 0;
+        return NULL;
+    }
+
+    struct dirent *entry;
+    struct stat file_stat;
+    char full_path[512];
+    int entry_count = 0;
+    while ((entry = readdir(dir)) != NULL && entry_count < *file_count)
+    {
+        if (entry->d_name[0] == '.')
+        {
+            continue;
+        }
+        if (extension != NULL)
+        {
+            // Check if file has .json extension
+            if (!has_extension(entry->d_name, extension))
+            {
+                continue;
+            }
+        }
+
+        snprintf(full_path, sizeof(full_path), "%s/%s", path, entry->d_name);
+        if (stat(full_path, &file_stat) == 0)
+        {
+            if (!S_ISDIR(file_stat.st_mode))
+            {
+                // ESP_LOGI(TAG, "[FILE] %s", entry->d_name);
+                // esp_err_t ret = filename_cb(entry->d_name);
+                // if (ret != ESP_OK)
+                // {
+                //     ESP_LOGE(TAG, "handling filename failed. Stop reading directory.");
+                //     return ret;
+                // }
+                file_list[entry_count] = heap_caps_calloc(strlen(entry->d_name) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+                strcpy(file_list[entry_count], entry->d_name);
+                entry_count++;
+            }
+        }
+    }
+    return file_list;
 }
 
 esp_err_t list_directory(const char *path, const char *extension, esp_err_t filename_cb(char *filename))
@@ -129,7 +194,7 @@ esp_err_t list_directory(const char *path, const char *extension, esp_err_t file
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "Listing diretory: %s", path);
+    ESP_LOGI(TAG, "list_directory - Listing directory: %s", path);
 
     struct dirent *entry;
     struct stat file_stat;
