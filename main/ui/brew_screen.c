@@ -215,20 +215,27 @@ void field_btn_cb(lv_event_t *e)
         {
         case FIELD_TGT_WEIGHT_MINUS:
             pc->target_weight--;
-            cJSON *pc_json = pc_from_pc(pc);
-            char *tmp = cJSON_Print(pc_json);
-            heap_caps_free(active_profile->content);
-            active_profile->content = heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
-            strcpy(active_profile->content, tmp);
-            ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
-            free(tmp);
-            cJSON_Delete(pc_json);
-
             break;
         case FIELD_TGT_WEIGHT_PLUS:
             pc->target_weight++;
             break;
+        case FIELD_BREW_TEMP_MINUS:
+            pc_adjust_brew_temp(pc, -1);
+            break;
+        case FIELD_BREW_TEMP_PLUS:
+            pc_adjust_brew_temp(pc, 1);
+            break;
         }
+
+        cJSON *pc_json = pc_from_pc(pc);
+        char *tmp = cJSON_Print(pc_json);
+        heap_caps_free(active_profile->content);
+        active_profile->content = heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        strcpy(active_profile->content, tmp);
+        ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
+        free(tmp);
+        cJSON_Delete(pc_json);
+
         display_active_profile(pc);
         profiles_unlock();
     }
@@ -269,7 +276,7 @@ void display_active_profile(profile_content_t *pc)
     };
     field_create(card, &fc_tgt_weight);
 
-    double temp = 87.0;
+    double temp = pc_get_brew_temp(pc);
     field_config_t fc_brew_temp = {
         .id_minus = FIELD_BREW_TEMP_MINUS,
         .id_plus = FIELD_BREW_TEMP_PLUS,

@@ -173,6 +173,26 @@ void pc_delete(profile_content_t **pc_ptr)
     }
 }
 
+double pc_get_brew_temp(profile_content_t *pc)
+{
+    double max_temp = 0;
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        profile_step_t *step = pc->steps[i];
+        max_temp = step->temperature > max_temp ? step->temperature : max_temp;
+    }
+    return max_temp;
+}
+
+void pc_adjust_brew_temp(profile_content_t *pc, double adjustment)
+{
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        profile_step_t *step = pc->steps[i];
+        step->temperature += adjustment;
+    }
+}
+
 static void pc_free_obj(void *ptr)
 {
     if (ptr != NULL)
