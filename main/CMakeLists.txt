@@ -17,6 +17,7 @@ idf_component_register(
         "de1/profile.c"
         "de1/profile_content.c"
         "de1/de1_machine.c"
+        "de1/ble.c"
     INCLUDE_DIRS
      "."
     REQUIRES
@@ -26,5 +27,6 @@ idf_component_register(
         sdmmc
         driver
         json
-#        nvs_flash
+       nvs_flash
+       bt
      )
