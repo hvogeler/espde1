@@ -222,6 +222,7 @@ void field_btn_cb(lv_event_t *e)
             strcpy(active_profile->content, tmp);
             ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
             free(tmp);
+            cJSON_Delete(pc_json);
 
             break;
         case FIELD_TGT_WEIGHT_PLUS:
