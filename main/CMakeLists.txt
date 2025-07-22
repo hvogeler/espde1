@@ -16,6 +16,7 @@ idf_component_register(
         "sdcard/worker.c"   
         "de1/profile.c"
         "de1/profile_content.c"
+        "de1/de1_machine.c"
     INCLUDE_DIRS
      "."
     REQUIRES

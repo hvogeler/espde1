@@ -1,6 +1,7 @@
 #include "brew_screen.h"
 #include "../de1/profile.h"
 #include "../de1/profile_content.h"
+#include "../de1/de1_machine.h"
 #include "../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
@@ -225,6 +226,54 @@ void field_btn_cb(lv_event_t *e)
         case FIELD_BREW_TEMP_PLUS:
             pc_adjust_brew_temp(pc, 1);
             break;
+        case FIELD_STEAM_MINUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_steam_temp(de1->steam_temp - 1);
+                de1_unlock();
+            }
+            break;
+        case FIELD_STEAM_PLUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_steam_temp(de1->steam_temp + 1);
+                de1_unlock();
+            }
+            break;
+        case FIELD_FLUSH_MINUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_flush_seconds(de1->flush_seconds - 1);
+                de1_unlock();
+            }
+            break;
+        case FIELD_FLUSH_PLUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_flush_seconds(de1->flush_seconds + 1);
+                de1_unlock();
+            }
+            break;
+        case FIELD_HOT_WATER_MINUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_hot_water_temp(de1->hot_water_temp - 1);
+                de1_unlock();
+            }
+            break;
+        case FIELD_HOT_WATER_PLUS:
+            if (de1_lock(1000))
+            {
+                de1_machine_t *de1 = de1_get_machine();
+                de1_set_hot_water_temp(de1->hot_water_temp + 1);
+                de1_unlock();
+            }
+            break;
         }
 
         cJSON *pc_json = pc_from_pc(pc);
@@ -288,36 +337,41 @@ void display_active_profile(profile_content_t *pc)
     };
     field_create(card, &fc_brew_temp);
 
-    field_config_t fc_steam = {
-        .id_minus = FIELD_STEAM_MINUS,
-        .id_plus = FIELD_STEAM_PLUS,
-        .lbl = "Steam",
-        .str_value = "57",
-        .num_value = NULL,
-        .unit = " s",
-        .field_btn_cb = field_btn_cb,
-    };
-    field_create(card, &fc_steam);
+    if (de1_lock(1000))
+    {
+        de1_machine_t *de1 = de1_get_machine();
+        field_config_t fc_steam = {
+            .id_minus = FIELD_STEAM_MINUS,
+            .id_plus = FIELD_STEAM_PLUS,
+            .lbl = "Steam",
+            .str_value = NULL,
+            .num_value = &de1->steam_temp,
+            .unit = " s",
+            .field_btn_cb = field_btn_cb,
+        };
+        field_create(card, &fc_steam);
 
-    field_config_t fc_flush = {
-        .id_minus = FIELD_FLUSH_MINUS,
-        .id_plus = FIELD_FLUSH_PLUS,
-        .lbl = "Flush",
-        .str_value = "4",
-        .num_value = NULL,
-        .unit = " s",
-        .field_btn_cb = field_btn_cb,
-    };
-    field_create(card, &fc_flush);
+        field_config_t fc_flush = {
+            .id_minus = FIELD_FLUSH_MINUS,
+            .id_plus = FIELD_FLUSH_PLUS,
+            .lbl = "Flush",
+            .str_value = NULL,
+            .num_value = &de1->flush_seconds,
+            .unit = " s",
+            .field_btn_cb = field_btn_cb,
+        };
+        field_create(card, &fc_flush);
 
-    field_config_t fc_hot_water = {
-        .id_minus = FIELD_HOT_WATER_MINUS,
-        .id_plus = FIELD_HOT_WATER_PLUS,
-        .lbl = "Hot Water",
-        .str_value = "60",
-        .num_value = NULL,
-        .unit = " C",
-        .field_btn_cb = field_btn_cb,
-    };
-    field_create(card, &fc_hot_water);
+        field_config_t fc_hot_water = {
+            .id_minus = FIELD_HOT_WATER_MINUS,
+            .id_plus = FIELD_HOT_WATER_PLUS,
+            .lbl = "Hot Water",
+            .str_value = NULL,
+            .num_value = &de1->hot_water_temp,
+            .unit = " C",
+            .field_btn_cb = field_btn_cb,
+        };
+        field_create(card, &fc_hot_water);
+        de1_unlock();
+    }
 }

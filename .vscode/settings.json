@@ -29,7 +29,9 @@
     "stdbool.h": "c",
     "worker.h": "c",
     "sstream": "c",
-    "regex": "c"
+    "regex": "c",
+    "chrono": "c",
+    "esp_heap_caps.h": "c"
   },
   "idf.flashType": "JTAG"
 }
