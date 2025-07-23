@@ -117,5 +117,5 @@ lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
     }
 
 finally:
-    return field;
+    return field_value;
 }

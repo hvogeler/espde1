@@ -31,7 +31,8 @@ static lv_obj_t *profile_btns[10];
 static int last_profile_btns_idx = -1;
 
 static void make_pane_brew();
-static void display_de1_state();
+static void make_state_pane();
+static void make_profile_pane();
 
 static void brew_screen_loading(lv_event_t *e)
 {
@@ -46,7 +47,6 @@ static void brew_screen_loading(lv_event_t *e)
         heap_caps_free(sel_profs);
         lv_obj_t *screen = lv_event_get_target(e);
         display_active_profile(profiles_get_active_profile_content());
-        display_de1_state();
         profiles_unlock();
     }
 }
@@ -69,7 +69,7 @@ void make_pane_brew()
     lv_obj_set_style_border_color(pane_brew, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
 }
 
-static void display_de1_state()
+static void make_state_pane()
 {
     pane_de1_state = lv_obj_create(pane_brew);
     lv_obj_set_style_flex_grow(pane_de1_state, 1, LV_PART_MAIN);
@@ -130,6 +130,8 @@ void make_brew_screen(lv_obj_t *screen)
     // lv_obj_set_style_border_side(pane_profile_buttons, LV_BORDER_SIDE_BOTTOM, LV_PART_MAIN);
     // lv_obj_set_style_border_color(pane_profile_buttons, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
     make_pane_brew();
+    make_profile_pane();
+    make_state_pane();
 }
 
 static void profile_button_click_handler(lv_event_t *e)
@@ -312,20 +314,19 @@ void field_btn_cb(lv_event_t *e)
         free(tmp);
         cJSON_Delete(pc_json);
 
-        display_active_profile(pc);
+        display_active_profile(profiles_get_active_profile_content());
         profiles_unlock();
     }
 }
 
-void display_active_profile(profile_content_t *pc)
+lv_obj_t *tgt_weight_value = NULL;
+lv_obj_t *brew_temp_value = NULL;
+lv_obj_t *steam_value = NULL;
+lv_obj_t *hot_water_value = NULL;
+lv_obj_t *flush_value = NULL;
+
+static void make_profile_pane()
 {
-    // lv_obj_delete(pane_brew);
-    // make_pane_brew();
-    if (pc == NULL)
-    {
-        // display_select_profile();
-        return;
-    }
     if (pane_profile)
     {
         lv_obj_delete(pane_profile);
@@ -347,28 +348,29 @@ void display_active_profile(profile_content_t *pc)
     // lv_obj_set_flex_grow(file_list, 1);
     // lv_obj_set_height(file_list, lv_pct(100));
 
+    double n = 0;
+
     field_config_t fc_tgt_weight = {
         .id_minus = FIELD_TGT_WEIGHT_MINUS,
         .id_plus = FIELD_TGT_WEIGHT_PLUS,
         .lbl = "Target Weight",
         .str_value = NULL,
-        .num_value = &pc->target_weight,
+        .num_value = &n,
         .unit = " g",
         .field_btn_cb = field_btn_cb,
     };
-    field_create(pane_profile, &fc_tgt_weight);
+    tgt_weight_value = field_create(pane_profile, &fc_tgt_weight);
 
-    double temp = pc_get_brew_temp(pc);
     field_config_t fc_brew_temp = {
         .id_minus = FIELD_BREW_TEMP_MINUS,
         .id_plus = FIELD_BREW_TEMP_PLUS,
         .lbl = "Brew Temp",
         .str_value = NULL,
-        .num_value = &temp,
+        .num_value = &n,
         .unit = " C",
         .field_btn_cb = field_btn_cb,
     };
-    field_create(pane_profile, &fc_brew_temp);
+    brew_temp_value = field_create(pane_profile, &fc_brew_temp);
 
     if (de1_lock(1000))
     {
@@ -379,33 +381,129 @@ void display_active_profile(profile_content_t *pc)
             .id_plus = FIELD_STEAM_PLUS,
             .lbl = "Steam",
             .str_value = NULL,
-            .num_value = &de1->steam_temp,
+            .num_value = &n,
             .unit = " s",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(pane_profile, &fc_steam);
+        steam_value = field_create(pane_profile, &fc_steam);
 
         field_config_t fc_flush = {
             .id_minus = FIELD_FLUSH_MINUS,
             .id_plus = FIELD_FLUSH_PLUS,
             .lbl = "Flush",
             .str_value = NULL,
-            .num_value = &de1->flush_seconds,
+            .num_value = &n,
             .unit = " s",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(pane_profile, &fc_flush);
+        flush_value = field_create(pane_profile, &fc_flush);
 
         field_config_t fc_hot_water = {
             .id_minus = FIELD_HOT_WATER_MINUS,
             .id_plus = FIELD_HOT_WATER_PLUS,
             .lbl = "Hot Water",
             .str_value = NULL,
-            .num_value = &de1->hot_water_temp,
+            .num_value = &n,
             .unit = " C",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(pane_profile, &fc_hot_water);
+        hot_water_value = field_create(pane_profile, &fc_hot_water);
         de1_unlock();
     }
+}
+
+void display_active_profile(profile_content_t *pc)
+{
+    // lv_obj_delete(pane_brew);
+    // make_pane_brew();
+    // if (pc == NULL)
+    // {
+    //     // display_select_profile();
+    //     return;
+    // }
+    // if (pane_profile)
+    // {
+    //     lv_obj_delete(pane_profile);
+    //     pane_profile = NULL;
+    // }
+    // pane_profile = lv_obj_create(pane_brew);
+    // lv_obj_set_layout(pane_profile, LV_LAYOUT_FLEX);
+    // lv_obj_set_flex_flow(pane_profile, LV_FLEX_FLOW_COLUMN);
+    // lv_obj_set_flex_align(pane_profile, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    // lv_obj_set_width(pane_profile, lv_pct(30));
+    // lv_obj_set_height(pane_profile, lv_pct(100));
+    // lv_obj_set_style_pad_all(pane_profile, 0, LV_PART_MAIN);
+    // lv_obj_set_style_pad_left(pane_profile, 10, LV_PART_MAIN);
+    // lv_obj_set_style_pad_top(pane_profile, 10, LV_PART_MAIN);
+    // lv_obj_set_style_bg_color(pane_profile, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    // lv_obj_set_style_border_width(pane_profile, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    // // lv_obj_set_style_margin_top(pane_profile, 15, LV_PART_MAIN);
+    // lv_obj_set_style_radius(pane_profile, 0, 0);
+    // // lv_obj_set_flex_grow(file_list, 1);
+    // // lv_obj_set_height(file_list, lv_pct(100));
+
+    // if (pc)
+    // {
+    //     field_config_t fc_tgt_weight = {
+    //         .id_minus = FIELD_TGT_WEIGHT_MINUS,
+    //         .id_plus = FIELD_TGT_WEIGHT_PLUS,
+    //         .lbl = "Target Weight",
+    //         .str_value = NULL,
+    //         .num_value = &pc->target_weight,
+    //         .unit = " g",
+    //         .field_btn_cb = field_btn_cb,
+    //     };
+    //     field_create(pane_profile, &fc_tgt_weight);
+
+    //     double temp = pc_get_brew_temp(pc);
+    //     field_config_t fc_brew_temp = {
+    //         .id_minus = FIELD_BREW_TEMP_MINUS,
+    //         .id_plus = FIELD_BREW_TEMP_PLUS,
+    //         .lbl = "Brew Temp",
+    //         .str_value = NULL,
+    //         .num_value = &temp,
+    //         .unit = " C",
+    //         .field_btn_cb = field_btn_cb,
+    //     };
+    //     field_create(pane_profile, &fc_brew_temp);
+
+    //     if (de1_lock(1000))
+    //     {
+    //         // TODO: show steam water instead of steam duration
+    //         de1_machine_t *de1 = de1_get_machine();
+    //         field_config_t fc_steam = {
+    //             .id_minus = FIELD_STEAM_MINUS,
+    //             .id_plus = FIELD_STEAM_PLUS,
+    //             .lbl = "Steam",
+    //             .str_value = NULL,
+    //             .num_value = &de1->steam_temp,
+    //             .unit = " s",
+    //             .field_btn_cb = field_btn_cb,
+    //         };
+    //         field_create(pane_profile, &fc_steam);
+
+    //         field_config_t fc_flush = {
+    //             .id_minus = FIELD_FLUSH_MINUS,
+    //             .id_plus = FIELD_FLUSH_PLUS,
+    //             .lbl = "Flush",
+    //             .str_value = NULL,
+    //             .num_value = &de1->flush_seconds,
+    //             .unit = " s",
+    //             .field_btn_cb = field_btn_cb,
+    //         };
+    //         field_create(pane_profile, &fc_flush);
+
+    //         field_config_t fc_hot_water = {
+    //             .id_minus = FIELD_HOT_WATER_MINUS,
+    //             .id_plus = FIELD_HOT_WATER_PLUS,
+    //             .lbl = "Hot Water",
+    //             .str_value = NULL,
+    //             .num_value = &de1->hot_water_temp,
+    //             .unit = " C",
+    //             .field_btn_cb = field_btn_cb,
+    //         };
+    //         field_create(pane_profile, &fc_hot_water);
+    //         de1_unlock();
+    //     }
+    // }
 }
