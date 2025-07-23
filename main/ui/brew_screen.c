@@ -322,8 +322,8 @@ void field_btn_cb(lv_event_t *e)
 lv_obj_t *tgt_weight_value = NULL;
 lv_obj_t *brew_temp_value = NULL;
 lv_obj_t *steam_value = NULL;
-lv_obj_t *hot_water_value = NULL;
-lv_obj_t *flush_value = NULL;
+lv_obj_t *hot_water_temp = NULL;
+lv_obj_t *flush_seconds = NULL;
 
 static void make_profile_pane()
 {
@@ -396,7 +396,7 @@ static void make_profile_pane()
             .unit = " s",
             .field_btn_cb = field_btn_cb,
         };
-        flush_value = field_create(pane_profile, &fc_flush);
+        flush_seconds = field_create(pane_profile, &fc_flush);
 
         field_config_t fc_hot_water = {
             .id_minus = FIELD_HOT_WATER_MINUS,
@@ -407,13 +407,43 @@ static void make_profile_pane()
             .unit = " C",
             .field_btn_cb = field_btn_cb,
         };
-        hot_water_value = field_create(pane_profile, &fc_hot_water);
+        hot_water_temp = field_create(pane_profile, &fc_hot_water);
         de1_unlock();
     }
 }
 
 void display_active_profile(profile_content_t *pc)
 {
+    if (pc)
+    {
+        if (tgt_weight_value)
+        {
+            field_set_field_value(tgt_weight_value, NULL, &pc->target_weight, " g");
+        }
+        if (brew_temp_value)
+        {
+            double temp = pc_get_brew_temp(pc);
+            field_set_field_value(brew_temp_value, NULL, &temp, " C");
+        }
+        if (de1_lock(1000))
+        {
+            // TODO: show steam water instead of steam duration
+            de1_machine_t *de1 = de1_get_machine();
+            if (steam_value)
+            {
+                field_set_field_value(steam_value, NULL, &de1->steam_temp, " C");
+            }
+            if (flush_seconds)
+            {
+                field_set_field_value(flush_seconds, NULL, &de1->flush_seconds, " s");
+            }
+            if (hot_water_temp)
+            {
+                field_set_field_value(hot_water_temp, NULL, &de1->hot_water_temp, " C");
+            }
+            de1_unlock();
+        }
+    }
     // lv_obj_delete(pane_brew);
     // make_pane_brew();
     // if (pc == NULL)
