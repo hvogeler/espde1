@@ -45,7 +45,7 @@ lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
     lv_obj_set_style_pad_all(value_widget, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_ver(value_widget, 5, LV_PART_MAIN);
     lv_obj_set_style_pad_hor(value_widget, 5, LV_PART_MAIN);
-    lv_obj_set_style_margin_right(value_widget, 10, LV_PART_MAIN);
+    // lv_obj_set_style_margin_right(value_widget, 10, LV_PART_MAIN);
     lv_obj_set_width(value_widget, lv_pct(100));
     lv_obj_set_height(value_widget, LV_SIZE_CONTENT);
 

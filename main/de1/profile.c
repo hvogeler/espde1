@@ -179,6 +179,10 @@ esp_err_t profiles_load()
         for (int i = 0; i < sd_resp.data_len; i++)
         {
             make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
+            if (selected_profiles_count > 0 && selected_profiles[0] == i)
+            {
+                profiles_set_active_profile(i);
+            }
             heap_caps_free(profile_names[i]);
         }
         heap_caps_free(profile_names);
@@ -242,10 +246,11 @@ profile_content_t *profiles_get_active_profile_content()
     return active_pc;
 }
 
-void profiles_update_content(int profile_id, profile_content_t *content) {
+void profiles_update_content(int profile_id, profile_content_t *content)
+{
     profile_t *prof = profiles_get_profile(profile_id);
-    //TODO: Create json string from profile content
-    // char *new_content = cJSON_Print()
+    // TODO: Create json string from profile content
+    //  char *new_content = cJSON_Print()
 }
 
 // ------------------------------------------------------------

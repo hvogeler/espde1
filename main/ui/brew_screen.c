@@ -25,10 +25,13 @@ static const char *TAG = "brew_screen";
 static char *TITLE = "Brew";
 static lv_obj_t *pane_main, *pane_profile_buttons;
 static lv_obj_t *pane_brew = NULL;
+static lv_obj_t *pane_de1_state = NULL;
+static lv_obj_t *pane_profile = NULL;
 static lv_obj_t *profile_btns[10];
 static int last_profile_btns_idx = -1;
 
 static void make_pane_brew();
+static void display_de1_state();
 
 static void brew_screen_loading(lv_event_t *e)
 {
@@ -43,6 +46,7 @@ static void brew_screen_loading(lv_event_t *e)
         heap_caps_free(sel_profs);
         lv_obj_t *screen = lv_event_get_target(e);
         display_active_profile(profiles_get_active_profile_content());
+        display_de1_state();
         profiles_unlock();
     }
 }
@@ -50,7 +54,10 @@ static void brew_screen_loading(lv_event_t *e)
 void make_pane_brew()
 {
     pane_brew = lv_obj_create(pane_main);
+    lv_obj_set_layout(pane_brew, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(pane_brew, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_flex_grow(pane_brew, 1, LV_PART_MAIN);
+    lv_obj_set_style_pad_gap(pane_brew, 0, LV_PART_MAIN);
     lv_obj_set_width(pane_brew, lv_pct(100));
     lv_obj_set_style_bg_color(pane_brew, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
     lv_obj_set_style_pad_all(pane_brew, 0, LV_PART_MAIN);
@@ -60,6 +67,17 @@ void make_pane_brew()
     lv_obj_set_style_border_width(pane_brew, CLR_SEPERATOR_WIDTH, LV_PART_MAIN);
     lv_obj_set_style_border_side(pane_brew, LV_BORDER_SIDE_TOP, LV_PART_MAIN);
     lv_obj_set_style_border_color(pane_brew, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+}
+
+static void display_de1_state()
+{
+    pane_de1_state = lv_obj_create(pane_brew);
+    lv_obj_set_style_flex_grow(pane_de1_state, 1, LV_PART_MAIN);
+    lv_obj_set_height(pane_de1_state, lv_pct(30));
+    lv_obj_set_style_bg_color(pane_de1_state, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    lv_obj_set_style_pad_all(pane_de1_state, 0, LV_PART_MAIN);
+    lv_obj_set_style_border_width(pane_de1_state, 0, LV_PART_MAIN);
+    lv_obj_set_style_radius(pane_de1_state, 0, 0);
 }
 
 void make_brew_screen(lv_obj_t *screen)
@@ -190,27 +208,27 @@ void make_profile_buttons(const int *profile_indexes, int len)
     }
 }
 
-static void display_select_profile()
-{
-    lv_obj_t *card = lv_obj_create(pane_brew);
-    lv_obj_set_layout(card, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_ROW);
-    lv_obj_set_width(card, LV_SIZE_CONTENT);
-    lv_obj_center(card);
-    lv_obj_set_style_bg_color(card, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
-    lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
-    lv_obj_t *lbl_no_data = lv_label_create(card);
-    // lv_obj_set_flex_grow(file_list, 1);
-    // lv_obj_set_height(file_list, lv_pct(100));
-    lv_obj_center(lbl_no_data);
-    lv_obj_set_style_pad_all(lbl_no_data, 10, LV_PART_MAIN);
-    lv_obj_set_style_border_color(lbl_no_data, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
-    lv_obj_set_style_border_width(lbl_no_data, 0, LV_PART_MAIN);
-    lv_obj_set_style_text_font(lbl_no_data, &lv_font_montserrat_20, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(lbl_no_data, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
-    lv_obj_set_style_text_color(lbl_no_data, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
-    lv_label_set_text(lbl_no_data, "Please select a profile");
-}
+// static void display_select_profile()
+// {
+//     lv_obj_t *card = lv_obj_create(pane_brew);
+//     lv_obj_set_layout(card, LV_LAYOUT_FLEX);
+//     lv_obj_set_flex_flow(card, LV_FLEX_FLOW_ROW);
+//     lv_obj_set_width(card, LV_SIZE_CONTENT);
+//     lv_obj_center(card);
+//     lv_obj_set_style_bg_color(card, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
+//     lv_obj_set_style_border_width(card, 0, LV_PART_MAIN);
+//     lv_obj_t *lbl_no_data = lv_label_create(card);
+//     // lv_obj_set_flex_grow(file_list, 1);
+//     // lv_obj_set_height(file_list, lv_pct(100));
+//     lv_obj_center(lbl_no_data);
+//     lv_obj_set_style_pad_all(lbl_no_data, 10, LV_PART_MAIN);
+//     lv_obj_set_style_border_color(lbl_no_data, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+//     lv_obj_set_style_border_width(lbl_no_data, 0, LV_PART_MAIN);
+//     lv_obj_set_style_text_font(lbl_no_data, &lv_font_montserrat_20, LV_PART_MAIN);
+//     lv_obj_set_style_bg_color(lbl_no_data, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+//     lv_obj_set_style_text_color(lbl_no_data, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
+//     lv_label_set_text(lbl_no_data, "Please select a profile");
+// }
 
 void field_btn_cb(lv_event_t *e)
 {
@@ -301,25 +319,31 @@ void field_btn_cb(lv_event_t *e)
 
 void display_active_profile(profile_content_t *pc)
 {
-    lv_obj_delete(pane_brew);
-    make_pane_brew();
+    // lv_obj_delete(pane_brew);
+    // make_pane_brew();
     if (pc == NULL)
     {
-        display_select_profile();
+        // display_select_profile();
         return;
     }
-    lv_obj_t *card = lv_obj_create(pane_brew);
-    lv_obj_set_layout(card, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(card, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_width(card, lv_pct(30));
-    lv_obj_set_height(card, lv_pct(100));
-    lv_obj_set_style_pad_all(card, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_top(card, 10, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(card, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
-    lv_obj_set_style_border_width(card, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    // lv_obj_set_style_margin_top(card, 15, LV_PART_MAIN);
-    lv_obj_set_style_radius(card, 0, 0);
+    if (pane_profile)
+    {
+        lv_obj_delete(pane_profile);
+        pane_profile = NULL;
+    }
+    pane_profile = lv_obj_create(pane_brew);
+    lv_obj_set_layout(pane_profile, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(pane_profile, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(pane_profile, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_width(pane_profile, lv_pct(30));
+    lv_obj_set_height(pane_profile, lv_pct(100));
+    lv_obj_set_style_pad_all(pane_profile, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_left(pane_profile, 10, LV_PART_MAIN);
+    lv_obj_set_style_pad_top(pane_profile, 10, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(pane_profile, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    lv_obj_set_style_border_width(pane_profile, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    // lv_obj_set_style_margin_top(pane_profile, 15, LV_PART_MAIN);
+    lv_obj_set_style_radius(pane_profile, 0, 0);
     // lv_obj_set_flex_grow(file_list, 1);
     // lv_obj_set_height(file_list, lv_pct(100));
 
@@ -332,7 +356,7 @@ void display_active_profile(profile_content_t *pc)
         .unit = " g",
         .field_btn_cb = field_btn_cb,
     };
-    field_create(card, &fc_tgt_weight);
+    field_create(pane_profile, &fc_tgt_weight);
 
     double temp = pc_get_brew_temp(pc);
     field_config_t fc_brew_temp = {
@@ -344,7 +368,7 @@ void display_active_profile(profile_content_t *pc)
         .unit = " C",
         .field_btn_cb = field_btn_cb,
     };
-    field_create(card, &fc_brew_temp);
+    field_create(pane_profile, &fc_brew_temp);
 
     if (de1_lock(1000))
     {
@@ -359,7 +383,7 @@ void display_active_profile(profile_content_t *pc)
             .unit = " s",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(card, &fc_steam);
+        field_create(pane_profile, &fc_steam);
 
         field_config_t fc_flush = {
             .id_minus = FIELD_FLUSH_MINUS,
@@ -370,7 +394,7 @@ void display_active_profile(profile_content_t *pc)
             .unit = " s",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(card, &fc_flush);
+        field_create(pane_profile, &fc_flush);
 
         field_config_t fc_hot_water = {
             .id_minus = FIELD_HOT_WATER_MINUS,
@@ -381,7 +405,7 @@ void display_active_profile(profile_content_t *pc)
             .unit = " C",
             .field_btn_cb = field_btn_cb,
         };
-        field_create(card, &fc_hot_water);
+        field_create(pane_profile, &fc_hot_water);
         de1_unlock();
     }
 }
