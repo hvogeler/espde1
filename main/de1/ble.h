@@ -1,10 +1,27 @@
 #pragma once
 #include <stdbool.h>
+#include "esp_gattc_api.h"
+#define PROFILE_A_APP_ID 0
+
+#define DE1_CHARAC_STATE 0xA002
 
 enum unit_t
 {
     GRAM,
     OUNCE,
+};
+
+struct gattc_profile_inst
+{
+    esp_gattc_cb_t gattc_cb;
+    uint16_t gattc_if;
+    uint16_t app_id;
+    uint16_t conn_id;
+    uint16_t service_start_handle;
+    uint16_t service_end_handle;
+    uint16_t state_char_handle;
+    uint16_t notify_char_handle;
+    esp_bd_addr_t remote_bda;
 };
 
 void de1_connect(void);
@@ -23,5 +40,7 @@ void de1_disconnect(void);
 
 void de1_set_connected(bool isConnected);
 bool de1_is_connected(void);
+void de1_sleep();
 // bool de1_lock(int timeout_ms);
 // void de1_unlock();
+void de1_ble_write_char(uint8_t write_data[], int len, uint16_t char_handle);

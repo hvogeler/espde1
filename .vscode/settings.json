@@ -33,7 +33,13 @@
     "chrono": "c",
     "esp_heap_caps.h": "c",
     "profile_content.h": "c",
-    "cjson.h": "c"
+    "cjson.h": "c",
+    "compare": "c",
+    "cstdint": "c",
+    "colors.h": "c",
+    "navi.h": "c",
+    "de1_state.h": "c",
+    "de1_machine.h": "c"
   },
   "idf.flashType": "JTAG"
 }

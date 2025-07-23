@@ -10,6 +10,7 @@
 #include "esp_heap_trace.h"
 #include "de1/de1_machine.h"
 #include "de1/ble.h"
+#include "de1/de1_state.h"
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
 
@@ -62,6 +63,16 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_worker_init());
+
+    if (de1_lock(1000))
+    {
+        if (!de1_is_connected())
+        {
+            de1_connect();
+        }
+        de1_unlock();
+    }
+    vTaskDelay(pdMS_TO_TICKS(3000));
 
     navi_init();
     ESP_ERROR_CHECK(profiles_init());

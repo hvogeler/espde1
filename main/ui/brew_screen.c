@@ -13,6 +13,9 @@
 #include "esp_heap_trace.h"
 #include "colors.h"
 #include "cJSON.h"
+#include "../de1/ble.h"
+#include "../de1/de1_state.h"
+#include "../de1/de1_machine.h"
 
 static const char *TAG = "brew_screen";
 
@@ -133,6 +136,12 @@ static void profile_button_click_handler(lv_event_t *e)
             heap_caps_free(profile_idxs);
         }
         profiles_unlock();
+
+        if (de1_lock(1000))
+        {
+            de1_set_state(DE1_STATE_IDLE);
+            de1_unlock();
+        }
     }
 }
 
@@ -339,7 +348,7 @@ void display_active_profile(profile_content_t *pc)
 
     if (de1_lock(1000))
     {
-        //TODO: show steam water instead of steam duration
+        // TODO: show steam water instead of steam duration
         de1_machine_t *de1 = de1_get_machine();
         field_config_t fc_steam = {
             .id_minus = FIELD_STEAM_MINUS,

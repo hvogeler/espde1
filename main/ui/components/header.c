@@ -7,7 +7,9 @@
 #include "../navi.h"
 #include "../colors.h"
 #include "../../de1/ble.h"
+#include "../../de1/de1_state.h"
 #include "../../de1/de1_machine.h"
+#include "freertos/FreeRTOS.h"
 
 static char *TAG = "header";
 
@@ -59,6 +61,8 @@ void click_title_handler(lv_event_t *e)
         }
         else
         {
+            de1_set_state(DE1_STATE_SLEEP);
+            vTaskDelay(pdMS_TO_TICKS(1000));
             de1_disconnect();
         }
         de1_unlock();
