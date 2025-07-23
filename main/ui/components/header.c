@@ -1,13 +1,17 @@
 #include "header.h"
+#include <string.h>
 #include "esp_log.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/fonts/roboto_regular_20.h"
 #include "ui/fonts/roboto_bold_40.h"
 #include "../navi.h"
 #include "../colors.h"
+#include "../../de1/ble.h"
+#include "../../de1/de1_machine.h"
 
 static char *TAG = "header";
 
+static char current_title[64] = {0};
 static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
 
 // static void swipe_event_handler(lv_event_t *e)
@@ -45,8 +49,47 @@ static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
 //     }
 // }
 
+void click_title_handler(lv_event_t *e)
+{
+    if (de1_lock(1000))
+    {
+        if (!de1_is_connected())
+        {
+            de1_connect();
+        }
+        else
+        {
+            de1_disconnect();
+        }
+        de1_unlock();
+    }
+}
+
+void header_set_connected(bool)
+{
+    char title_connected[64] = {0};
+    if (de1_is_connected())
+    {
+        lv_snprintf(title_connected, 64, "%s - %s", current_title, "Connected");
+    }
+    else
+    {
+        lv_snprintf(title_connected, 64, "%s - %s", current_title, "Not Connected");
+    }
+    lv_label_set_text(lbl_title, title_connected);
+}
+
 lv_obj_t *header_create(lv_obj_t *screen, const char *title)
 {
+    if (strlen(title) < 50)
+    {
+        strcpy(current_title, title);
+    }
+    else
+    {
+        strcpy(current_title, "title too long");
+    }
+
     pane_header = lv_obj_create(screen);
     lv_obj_set_height(pane_header, LV_SIZE_CONTENT);
     lv_obj_set_width(pane_header, lv_pct(100));
@@ -81,10 +124,22 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     // lv_obj_set_style_bg_color(lbl_back, lv_color_hex(0x555555), LV_PART_MAIN);
     lv_obj_set_style_text_font(lbl_back, &lv_font_montserrat_14, LV_PART_MAIN);
 
+    char title_connected[64] = {0};
+    if (de1_is_connected())
+    {
+        lv_snprintf(title_connected, 64, "%s - %s", title, "Connected");
+    }
+    else
+    {
+        lv_snprintf(title_connected, 64, "%s - %s", title, "Not Connected");
+    }
+
     lbl_title = lv_label_create(pane_header);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
-    lv_label_set_text(lbl_title, title);
+    lv_label_set_text(lbl_title, title_connected);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_add_flag(lbl_title, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(lbl_title, click_title_handler, LV_EVENT_CLICKED, NULL);
 
     // btn_next = lv_btn_create(pane_header);
 

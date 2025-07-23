@@ -27,6 +27,6 @@ idf_component_register(
         sdmmc
         driver
         json
-       nvs_flash
-       bt
+        nvs_flash
+        bt
      )

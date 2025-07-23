@@ -8,11 +8,48 @@
 #include "sdcard/worker.h"
 #include "de1/profile.h"
 #include "esp_heap_trace.h"
+#include "de1/de1_machine.h"
+#include "de1/ble.h"
+#include "ui/components/header.h"
+#include "esp_lvgl_port.h"
 
 static char *TAG = "de1";
 
 #define NUM_RECORDS 100
 static heap_trace_record_t trace_record[NUM_RECORDS];
+
+static void monitor_ble_connect_state_task(void *pv_params)
+{
+    ESP_LOGI(TAG, "Starting BLE monitoring task");
+    bool is_currently_connected = false;
+    while (1)
+    {
+        if (de1_lock(1000))
+        {
+            bool is_toggled = false;
+            if (de1_is_connected() && !is_currently_connected)
+            {
+                is_currently_connected = true;
+                is_toggled = true;
+            }
+            if (!de1_is_connected() && is_currently_connected)
+            {
+                is_currently_connected = false;
+                is_toggled = true;
+            }
+            if (is_toggled)
+            {
+                if (lvgl_port_lock(10000))
+                {
+                    header_set_connected(is_currently_connected);
+                    lvgl_port_unlock();
+                }
+            }
+            de1_unlock();
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
 
 void app_main(void)
 {
@@ -37,6 +74,15 @@ void app_main(void)
     navi_next_screen();
 
     lcd_bl_on();
+
+    BaseType_t task_created = xTaskCreate(
+        monitor_ble_connect_state_task,   // Task function
+        "monitor_ble_connect_state_task", // Task name
+        4096,                             // Stack size
+        NULL,                             // Parameters
+        5,                                // Priority
+        NULL                              // Task handle
+    );
 
     while (1)
     {

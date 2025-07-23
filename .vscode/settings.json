@@ -31,7 +31,9 @@
     "sstream": "c",
     "regex": "c",
     "chrono": "c",
-    "esp_heap_caps.h": "c"
+    "esp_heap_caps.h": "c",
+    "profile_content.h": "c",
+    "cjson.h": "c"
   },
   "idf.flashType": "JTAG"
 }

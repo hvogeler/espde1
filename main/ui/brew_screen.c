@@ -339,6 +339,7 @@ void display_active_profile(profile_content_t *pc)
 
     if (de1_lock(1000))
     {
+        //TODO: show steam water instead of steam duration
         de1_machine_t *de1 = de1_get_machine();
         field_config_t fc_steam = {
             .id_minus = FIELD_STEAM_MINUS,

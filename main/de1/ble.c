@@ -29,8 +29,8 @@
 #define EXAMPLE_TEST_COUNT 50
 #endif
 
-static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "Decent Scale";
-static bool connect = false;
+static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "DE1";
+static bool connected = false;
 static bool get_server = false;
 static esp_gattc_char_elem_t *char_elem_result = NULL;
 static esp_gattc_descr_elem_t *descr_elem_result = NULL;
@@ -54,40 +54,59 @@ void write_char(uint8_t write_data[]);
 
 char *TAG = "ble";
 
-// The UUID of the service containing characteristics: 0000fff0-0000-1000-8000-00805f9b34fb
+// The UUID of the service containing characteristics: 0000a000-0000-1000-8000-00805f9b34fb
+
 // The UUID of the set chatacteristic:                 000036f5-0000-1000-8000-00805f9b34fb
 // The UUID of the notify chatacteristic:              0000FFF3-0000-1000-8000-00805f9b34fb
 
 static int16_t weight10 = 0;
-static SemaphoreHandle_t weight_mutex = NULL;
+// static SemaphoreHandle_t de1_mutex = NULL;
 
-static void set_weight10(int16_t value)
-{
-    if (weight_mutex == NULL)
-    {
-        weight_mutex = xSemaphoreCreateMutex();
-    }
-    if (xSemaphoreTake(weight_mutex, pdMS_TO_TICKS(100)) == pdTRUE)
-    {
-        weight10 = value;
-        xSemaphoreGive(weight_mutex);
-    }
-}
+// bool de1_lock(int timeout_ms)
+// {
+//     if (xSemaphoreTake(de1_mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE)
+//     {
+//         return true;
+//     }
+//     else
+//     {
+//         ESP_LOGW(TAG, "lock refused");
+//         return false;
+//     }
+// }
 
-int16_t get_weight10()
-{
-    int16_t retval = 0;
-    if (weight_mutex == NULL)
-    {
-        weight_mutex = xSemaphoreCreateMutex();
-    }
-    if (xSemaphoreTake(weight_mutex, pdMS_TO_TICKS(100)) == pdTRUE)
-    {
-        retval = weight10;
-        xSemaphoreGive(weight_mutex);
-    }
-    return retval;
-}
+// void de1_unlock()
+// {
+//     xSemaphoreGive(de1_mutex);
+// }
+
+// static void set_weight10(int16_t value)
+// {
+//     if (de1_mutex == NULL)
+//     {
+//         de1_mutex = xSemaphoreCreateMutex();
+//     }
+//     if (xSemaphoreTake(de1_mutex, pdMS_TO_TICKS(100)) == pdTRUE)
+//     {
+//         weight10 = value;
+//         xSemaphoreGive(de1_mutex);
+//     }
+// }
+
+// int16_t get_weight10()
+// {
+//     int16_t retval = 0;
+//     if (de1_mutex == NULL)
+//     {
+//         de1_mutex = xSemaphoreCreateMutex();
+//     }
+//     if (xSemaphoreTake(de1_mutex, pdMS_TO_TICKS(100)) == pdTRUE)
+//     {
+//         retval = weight10;
+//         xSemaphoreGive(de1_mutex);
+//     }
+//     return retval;
+// }
 
 static esp_bt_uuid_t set_char_uuid = {
     .len = ESP_UUID_LEN_16,
@@ -141,15 +160,15 @@ static struct gattc_profile_inst gl_profile_tab[PROFILE_NUM] = {
 
 // Decent Scale requires to be sent a few commands before it
 // starts delivering weight notifications
-void init_scale()
-{
-    vTaskDelay(pdMS_TO_TICKS(100));
-    scale_tare();
-    vTaskDelay(pdMS_TO_TICKS(100));
-    scale_led_on_gram();
-    vTaskDelay(pdMS_TO_TICKS(100));
-    scale_tare();
-}
+// void init_scale()
+// {
+//     vTaskDelay(pdMS_TO_TICKS(100));
+//     scale_tare();
+//     vTaskDelay(pdMS_TO_TICKS(100));
+//     scale_led_on_gram();
+//     vTaskDelay(pdMS_TO_TICKS(100));
+//     scale_tare();
+// }
 
 void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
 {
@@ -335,7 +354,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 
                     ESP_LOGI(TAG, "notify charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
-                    init_scale();
+                    // init_scale();
                     /*  Every service have only one char in our 'ESP_GATTS_DEMO' demo, so we used first 'char_elem_result' */
                     // if (count > 0 && (char_elem_result[0].properties & ESP_GATT_CHAR_PROP_BIT_NOTIFY))
                     // {
@@ -434,7 +453,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             uint16_t lowByte = (uint16_t)buf[3];
             int16_t weight10 = (highByte << 8) + lowByte;
             // ESP_LOGI(TAG, "Weight: %d", weight10);
-            set_weight10(weight10);
+            // set_weight10(weight10);
         }
 
         break;
@@ -474,7 +493,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", gl_profile_tab[PROFILE_A_APP_ID].set_char_handle);
         break;
     case ESP_GATTC_DISCONNECT_EVT:
-        connect = false;
+        de1_set_connected(false);
         get_server = false;
         ESP_LOGI(TAG, "Disconnected, remote " ESP_BD_ADDR_STR ", reason 0x%02x",
                  ESP_BD_ADDR_HEX(p_data->disconnect.remote_bda), p_data->disconnect.reason);
@@ -533,14 +552,15 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
 
             if (adv_name != NULL)
             {
-                if (strlen(remote_device_name) == adv_name_len && strncmp((char *)adv_name, remote_device_name, adv_name_len) == 0)
+                int remote_device_name_len = strlen(remote_device_name);
+                if (remote_device_name_len == (adv_name_len - 1) && strncmp((char *)adv_name, remote_device_name, adv_name_len - 1) == 0)
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
-                    if (connect == false)
+                    if (!de1_is_connected())
                     {
                         ESP_LOGI(TAG, "Device found %s", remote_device_name);
-                        connect = true;
+                        de1_set_connected(true);
                         ESP_LOGI(TAG, "Connect to the remote device");
                         esp_ble_gap_stop_scanning();
                         esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};
@@ -638,7 +658,7 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
     } while (0);
 }
 
-void bt_connect_scale(void)
+void de1_connect(void)
 {
     if (gl_profile_tab[0].gattc_if != ESP_GATT_IF_NONE)
     {
@@ -649,7 +669,7 @@ void bt_connect_scale(void)
             true);
         if (ret == ESP_OK)
         {
-            connect = true;
+            de1_set_connected(true);
         }
         return;
     }
@@ -748,9 +768,9 @@ void bt_connect_scale(void)
     */
 }
 
-void disconnect_from_scale(void)
+void de1_disconnect(void)
 {
-    if (connect)
+    if (de1_is_connected())
     {
         ESP_LOGI(TAG, "Disconnecting from device...");
 
@@ -789,62 +809,72 @@ void write_char(uint8_t write_data[])
     }
 }
 
-void scale_tare()
+// void scale_tare()
+// {
+//     ESP_LOGI(TAG, "Sending TARE to scale");
+//     write_char(tare);
+// }
+
+// void scale_led_on_gram()
+// {
+//     ESP_LOGI(TAG, "Sending LED_ON_GRAM to scale");
+//     write_char(led_on_gram);
+// }
+
+// void scale_led_on_ounce()
+// {
+//     ESP_LOGI(TAG, "Sending LED_ON_OUNCE to scale");
+//     write_char(led_on_ounce);
+// }
+
+// void scale_led_off()
+// {
+//     ESP_LOGI(TAG, "Sending LED_OFF to scale");
+//     write_char(led_off);
+// }
+
+// void scale_power_off()
+// {
+//     ESP_LOGI(TAG, "Sending POWER_OFF to scale");
+//     write_char(power_off);
+// }
+
+// void scale_timer_on()
+// {
+//     ESP_LOGI(TAG, "Sending TIMER ON to scale");
+//     write_char(timer_on);
+// }
+
+// void scale_timer_off()
+// {
+//     ESP_LOGI(TAG, "Sending TIMER OFF to scale");
+//     write_char(timer_off);
+// }
+
+// void scale_timer_reset()
+// {
+//     ESP_LOGI(TAG, "Sending TIMER RESET to scale");
+//     write_char(timer_reset);
+// }
+
+// void set_unit(enum unit_t unit)
+// {
+//     if (unit == GRAM)
+//     {
+//         scale_led_on_gram();
+//     }
+//     else
+//     {
+//         scale_led_on_ounce();
+//     }
+// }
+
+void de1_set_connected(bool isConnected)
 {
-    ESP_LOGI(TAG, "Sending TARE to scale");
-    write_char(tare);
+    connected = isConnected;
 }
 
-void scale_led_on_gram()
+bool de1_is_connected()
 {
-    ESP_LOGI(TAG, "Sending LED_ON_GRAM to scale");
-    write_char(led_on_gram);
-}
-
-void scale_led_on_ounce()
-{
-    ESP_LOGI(TAG, "Sending LED_ON_OUNCE to scale");
-    write_char(led_on_ounce);
-}
-
-void scale_led_off()
-{
-    ESP_LOGI(TAG, "Sending LED_OFF to scale");
-    write_char(led_off);
-}
-
-void scale_power_off()
-{
-    ESP_LOGI(TAG, "Sending POWER_OFF to scale");
-    write_char(power_off);
-}
-
-void scale_timer_on()
-{
-    ESP_LOGI(TAG, "Sending TIMER ON to scale");
-    write_char(timer_on);
-}
-
-void scale_timer_off()
-{
-    ESP_LOGI(TAG, "Sending TIMER OFF to scale");
-    write_char(timer_off);
-}
-
-void scale_timer_reset()
-{
-    ESP_LOGI(TAG, "Sending TIMER RESET to scale");
-    write_char(timer_reset);
-}
-
-void set_unit(enum unit_t unit)
-{
-    if (unit == GRAM)
-    {
-        scale_led_on_gram();
-    }
-    else
-    {
-        scale_led_on_ounce();
-    }
+    return connected;
 }
