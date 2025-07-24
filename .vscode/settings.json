@@ -39,7 +39,9 @@
     "colors.h": "c",
     "navi.h": "c",
     "de1_state.h": "c",
-    "de1_machine.h": "c"
+    "de1_machine.h": "c",
+    "main_pane.h": "c",
+    "field.h": "c"
   },
   "idf.flashType": "JTAG"
 }

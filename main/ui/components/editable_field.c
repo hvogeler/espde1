@@ -1,8 +1,8 @@
-#include "field.h"
+#include "editable_field.h"
 #include <stdio.h>
 #include "../colors.h"
 
-lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
+lv_obj_t *editable_field_create(lv_obj_t *parent, field_config_t *params)
 {
     char *lbl = params->lbl;
     char *str_value = params->str_value;

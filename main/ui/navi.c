@@ -2,7 +2,7 @@
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "profile_selection.h"
-#include "brew_screen.h"
+#include "brew_screen/main_pane.h"
 
 static const char *TAG = "navi";
 
