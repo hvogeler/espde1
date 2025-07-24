@@ -1,8 +1,11 @@
 #pragma once
 #include <stdbool.h>
+#include "de1_state.h"
 
 typedef struct
 {
+    de1_state_t state;
+    de1_substate_t substate;
     double steam_temp;
     double flush_seconds;
     double hot_water_temp;

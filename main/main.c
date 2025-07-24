@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "display/wavesharelcd7/display_init.h"
 #include "ui/navi.h"
+#include "ui/brew_screen/state_pane.h"
 #include "sdcard/util.h"
 #include "sdcard/worker.h"
 #include "de1/profile.h"
@@ -19,32 +20,43 @@ static char *TAG = "de1";
 #define NUM_RECORDS 100
 static heap_trace_record_t trace_record[NUM_RECORDS];
 
-static void monitor_ble_connect_state_task(void *pv_params)
+static void monitor_de1_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");
-    bool is_currently_connected = false;
+    bool is_ble_connected = false;
     while (1)
     {
         if (de1_lock(1000))
         {
-            bool is_toggled = false;
-            if (de1_is_connected() && !is_currently_connected)
+            bool is_ble_toggled = false;
+            if (de1_is_connected() && !is_ble_connected)
             {
-                is_currently_connected = true;
-                is_toggled = true;
+                is_ble_connected = true;
+                is_ble_toggled = true;
             }
-            if (!de1_is_connected() && is_currently_connected)
+            if (!de1_is_connected() && is_ble_connected)
             {
-                is_currently_connected = false;
-                is_toggled = true;
+                is_ble_connected = false;
+                is_ble_toggled = true;
             }
-            if (is_toggled)
+
+            de1_machine_t *de1_machine = de1_get_machine();
+
+            if (lvgl_port_lock(10000))
             {
-                if (lvgl_port_lock(10000))
+                if (is_ble_toggled)
                 {
-                    header_set_connected(is_currently_connected);
-                    lvgl_port_unlock();
+                    header_set_connected(is_ble_connected);
                 }
+                if (de1_machine->state == DE1_STATE_IDLE)
+                {
+                    sp_set_state_value(de1_substate_to_string(de1_machine->substate));
+                }
+                else
+                {
+                    sp_set_state_value(de1_state_to_string(de1_machine->state));
+                }
+                lvgl_port_unlock();
             }
             de1_unlock();
         }
@@ -87,12 +99,12 @@ void app_main(void)
     lcd_bl_on();
 
     BaseType_t task_created = xTaskCreate(
-        monitor_ble_connect_state_task,   // Task function
-        "monitor_ble_connect_state_task", // Task name
-        4096,                             // Stack size
-        NULL,                             // Parameters
-        5,                                // Priority
-        NULL                              // Task handle
+        monitor_de1_state_task,   // Task function
+        "monitor_de1_state_task", // Task name
+        4096,                     // Stack size
+        NULL,                     // Parameters
+        5,                        // Priority
+        NULL                      // Task handle
     );
 
     while (1)

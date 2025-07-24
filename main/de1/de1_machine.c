@@ -4,6 +4,8 @@
 #include "esp_log.h"
 
 de1_machine_t de1_machine = {
+    .state = DE1_STATE_SLEEP,
+    .substate = DE1_SUBSTATE_READY,
     .flush_seconds = 3,
     .hot_water_temp = 61,
     .steam_temp = 112,
@@ -22,7 +24,8 @@ void de1_init()
 
 bool de1_lock(int timeout_ms)
 {
-    if (de1_machine_mutex == NULL) {
+    if (de1_machine_mutex == NULL)
+    {
         de1_init();
     }
     if (xSemaphoreTake(de1_machine_mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE)

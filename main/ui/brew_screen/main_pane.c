@@ -115,7 +115,7 @@ void make_brew_screen(lv_obj_t *screen)
     // lv_obj_set_style_border_color(pane_profile_buttons, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
     make_pane_brew();
     make_profile_pane(pane_brew);
-    make_state_pane(pane_brew);
+    sp_make_state_pane(pane_brew);
 }
 
 static void profile_button_click_handler(lv_event_t *e)
