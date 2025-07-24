@@ -302,6 +302,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     ESP_LOGI(TAG, "set state charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
                     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE_INFO, &gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle));
                     ESP_LOGI(TAG, "set stateinfo charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT, &gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle));
+                    ESP_LOGI(TAG, "set stateinfo charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     // Get Notification Characteristic (that sends the weight)
                     status = esp_ble_gattc_register_for_notify(
@@ -309,6 +311,10 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
                         gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle);
 
+                    status = esp_ble_gattc_register_for_notify(
+                        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
+                        gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
+                        gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle);
                     // ESP_LOGI(TAG, "notify charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     init_de1();
@@ -406,18 +412,35 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     }
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
-        ESP_LOGI(TAG, "notification received, value_len = %d", p_data->notify.value_len);
-        if (p_data->notify.value_len == 2)
+        ESP_LOGI(TAG, "--> notification received");
+        if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle)
         {
-            ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
+            ESP_LOGI(TAG, "stateinfo notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            if (p_data->notify.value_len == 2)
+            {
+                ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
+                if (de1_machine_lock(1000))
+                {
+                    de1_machine_set_state(buf[0]);
+                    de1_machine_set_substate(buf[1]);
+                    de1_machine_unlock();
+                }
+            }
+        }
+        if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle)
+        {
+            ESP_LOGI(TAG, "shot notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            shot_t *shot = (shot_t *)buf;
+            double xx = shot->head_temp_1 * 1.0 + shot->head_temp_2 * 1.0 / 256.0 + shot->head_temp_3 * 1.0 / 65536.0;
+            // Double(data.popUInt8()!) + Double(data.popUInt8()!) / 256.0  + Double(data.popUInt8()!) / 65536.0
+            ESP_LOGI(TAG, "  Head Temp %.1f", xx);
+            ESP_LOGI(TAG, "  Head Temp %d-%d-%d", shot->head_temp_1, shot->head_temp_2, shot->head_temp_3);
             if (de1_machine_lock(1000))
             {
-                de1_machine_set_state(buf[0]);
-                de1_machine_set_substate(buf[1]);
+                de1_machine_set_head_temp(xx);
                 de1_machine_unlock();
             }
         }
-
         break;
     // case ESP_GATTC_WRITE_DESCR_EVT:
     //     if (p_data->write.status != ESP_GATT_OK)

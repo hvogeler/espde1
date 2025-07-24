@@ -73,3 +73,8 @@ void de1_set_steam_temp(double temp)
 {
     de1_machine.steam_temp = temp;
 }
+
+void de1_machine_set_head_temp(double temp)
+{
+    de1_machine.head_temp = temp;
+}

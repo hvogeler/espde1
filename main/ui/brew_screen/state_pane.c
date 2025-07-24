@@ -45,6 +45,11 @@ void sp_set_state_value(char *v)
     view_field_set_value(cfg_state.value_child, v, NULL, NULL);
 }
 
+void sp_set_head_temp_value(double v)
+{
+    view_field_set_value(cfg_head_temp.value_child, NULL, &v, " C");
+}
+
 void sp_make_state_pane(lv_obj_t *parent)
 {
     pane_state = lv_obj_create(parent);

@@ -55,6 +55,7 @@ static void monitor_de1_state_task(void *pv_params)
                 else
                 {
                     sp_set_state_value(de1_state_to_string(de1_machine->state));
+                    sp_set_head_temp_value(de1_machine->head_temp);
                 }
                 lvgl_port_unlock();
             }

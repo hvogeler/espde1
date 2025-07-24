@@ -6,6 +6,7 @@ typedef struct
 {
     de1_state_t state;
     de1_substate_t substate;
+    double head_temp;
     double steam_temp;
     double flush_seconds;
     double hot_water_temp;
@@ -19,3 +20,4 @@ void de1_set_hot_water_temp(double temp);
 void de1_set_steam_temp(double temp);
 void de1_machine_set_state(uint8_t state);
 void de1_machine_set_substate(uint8_t substate);
+void de1_machine_set_head_temp(double temp);
