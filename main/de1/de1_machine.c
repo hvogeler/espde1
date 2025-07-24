@@ -22,7 +22,7 @@ void de1_init()
     }
 }
 
-bool de1_lock(int timeout_ms)
+bool de1_machine_lock(int timeout_ms)
 {
     if (de1_machine_mutex == NULL)
     {
@@ -39,7 +39,7 @@ bool de1_lock(int timeout_ms)
     }
 }
 
-void de1_unlock()
+void de1_machine_unlock()
 {
     xSemaphoreGive(de1_machine_mutex);
 }
@@ -47,6 +47,16 @@ void de1_unlock()
 de1_machine_t *de1_get_machine()
 {
     return &de1_machine;
+}
+
+void de1_machine_set_state(uint8_t state)
+{
+    de1_machine.state = state;
+}
+
+void de1_machine_set_substate(uint8_t substate)
+{
+    de1_machine.substate = substate;
 }
 
 void de1_set_flush_seconds(double seconds)

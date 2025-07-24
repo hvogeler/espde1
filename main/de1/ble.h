@@ -4,6 +4,7 @@
 #define PROFILE_A_APP_ID 0
 
 #define DE1_CHARAC_STATE 0xA002
+#define DE1_CHARAC_STATE_INFO 0xA00E
 
 enum unit_t
 {
@@ -20,7 +21,7 @@ struct gattc_profile_inst
     uint16_t service_start_handle;
     uint16_t service_end_handle;
     uint16_t state_char_handle;
-    uint16_t notify_char_handle;
+    uint16_t state_info_char_handle;
     esp_bd_addr_t remote_bda;
 };
 

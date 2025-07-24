@@ -53,19 +53,14 @@ static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
 
 void click_title_handler(lv_event_t *e)
 {
-    if (de1_lock(1000))
+    if (de1_machine_lock(1000))
     {
         if (!de1_is_connected())
         {
             de1_connect();
         }
-        else
-        {
-            de1_set_state(DE1_STATE_SLEEP);
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            de1_disconnect();
-        }
-        de1_unlock();
+        de1_set_state(DE1_STATE_SLEEP);
+        de1_machine_unlock();
     }
 }
 

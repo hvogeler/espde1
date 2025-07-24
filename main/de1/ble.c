@@ -19,6 +19,7 @@
 #include "freertos/FreeRTOS.h"
 #include "ble.h"
 #include "de1_state.h"
+#include "de1_machine.h"
 
 #define DE1_SERVICE_UUID 0xA000
 
@@ -115,16 +116,17 @@ void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
              uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
 }
 
-uint16_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16)
+esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle)
 {
     for (int i = 0; i < len; i++)
     {
         if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
         {
-            return characs[i].char_handle;
+            *charac_handle = characs[i].char_handle;
+            return ESP_OK;
         }
     }
-    return 0;
+    return ESP_FAIL;
 }
 
 // GATT Profile Specific Handler
@@ -296,29 +298,16 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     //     break;
                     // }
 
-                    gl_profile_tab[PROFILE_A_APP_ID].state_char_handle = get_char_handle(char_elem_result, count, DE1_CHARAC_STATE);
-                    ESP_LOGI(TAG, "set charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE, &gl_profile_tab[PROFILE_A_APP_ID].state_char_handle));
+                    ESP_LOGI(TAG, "set state charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE_INFO, &gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle));
+                    ESP_LOGI(TAG, "set stateinfo charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     // Get Notification Characteristic (that sends the weight)
-                    // status = esp_ble_gattc_get_char_by_uuid(gattc_if,
-                    //                                         p_data->search_cmpl.conn_id,
-                    //                                         gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
-                    //                                         gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
-                    //                                         notify_char_uuid,
-                    //                                         char_elem_result,
-                    //                                         &count);
-                    // if (status != ESP_GATT_OK)
-                    // {
-                    //     ESP_LOGE(TAG, "esp_ble_gattc_get_char_by_uuid error");
-                    //     free(char_elem_result);
-                    //     char_elem_result = NULL;
-                    //     break;
-                    // }
-                    // gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle = char_elem_result[0].char_handle;
-                    // status = esp_ble_gattc_register_for_notify(
-                    //     gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-                    //     gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
-                    //     gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle);
+                    status = esp_ble_gattc_register_for_notify(
+                        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
+                        gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
+                        gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle);
 
                     // ESP_LOGI(TAG, "notify charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
@@ -355,7 +344,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                                                                         ESP_GATT_DB_DESCRIPTOR,
                                                                         gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
                                                                         gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle,
+                                                                        gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle,
                                                                         &count);
             if (ret_status != ESP_GATT_OK)
             {
@@ -364,6 +353,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             }
             if (count > 0)
             {
+                ESP_LOGI(TAG, "%d state_info attributes", count);
                 descr_elem_result = malloc(sizeof(esp_gattc_descr_elem_t) * count);
                 if (!descr_elem_result)
                 {
@@ -385,6 +375,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         descr_elem_result = NULL;
                         break;
                     }
+                    ESP_LOGI(TAG, "Found %d descriptors: %04X", count, descr_elem_result[0].uuid.uuid.uuid16);
                     /* Every char has only one descriptor in our 'ESP_GATTS_DEMO' demo, so we used first 'descr_elem_result' */
                     if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
                     {
@@ -415,13 +406,16 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     }
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
-        if (p_data->notify.value_len > 3 && buf[1] != 0xaa)
+        ESP_LOGI(TAG, "notification received, value_len = %d", p_data->notify.value_len);
+        if (p_data->notify.value_len == 2)
         {
-            uint16_t highByte = (uint16_t)buf[2];
-            uint16_t lowByte = (uint16_t)buf[3];
-            int16_t weight10 = (highByte << 8) + lowByte;
-            // ESP_LOGI(TAG, "Weight: %d", weight10);
-            // set_weight10(weight10);
+            ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
+            if (de1_machine_lock(1000))
+            {
+                de1_machine_set_state(buf[0]);
+                de1_machine_set_substate(buf[1]);
+                de1_machine_unlock();
+            }
         }
 
         break;

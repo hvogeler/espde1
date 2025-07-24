@@ -26,7 +26,7 @@ static void monitor_de1_state_task(void *pv_params)
     bool is_ble_connected = false;
     while (1)
     {
-        if (de1_lock(1000))
+        if (de1_machine_lock(1000))
         {
             bool is_ble_toggled = false;
             if (de1_is_connected() && !is_ble_connected)
@@ -58,7 +58,7 @@ static void monitor_de1_state_task(void *pv_params)
                 }
                 lvgl_port_unlock();
             }
-            de1_unlock();
+            de1_machine_unlock();
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
@@ -76,13 +76,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_worker_init());
 
-    if (de1_lock(1000))
+    if (de1_machine_lock(1000))
     {
         if (!de1_is_connected())
         {
             de1_connect();
         }
-        de1_unlock();
+        de1_machine_unlock();
     }
     vTaskDelay(pdMS_TO_TICKS(3000));
 
