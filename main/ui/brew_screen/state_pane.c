@@ -10,11 +10,15 @@
 static const char *TAG = "profile_pane";
 extern lv_obj_t *pane_state = NULL;
 
-lv_obj_t *de1_state_value = NULL;
-lv_obj_t *de1_temp_head_value = NULL;
+static lv_obj_t *de1_state_value = NULL;
+static lv_obj_t *de1_temp_head_value = NULL;
 
 static int32_t column_dsc[] = {100, 80, 100, 80, 100, 80, LV_GRID_TEMPLATE_LAST}; /* 2 columns with 100- and 400-px width */
-static int32_t row_dsc[] = {15, 15, 15, LV_GRID_TEMPLATE_LAST};       /* 3 100-px tall rows */
+static int32_t row_dsc[] = {15, 15, 15, LV_GRID_TEMPLATE_LAST};                   /* 3 100-px tall rows */
+
+void set_state_value(char *)
+{
+}
 
 void make_state_pane(lv_obj_t *parent)
 {
@@ -31,16 +35,36 @@ void make_state_pane(lv_obj_t *parent)
     lv_obj_set_style_border_width(pane_state, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(pane_state, 0, 0);
 
-    lv_obj_t *de1_state_label;
-    de1_state_value = view_field_create(pane_state, &de1_state_label, "State", "--");
-    view_field_set_value(de1_state_value, "idle", NULL, NULL);
-    lv_obj_set_grid_cell(de1_state_label, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 0, 1);
-    lv_obj_set_grid_cell(de1_state_value, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER, 0, 1);
+    view_field_config_t cfg_state = {
+        .lbl = "State",
+        .str_value = "--",
+        .num_value = NULL,
+        .col = 0,
+        .row = 0,
+    };
 
-    lv_obj_t *de1_temp_head_lbl;
-    de1_temp_head_value = view_field_create(pane_state, &de1_temp_head_lbl, "Head Temp", "--");
-    double temp = 88;
-    view_field_set_value(de1_temp_head_value, NULL, &temp, " C");
-    lv_obj_set_grid_cell(de1_temp_head_lbl, LV_GRID_ALIGN_START, 0, 1, LV_GRID_ALIGN_CENTER, 1, 1);
-    lv_obj_set_grid_cell(de1_temp_head_value, LV_GRID_ALIGN_START, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
+    view_field_create(pane_state, &cfg_state);
+    view_field_set_value(cfg_state.value_child, "idle", NULL, NULL);
+
+    double temp = 89;
+    view_field_config_t cfg_head_temp = {
+        .lbl = "Head Temp",
+        .str_value = NULL,
+        .num_value = &temp,
+        .col = 0,
+        .row = 1,
+    };
+    view_field_create(pane_state, &cfg_head_temp);
+    view_field_set_value(cfg_head_temp.value_child, NULL, &temp, " C");
+
+    double flow = 1.7;
+    view_field_config_t cfg_flow = {
+        .lbl = "Flow",
+        .str_value = NULL,
+        .num_value = &flow,
+        .col = 2,
+        .row = 0,
+    };
+    view_field_create(pane_state, &cfg_flow);
+    view_field_set_value(cfg_flow.value_child, NULL, &flow, NULL);
 }

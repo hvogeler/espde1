@@ -2,9 +2,8 @@
 #include <stdio.h>
 #include "../colors.h"
 
-lv_obj_t *view_field_create(lv_obj_t *parent, lv_obj_t **lbl, char *lbl_text, char *value)
+void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
 {
-
     // --------- field ----------
     // lv_obj_t *field = lv_obj_create(parent);
 
@@ -30,7 +29,8 @@ lv_obj_t *view_field_create(lv_obj_t *parent, lv_obj_t **lbl, char *lbl_text, ch
     // lv_obj_set_style_bg_color(field_lbl, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(field_lbl, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_text_color(field_lbl, lv_color_hex(CLR_TEXT_DIM), LV_PART_MAIN);
-    lv_label_set_text(field_lbl, lbl_text);
+    lv_label_set_text(field_lbl, cfg->lbl);
+    lv_obj_set_grid_cell(field_lbl, LV_GRID_ALIGN_END, cfg->col, 1, LV_GRID_ALIGN_CENTER, cfg->row, 1);
 
     // value
     lv_obj_t *field_value = lv_label_create(parent);
@@ -45,9 +45,10 @@ lv_obj_t *view_field_create(lv_obj_t *parent, lv_obj_t **lbl, char *lbl_text, ch
     lv_obj_set_style_text_color(field_value, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     // lv_obj_set_width(field_value, lv_pct(100));
     // lv_obj_set_style_flex_grow(field_value, 1, LV_PART_MAIN);
+    lv_obj_set_grid_cell(field_value, LV_GRID_ALIGN_START, cfg->col + 1, 1, LV_GRID_ALIGN_CENTER, cfg->row, 1);
 
-    *lbl = field_lbl;
-    return field_value;
+    cfg->lbl_child = field_lbl;
+    cfg->value_child = field_value;
 }
 
 void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit)
