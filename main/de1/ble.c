@@ -434,7 +434,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             double xx = shot->head_temp_1 * 1.0 + shot->head_temp_2 * 1.0 / 256.0 + shot->head_temp_3 * 1.0 / 65536.0;
             // Double(data.popUInt8()!) + Double(data.popUInt8()!) / 256.0  + Double(data.popUInt8()!) / 65536.0
             ESP_LOGI(TAG, "  Head Temp %.1f", xx);
-            ESP_LOGI(TAG, "  Head Temp %d-%d-%d", shot->head_temp_1, shot->head_temp_2, shot->head_temp_3);
+            ESP_LOGI(TAG, "  Set Head Temp %.1f", shot->set_head_temp * 1.0 / 250.0);
             if (de1_machine_lock(1000))
             {
                 de1_machine_set_head_temp(xx);
