@@ -12,6 +12,7 @@
 #include "de1/de1_machine.h"
 #include "de1/ble.h"
 #include "de1/de1_state.h"
+#include "de1/shot_types/de1_numbers.h"
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
 
@@ -65,10 +66,47 @@ static void monitor_de1_state_task(void *pv_params)
     }
 }
 
+esp_err_t tests() {
+    double r = decode817(42);
+    ESP_LOGI(TAG, "decode817(42) = 4.2 = %.1f", r);
+    if (r != 4.2) {
+        return ESP_FAIL;
+    }
+
+    r = decode817(97);
+    ESP_LOGI(TAG, "decode817(97) = 9.7 = %.1f", r);
+    if (r != 9.7) {
+        return ESP_FAIL;
+    }
+
+    r = decode817(0x8f);
+    ESP_LOGI(TAG, "decode817(0x8f) = 15 = %.1f", r);
+    if (r != 15.0) {
+        return ESP_FAIL;
+    }
+
+    uint8_t ri = 0;
+    ESP_ERROR_CHECK(encode817(9.7, &ri));
+    ESP_LOGI(TAG, "encode817(9.7) = 97 = %d", ri);
+    if (ri != 97) {
+        return ESP_FAIL;
+    }
+
+    ESP_ERROR_CHECK(encode817(14.9, &ri));
+    ESP_LOGI(TAG, "encode817(14.9) = 0x8f = 0x%02x", ri);
+    if (ri != 0x8f) {
+        return ESP_FAIL;
+    }
+
+    return ESP_OK;
+}
+
 void app_main(void)
 {
     ESP_ERROR_CHECK(heap_trace_init_standalone(trace_record, NUM_RECORDS));
     // ESP_ERROR_CHECK(heap_trace_start(HEAP_TRACE_LEAKS));
+
+    ESP_ERROR_CHECK(tests());
 
     display_init();
     touch_init();
