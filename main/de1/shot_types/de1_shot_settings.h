@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "../profile_content.h"
 
 typedef struct __attribute__((packed))
 {
@@ -13,3 +14,6 @@ typedef struct __attribute__((packed))
     uint16_t target_group_temp;
 } de1_shot_settings_t;
 
+void de1_shot_settings_new(de1_shot_settings_t *settings);
+
+char *de1_shot_settings_print(de1_shot_settings_t *settings);

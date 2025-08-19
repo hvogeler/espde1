@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "cJSON.h"
 #include "esp_err.h"
+#include "shot_types/de1_shot_settings.h"
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -206,6 +207,23 @@ profile_t *profiles_get_active_profile()
     return NULL;
 }
 
+void profile_send(profile_t *prof)
+{
+    ESP_LOGI(TAG, "Sending profile %s to de1", prof->name);
+    cJSON *pc_json = pc_json_from_str(prof->content);
+    profile_content_t *pc = pc_from_json(pc_json);
+
+    de1_shot_settings_t shot_settings;
+    de1_shot_settings_new(&shot_settings);
+
+    char *log = de1_shot_settings_print(&shot_settings);
+    ESP_LOGI(TAG, "Shot Settings: %s", log);
+    // TODO: send shot settings to ble
+    // TODO: then the shot header
+    // TODOL then the shot frames
+    heap_caps_free(pc);
+}
+
 void profiles_set_active_profile(int active_profile_idx)
 {
     int selected_idxs_count = 0;
@@ -225,6 +243,7 @@ void profiles_set_active_profile(int active_profile_idx)
                     prof->isActive = true;
                     profiles_set_active_profile_content(prof->content);
                     is_active_profile_set = true;
+                    profile_send(prof);
                 }
             }
         }
