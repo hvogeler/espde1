@@ -19,7 +19,7 @@ void de1_shot_settings_new(de1_shot_settings_t *settings)
     settings->target_espresso_vol = 200;
 }
 
-void de1_set_shot_settings(de1_shot_settings_t *settings)
+void de1_send_shot_settings(de1_shot_settings_t *settings)
 {
     char *settings_log = de1_shot_settings_print(settings);
     ESP_LOGI(TAG, "Sending shot settings %s to DE1", settings_log);

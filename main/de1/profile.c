@@ -7,6 +7,7 @@
 #include "cJSON.h"
 #include "esp_err.h"
 #include "shot_types/de1_shot_settings.h"
+#include "shot_types/de1_shot_frame.h"
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -218,6 +219,16 @@ void profile_send(profile_t *prof)
 
     char *log = de1_shot_settings_print(&shot_settings);
     ESP_LOGI(TAG, "Shot Settings: %s", log);
+    heap_caps_free(log);
+
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        de1_shot_frame_t frame;
+        de1_shot_frame_new(&frame, i, pc->steps[i]);
+        log = de1_shot_frame_print(&frame);
+        ESP_LOGI(TAG, "Shot Frame: %s", log);
+        heap_caps_free(log);
+    }
     // TODO: send shot settings to ble
     // TODO: then the shot header
     // TODOL then the shot frames

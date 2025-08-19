@@ -5,6 +5,7 @@
 
 #define DE1_CHARAC_STATE 0xA002
 #define DE1_CHARAC_SHOT 0xA00D
+#define DE1_CHARAC_SHOT_FRAME 0xA010
 #define DE1_CHARAC_SHOT_SETTINGS 0xA00B
 #define DE1_CHARAC_STATE_INFO 0xA00E
 
@@ -26,6 +27,7 @@ struct gattc_profile_inst
     uint16_t state_info_char_handle;
     uint16_t shot_char_handle;
     uint16_t shot_settings_char_handle;
+    uint16_t shot_frame_char_handle;
     esp_bd_addr_t remote_bda;
 };
 

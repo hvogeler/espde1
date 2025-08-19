@@ -15,5 +15,5 @@ typedef struct __attribute__((packed))
 } de1_shot_settings_t;
 
 void de1_shot_settings_new(de1_shot_settings_t *settings);
-
+void de1_send_shot_settings(de1_shot_settings_t *settings);
 char *de1_shot_settings_print(de1_shot_settings_t *settings);
