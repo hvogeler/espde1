@@ -55,11 +55,22 @@ cJSON *pc_from_pc(profile_content_t *pc)
         cJSON_AddNumberToObject(step_json, "volume", pc->steps[i]->volume);
         cJSON_AddNumberToObject(step_json, "weight", pc->steps[i]->weight);
 
-        cJSON *limiter_json = cJSON_CreateObject();
-        cJSON_AddNumberToObject(limiter_json, "value", pc->steps[i]->limiter.value);
-        cJSON_AddNumberToObject(limiter_json, "range", pc->steps[i]->limiter.range);
-        cJSON_AddItemToObject(step_json, "limiter", limiter_json);
+        if (pc->steps[i]->limiter != NULL)
+        {
+            cJSON *limiter_json = cJSON_CreateObject();
+            cJSON_AddNumberToObject(limiter_json, "value", pc->steps[i]->limiter->value);
+            cJSON_AddNumberToObject(limiter_json, "range", pc->steps[i]->limiter->range);
+            cJSON_AddItemToObject(step_json, "limiter", limiter_json);
+        }
 
+        if (pc->steps[i]->exit != NULL)
+        {
+            cJSON *exit_json = cJSON_CreateObject();
+            cJSON_AddNumberToObject(exit_json, "value", pc->steps[i]->exit->value);
+            cJSON_AddStringToObject(exit_json, "type", pc->steps[i]->exit->type == pressure ? "pressure" : "flow");
+            cJSON_AddStringToObject(exit_json, "condition", pc->steps[i]->exit->condition == under ? "under" : "over");
+            cJSON_AddItemToObject(step_json, "exit", exit_json);
+        }
         cJSON_AddItemToArray(steps_json, step_json);
     }
 
@@ -97,9 +108,15 @@ profile_content_t *pc_from_json(cJSON *json_obj)
         pc->step_count = step_count;
         for (int i = 0; i < step_count; i++)
         {
+            // temporary CJSON objects are references into cJSON *json_obj and will be deleted
+            // when json_obj gets deleted
             cJSON *step = cJSON_GetArrayItem(steps, i);
 
             profile_step_t *ps = heap_caps_malloc(sizeof(profile_step_t), MALLOC_CAP_SPIRAM);
+            // profile_step_t *ps = malloc(sizeof(profile_step_t));
+            ps->limiter = NULL;
+            ps->exit = NULL;
+
             ps->name = get_json_str(step, "name");
             ps->temperature = get_json_double(step, "temperature");
             ps->sensor = get_json_str(step, "sensor");
@@ -114,9 +131,30 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             cJSON *psl = cJSON_GetObjectItemCaseSensitive(step, "limiter");
             if (psl != NULL)
             {
-                // profile_step_limiter_t *limiter = heap_caps_malloc(sizeof(profile_step_limiter_t), MALLOC_CAP_SPIRAM);
-                ps->limiter.value = get_json_double(psl, "value");
-                ps->limiter.range = get_json_double(psl, "range");
+                ps->limiter = heap_caps_malloc(sizeof(profile_step_limiter_t), MALLOC_CAP_SPIRAM);
+                ps->limiter->value = get_json_double(psl, "value");
+                ps->limiter->range = get_json_double(psl, "range");
+            }
+
+            cJSON *psexit = cJSON_GetObjectItemCaseSensitive(step, "exit");
+            if (psexit != NULL)
+            {
+                ps->exit = heap_caps_malloc(sizeof(profile_step_exit_t), MALLOC_CAP_SPIRAM);
+                ps->exit->value = get_json_double(psexit, "value");
+
+                char *pump_measure_type = get_json_str(psexit, "type");
+                ps->exit->type = flow;
+                if (pump_measure_type && strcasecmp(pump_measure_type, "pressure") == 0)
+                {
+                    ps->exit->type = pressure;
+                }
+
+                char *exit_condition = get_json_str(psexit, "condition");
+                ps->exit->condition = under;
+                if (exit_condition && strcasecmp(exit_condition, "over") == 0)
+                {
+                    ps->exit->condition = over;
+                }
             }
             pc->steps[i] = ps;
         }
@@ -165,6 +203,8 @@ void pc_delete(profile_content_t **pc_ptr)
             pc_free_obj(step->sensor);
             pc_free_obj(step->pump);
             pc_free_obj(step->transition);
+            pc_free_obj(step->limiter);
+            pc_free_obj(step->exit);
             pc_free_obj(step);
         }
         pc_free_obj(pc->steps);

@@ -8,6 +8,24 @@ static char *TAG = "de1_shot_frame";
 
 extern struct gattc_profile_inst gl_profile_tab[];
 
+uint8_t makeFlag(profile_step_t *step)
+{
+    uint8_t flag = 0;
+    if (strcmp(step->pump, "pressure") == 0)
+    {
+        flag = flag | (1 << 0);
+    }
+
+    // exit early
+    flag = flag | (1 << 1);
+
+    // Greater ==1 or Less ==0?
+    // if (step->limiter != NULL) {
+
+    // }
+    return flag;
+}
+
 // TODO: Continue here with shot frame
 void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_step_t *step)
 {
@@ -17,6 +35,7 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
     if (ret == ESP_OK)
     {
         frame->frame_len = duration;
+        ESP_LOGI(TAG, "Flag = %02X", makeFlag(step));
     }
     else
     {

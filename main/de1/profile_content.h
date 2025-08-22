@@ -9,6 +9,25 @@ typedef struct
     double range;
 } profile_step_limiter_t;
 
+typedef enum pump_measure_enum
+{
+    flow,
+    pressure,
+} profile_step_pump_measure_t;
+
+typedef enum step_exit_condition_enum
+{
+    over,
+    under,
+} profile_step_exit_condition_t;
+
+typedef struct
+{
+    profile_step_pump_measure_t type;
+    profile_step_exit_condition_t condition;
+    double value;
+} profile_step_exit_t;
+
 typedef struct
 {
     char *name;
@@ -21,7 +40,8 @@ typedef struct
     double seconds;
     double volume;
     double weight;
-    profile_step_limiter_t limiter;
+    profile_step_limiter_t *limiter;
+    profile_step_exit_t *exit;
 } profile_step_t;
 
 typedef struct

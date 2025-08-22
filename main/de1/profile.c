@@ -254,7 +254,7 @@ void profiles_set_active_profile(int active_profile_idx)
                     prof->isActive = true;
                     profiles_set_active_profile_content(prof->content);
                     is_active_profile_set = true;
-                    profile_send(prof);
+                    // profile_send(prof);
                 }
             }
         }
@@ -288,15 +288,16 @@ void profiles_update_content(int profile_id, profile_content_t *content)
 // ------------------------------------------------------------
 static void profiles_set_active_profile_content(char *content)
 {
+    if (active_pc)
+    {
+        pc_delete(&active_pc);
+    }
     if (content == NULL)
     {
         active_pc = NULL;
         return;
     }
-    if (active_pc)
-    {
-        pc_delete(&active_pc);
-    }
+
     cJSON *pc_obj = pc_json_from_str(content);
     active_pc = pc_from_json(pc_obj);
     pc_dump(active_pc);

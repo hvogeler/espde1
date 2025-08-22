@@ -2,6 +2,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "display/wavesharelcd7/display_init.h"
 #include "ui/navi.h"
 #include "ui/brew_screen/state_pane.h"
@@ -127,6 +128,9 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(10000));
         // heap_trace_dump();
         ESP_LOGI(TAG, "Free heap: %lu bytes", esp_get_free_heap_size());
+        // stack size dump
+        BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
+        ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));
     }
 }
 
