@@ -254,7 +254,7 @@ void profiles_set_active_profile(int active_profile_idx)
                     prof->isActive = true;
                     profiles_set_active_profile_content(prof->content);
                     is_active_profile_set = true;
-                    // profile_send(prof);
+                    profile_send(prof);
                 }
             }
         }

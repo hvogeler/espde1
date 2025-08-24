@@ -46,9 +46,34 @@ cJSON *pc_from_pc(profile_content_t *pc)
         cJSON *step_json = cJSON_CreateObject();
         cJSON_AddStringToObject(step_json, "name", pc->steps[i]->name);
         cJSON_AddNumberToObject(step_json, "temperature", pc->steps[i]->temperature);
-        cJSON_AddStringToObject(step_json, "sensor", pc->steps[i]->sensor);
-        cJSON_AddStringToObject(step_json, "pump", pc->steps[i]->pump);
-        cJSON_AddStringToObject(step_json, "transition", pc->steps[i]->transition);
+
+        if (pc->steps[i]->sensor == sensor_coffee)
+        {
+            cJSON_AddStringToObject(step_json, "sensor", "coffee");
+        }
+        else
+        {
+            cJSON_AddStringToObject(step_json, "sensor", "water");
+        }
+
+        if (pc->steps[i]->pump == pump_pressure)
+        {
+            cJSON_AddStringToObject(step_json, "pump", "pressure");
+        }
+        else
+        {
+            cJSON_AddStringToObject(step_json, "pump", "flow");
+        }
+
+        if (pc->steps[i]->transition == transition_fast)
+        {
+            cJSON_AddStringToObject(step_json, "transition", "fast");
+        }
+        else
+        {
+            cJSON_AddStringToObject(step_json, "transition", "smooth");
+        }
+
         cJSON_AddNumberToObject(step_json, "pressure", pc->steps[i]->pressure);
         cJSON_AddNumberToObject(step_json, "flow", pc->steps[i]->flow);
         cJSON_AddNumberToObject(step_json, "seconds", pc->steps[i]->seconds);
@@ -67,8 +92,8 @@ cJSON *pc_from_pc(profile_content_t *pc)
         {
             cJSON *exit_json = cJSON_CreateObject();
             cJSON_AddNumberToObject(exit_json, "value", pc->steps[i]->exit->value);
-            cJSON_AddStringToObject(exit_json, "type", pc->steps[i]->exit->type == pressure ? "pressure" : "flow");
-            cJSON_AddStringToObject(exit_json, "condition", pc->steps[i]->exit->condition == under ? "under" : "over");
+            cJSON_AddStringToObject(exit_json, "type", pc->steps[i]->exit->type == exit_type_pressure ? "pressure" : "flow");
+            cJSON_AddStringToObject(exit_json, "condition", pc->steps[i]->exit->condition == exit_cond_under ? "under" : "over");
             cJSON_AddItemToObject(step_json, "exit", exit_json);
         }
         cJSON_AddItemToArray(steps_json, step_json);
@@ -119,9 +144,40 @@ profile_content_t *pc_from_json(cJSON *json_obj)
 
             ps->name = get_json_str(step, "name");
             ps->temperature = get_json_double(step, "temperature");
-            ps->sensor = get_json_str(step, "sensor");
-            ps->pump = get_json_str(step, "pump");
-            ps->transition = get_json_str(step, "transition");
+
+            char *sensor = get_json_str(step, "sensor");
+            if (sensor && strcmp(sensor, "coffee") == 0)
+            {
+                ps->sensor = sensor_coffee;
+            }
+            else
+            {
+                ps->sensor = sensor_water;
+            }
+            heap_caps_free(sensor);
+
+            char *pump = get_json_str(step, "pump");
+            if (pump && strcmp(pump, "pressure") == 0)
+            {
+                ps->pump = pump_pressure;
+            }
+            else
+            {
+                ps->pump = pump_flow;
+            }
+            heap_caps_free(pump);
+
+            char *transition = get_json_str(step, "transition");
+            if (transition && strcmp(transition, "fast") == 0)
+            {
+                ps->transition = transition_fast;
+            }
+            else
+            {
+                ps->transition = transition_smooth;
+            }
+            heap_caps_free(transition);
+
             ps->pressure = get_json_double(step, "pressure");
             ps->flow = get_json_double(step, "flow");
             ps->seconds = get_json_double(step, "seconds");
@@ -143,17 +199,17 @@ profile_content_t *pc_from_json(cJSON *json_obj)
                 ps->exit->value = get_json_double(psexit, "value");
 
                 char *pump_measure_type = get_json_str(psexit, "type");
-                ps->exit->type = flow;
+                ps->exit->type = exit_type_flow;
                 if (pump_measure_type && strcasecmp(pump_measure_type, "pressure") == 0)
                 {
-                    ps->exit->type = pressure;
+                    ps->exit->type = exit_type_pressure;
                 }
 
                 char *exit_condition = get_json_str(psexit, "condition");
-                ps->exit->condition = under;
+                ps->exit->condition = exit_cond_under;
                 if (exit_condition && strcasecmp(exit_condition, "over") == 0)
                 {
-                    ps->exit->condition = over;
+                    ps->exit->condition = exit_cond_over;
                 }
             }
             pc->steps[i] = ps;
@@ -200,9 +256,6 @@ void pc_delete(profile_content_t **pc_ptr)
         {
             profile_step_t *step = pc->steps[i];
             pc_free_obj(step->name);
-            pc_free_obj(step->sensor);
-            pc_free_obj(step->pump);
-            pc_free_obj(step->transition);
             pc_free_obj(step->limiter);
             pc_free_obj(step->exit);
             pc_free_obj(step);

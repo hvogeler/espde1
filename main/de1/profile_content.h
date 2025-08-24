@@ -9,21 +9,39 @@ typedef struct
     double range;
 } profile_step_limiter_t;
 
-typedef enum pump_measure_enum
+typedef enum step_exit_type
 {
-    flow,
-    pressure,
-} profile_step_pump_measure_t;
+    exit_type_flow,
+    exit_type_pressure,
+} profile_step_exit_type_t;
 
 typedef enum step_exit_condition_enum
 {
-    over,
-    under,
+    exit_cond_over,
+    exit_cond_under,
 } profile_step_exit_condition_t;
+
+typedef enum step_pump
+{
+    pump_flow,
+    pump_pressure,
+} profile_step_pump_t;
+
+typedef enum step_sensor_enum
+{
+    sensor_coffee,
+    sensor_water,
+} profile_step_sensor_t;
+
+typedef enum step_transition_enum
+{
+    transition_fast,
+    transition_smooth,
+} profile_step_transition_t;
 
 typedef struct
 {
-    profile_step_pump_measure_t type;
+    profile_step_exit_type_t type;
     profile_step_exit_condition_t condition;
     double value;
 } profile_step_exit_t;
@@ -32,9 +50,9 @@ typedef struct
 {
     char *name;
     double temperature;
-    char *sensor;
-    char *pump;
-    char *transition;
+    profile_step_sensor_t sensor;
+    profile_step_pump_t pump;
+    profile_step_transition_t transition;
     double pressure;
     double flow;
     double seconds;

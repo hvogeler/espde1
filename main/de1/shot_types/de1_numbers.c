@@ -20,6 +20,7 @@ double decode817(uint8_t v)
     return ret;
 }
 
+// convert v_double to v817 format and return it in *v_817
 esp_err_t encode817(double v_double, uint8_t *v_817)
 {
     if (v_double >= 127.5)
@@ -28,11 +29,11 @@ esp_err_t encode817(double v_double, uint8_t *v_817)
     }
     if (v_double > 12.75)
     {
-        *v_817 = ((uint8_t) round(v_double)) | 0x80;
+        *v_817 = ((uint8_t)round(v_double)) | 0x80;
     }
     else
     {
-        *v_817 = (uint8_t) round(v_double * 10.0);
+        *v_817 = (uint8_t)round(v_double * 10.0);
     }
     return ESP_OK;
 }
