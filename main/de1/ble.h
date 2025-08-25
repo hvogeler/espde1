@@ -4,7 +4,7 @@
 #define PROFILE_A_APP_ID 0
 
 #define DE1_CHARAC_STATE 0xA002
-#define DE1_CHARAC_SHOT 0xA00D
+#define DE1_CHARAC_SHOT_INFO 0xA00D
 #define DE1_CHARAC_SHOT_FRAME 0xA010
 #define DE1_CHARAC_SHOT_DESC 0xA00F
 #define DE1_CHARAC_SHOT_SETTINGS 0xA00B
@@ -26,29 +26,12 @@ struct gattc_profile_inst
     uint16_t service_end_handle;
     uint16_t state_char_handle;
     uint16_t state_info_char_handle;
-    uint16_t shot_char_handle;
+    uint16_t shot_info_char_handle;
     uint16_t shot_settings_char_handle;
     uint16_t shot_frame_char_handle;
     uint16_t shot_desc_char_handle;
     esp_bd_addr_t remote_bda;
 };
-
-typedef struct __attribute__((packed))
-{
-    uint16_t timer;
-    uint16_t group_pressure;
-    uint16_t group_flow;
-    uint16_t mix_temp;
-    uint8_t head_temp_1;
-    uint8_t head_temp_2;
-    uint8_t head_temp_3;
-    uint16_t set_mix_temp;
-    uint16_t set_head_temp;
-    uint8_t set_group_pressure;
-    uint8_t set_group_flow;
-    uint8_t frame_number;
-    uint8_t steam_temp;
-} shot_t;
 
 void de1_connect(void);
 void de1_disconnect(void);

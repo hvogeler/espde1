@@ -20,6 +20,7 @@
 #include "ble.h"
 #include "de1_state.h"
 #include "de1_machine.h"
+#include "shot_types/de1_shot_info.h"
 
 #define DE1_SERVICE_UUID 0xA000
 
@@ -302,16 +303,16 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     ESP_LOGI(TAG, "set state charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
                     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE_INFO, &gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle));
                     ESP_LOGI(TAG, "set stateinfo charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT, &gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle));
-                    ESP_LOGI(TAG, "set shot_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT, &gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle));
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_INFO, &gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle));
+                    ESP_LOGI(TAG, "set shot_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_SETTINGS, &gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle));
                     ESP_LOGI(TAG, "set shot_settings_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
                     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_FRAME, &gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle));
                     ESP_LOGI(TAG, "set shot_frame_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
                     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_DESC, &gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle));
                     ESP_LOGI(TAG, "set shot_desc_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
-                    // Get Notification Characteristic (that sends the weight)
+                    // Get Notification Characteristic (that sends the machine state)
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
@@ -320,7 +321,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
-                        gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle);
+                        gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle);
                     // ESP_LOGI(TAG, "notify charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     init_de1();
@@ -433,11 +434,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 }
             }
         }
-        if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_char_handle)
+
+        // TODO: Proceed processing shot info data
+        // TODO: write a simulator generating example shot info data to test the UI
+        if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle)
         {
             ESP_LOGI(TAG, "shot notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
-            shot_t *shot = (shot_t *)buf;
-            double xx = shot->head_temp_1 * 1.0 + shot->head_temp_2 * 1.0 / 256.0 + shot->head_temp_3 * 1.0 / 65536.0;
+            de1_shot_info_t *shot = (de1_shot_info_t *)buf;
+            double xx = decode_head_temp(shot);
             // Double(data.popUInt8()!) + Double(data.popUInt8()!) / 256.0  + Double(data.popUInt8()!) / 65536.0
             ESP_LOGI(TAG, "  Head Temp %.1f", xx);
             ESP_LOGI(TAG, "  Set Head Temp %.1f", shot->set_head_temp * 1.0 / 250.0);
