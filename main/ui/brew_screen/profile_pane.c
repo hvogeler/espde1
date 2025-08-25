@@ -11,7 +11,7 @@ extern lv_obj_t *pane_profile;
 
 static lv_obj_t *tgt_weight_value = NULL;
 static lv_obj_t *brew_temp_value = NULL;
-static lv_obj_t *steam_value = NULL;
+static lv_obj_t *steam_flow_value = NULL;
 static lv_obj_t *hot_water_temp = NULL;
 static lv_obj_t *flush_seconds = NULL;
 
@@ -42,7 +42,7 @@ void field_btn_cb(lv_event_t *e)
             if (de1_machine_lock(1000))
             {
                 de1_machine_t *de1 = de1_get_machine();
-                de1_set_steam_temp(de1->steam_temp - 1);
+                de1_set_steam_flow(de1->steam_flow - .1);
                 de1_machine_unlock();
             }
             break;
@@ -50,7 +50,7 @@ void field_btn_cb(lv_event_t *e)
             if (de1_machine_lock(1000))
             {
                 de1_machine_t *de1 = de1_get_machine();
-                de1_set_steam_temp(de1->steam_temp + 1);
+                de1_set_steam_flow(de1->steam_flow + .1);
                 de1_machine_unlock();
             }
             break;
@@ -119,9 +119,9 @@ void display_active_profile(profile_content_t *pc)
         {
             // TODO: show steam water instead of steam duration
             de1_machine_t *de1 = de1_get_machine();
-            if (steam_value)
+            if (steam_flow_value)
             {
-                field_set_field_value(steam_value, NULL, &de1->steam_temp, " C");
+                field_set_field_value(steam_flow_value, NULL, &de1->steam_flow, " ");
             }
             if (flush_seconds)
             {
@@ -194,13 +194,13 @@ void make_profile_pane(lv_obj_t *parent)
         field_config_t fc_steam = {
             .id_minus = FIELD_STEAM_MINUS,
             .id_plus = FIELD_STEAM_PLUS,
-            .lbl = "Steam",
+            .lbl = "Steam Flow",
             .str_value = NULL,
             .num_value = &n,
-            .unit = " s",
+            .unit = " ",
             .field_btn_cb = field_btn_cb,
         };
-        steam_value = editable_field_create(pane_profile, &fc_steam);
+        steam_flow_value = editable_field_create(pane_profile, &fc_steam);
 
         field_config_t fc_flush = {
             .id_minus = FIELD_FLUSH_MINUS,
@@ -213,16 +213,16 @@ void make_profile_pane(lv_obj_t *parent)
         };
         flush_seconds = editable_field_create(pane_profile, &fc_flush);
 
-        field_config_t fc_hot_water = {
-            .id_minus = FIELD_HOT_WATER_MINUS,
-            .id_plus = FIELD_HOT_WATER_PLUS,
-            .lbl = "Hot Water",
-            .str_value = NULL,
-            .num_value = &n,
-            .unit = " C",
-            .field_btn_cb = field_btn_cb,
-        };
-        hot_water_temp = editable_field_create(pane_profile, &fc_hot_water);
+        // field_config_t fc_hot_water = {
+        //     .id_minus = FIELD_HOT_WATER_MINUS,
+        //     .id_plus = FIELD_HOT_WATER_PLUS,
+        //     .lbl = "Hot Water",
+        //     .str_value = NULL,
+        //     .num_value = &n,
+        //     .unit = " C",
+        //     .field_btn_cb = field_btn_cb,
+        // };
+        // hot_water_temp = editable_field_create(pane_profile, &fc_hot_water);
         de1_machine_unlock();
     }
 }
