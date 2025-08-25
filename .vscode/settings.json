@@ -42,7 +42,9 @@
     "de1_machine.h": "c",
     "main_pane.h": "c",
     "field.h": "c",
-    "de1_shot_frame.h": "c"
+    "de1_shot_frame.h": "c",
+    "de1_numbers.h": "c",
+    "de1_shot_desc.h": "c"
   },
   "idf.flashType": "JTAG"
 }

@@ -2,6 +2,7 @@
 #include "ble.h"
 #include "esp_gattc_api.h"
 #include "esp_log.h"
+#include "global_constants.h"
 
 static char *TAG = "de1_state";
 
@@ -10,7 +11,11 @@ extern struct gattc_profile_inst gl_profile_tab[];
 void de1_set_state(de1_state_t state)
 {
     ESP_LOGI(TAG, "Sending %04X to DE1", state);
-    de1_ble_write_char((uint8_t *)&state, 1, gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+
+    if (ENABLE_BLE_CONNECT)
+    {
+        de1_ble_write_char((uint8_t *)&state, 1, gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+    }
 }
 
 char *de1_substate_to_string(de1_substate_t substate)

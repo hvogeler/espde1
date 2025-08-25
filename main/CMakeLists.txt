@@ -25,6 +25,7 @@ idf_component_register(
         "de1/shot_types/de1_numbers.c"
         "de1/shot_types/de1_shot_settings.c"
         "de1/shot_types/de1_shot_frame.c"
+        "de1/shot_types/de1_shot_desc.c"
     INCLUDE_DIRS
      "."
     REQUIRES

@@ -8,6 +8,7 @@
 #include "esp_err.h"
 #include "shot_types/de1_shot_settings.h"
 #include "shot_types/de1_shot_frame.h"
+#include "shot_types/de1_shot_desc.h"
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -221,14 +222,25 @@ void profile_send(profile_t *prof)
     ESP_LOGI(TAG, "Shot Settings: %s", log);
     heap_caps_free(log);
 
+    // Make and send shot description header
+    de1_shot_desc_t shot_desc = {
+        .shot_desc_header_v = 1,
+        .shot_desc_no_frames = pc->step_count,
+        .shot_desc_no_preinfuse_frames = 1,
+        .shot_desc_max_flow = 6,
+        .shot_desc_min_pressure = 0,
+    };
+
+    de1_send_shot_desc(&shot_desc);
+
+    // Make and send shot frames
     for (int i = 0; i < pc->step_count; i++)
     {
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
-        log = de1_shot_frame_print(&frame);
-        ESP_LOGI(TAG, "Shot Frame: %s", log);
-        heap_caps_free(log);
+        de1_send_shot_frame(&frame);
     }
+
     // TODO: send shot settings to ble
     // TODO: then the shot header
     // TODOL then the shot frames

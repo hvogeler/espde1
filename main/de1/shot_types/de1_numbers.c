@@ -6,7 +6,6 @@ static char *TAG = "de1_numbers";
 
 double decode817(uint8_t v)
 {
-    ESP_LOGI(TAG, "In decode817");
     double ret = v;
     uint8_t high_bit = v & 0x80;
     if (high_bit == 0)

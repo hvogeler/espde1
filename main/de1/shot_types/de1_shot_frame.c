@@ -3,6 +3,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "de1_numbers.h"
+#include "global_constants.h"
 
 static char *TAG = "de1_shot_frame";
 
@@ -49,7 +50,6 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 {
     frame->frame_to_write = frame_number;
     frame->frame_flag = makeFlag(step);
-    ESP_LOGI(TAG, "Flag = %02X", frame->frame_flag);
 
     if (frame->frame_flag & FLAG_CTRLF)
     {
@@ -87,7 +87,11 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
     char *frame_log = de1_shot_frame_print(frame);
     ESP_LOGI(TAG, "Sending shot frame %s to DE1", frame_log);
     heap_caps_free(frame_log);
-    de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
+
+    if (ENABLE_BLE_CONNECT)
+    {
+        de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
+    }
 }
 
 char *de1_shot_frame_print(de1_shot_frame_t *frame)

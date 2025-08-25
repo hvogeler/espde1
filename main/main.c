@@ -16,11 +16,11 @@
 #include "de1/shot_types/de1_numbers.h"
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
+#include "global_constants.h"
 
 static char *TAG = "de1";
 
 #define NUM_RECORDS 100
-#define ENABLE_BLE_CONNECT 0
 
 static heap_trace_record_t trace_record[NUM_RECORDS];
 

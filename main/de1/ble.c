@@ -308,6 +308,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     ESP_LOGI(TAG, "set shot_settings_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
                     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_FRAME, &gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle));
                     ESP_LOGI(TAG, "set shot_frame_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+                    ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_DESC, &gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle));
+                    ESP_LOGI(TAG, "set shot_desc_char_handle charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     // Get Notification Characteristic (that sends the weight)
                     status = esp_ble_gattc_register_for_notify(
