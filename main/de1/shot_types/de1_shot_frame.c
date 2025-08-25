@@ -42,7 +42,23 @@ uint8_t makeFlag(profile_step_t *step)
         flag |= FLAG_INTERPOLATE;
     }
 
+    flag |= FLAG_IGNORE_LIMIT;
+
     return flag;
+}
+
+de1_shot_frame_t makeNullFrame(uint8_t frame_number)
+{
+    de1_shot_frame_t null_frame = {
+        .frame_flag = 0,
+        .frame_len = 0,
+        .frame_to_write = frame_number,
+        .max_vol = 0,
+        .set_val = 0,
+        .temp = 0,
+        .trigger_val = 0,
+    };
+    return null_frame;
 }
 
 // Fill a new de1_shot_frame_t. Pass in a pointer to an allocated shot frame struct
@@ -80,6 +96,10 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
     }
 
     frame->max_vol = 0;
+    if (step->volume > 0)
+    {
+        frame->max_vol = step->volume;
+    }
 }
 
 void de1_send_shot_frame(de1_shot_frame_t *frame)
@@ -99,16 +119,16 @@ char *de1_shot_frame_print(de1_shot_frame_t *frame)
     char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
     char *template = "{\n"
                      "   frame      : %d \n"
-                     "   flag       : 0x%02X \n"
+                     "   flag       : 0x%02X - %3d \n"
                      "   set_val    : %3d - %.1f \n"
                      "   temp       : %3d - %.1f \n"
                      "   duration   : %3d - %.1f\n"
                      "   trigger_val: %3d - %.1f \n"
-                     "   max_vol.   : %3d - %3d \n"
+                     "   max_vol    : %3d - %3d \n"
                      "}\n";
     snprintf(buf, 250, template,
              frame->frame_to_write,
-             frame->frame_flag,
+             frame->frame_flag, frame->frame_flag,
              frame->set_val, (double)frame->set_val / 16,
              frame->temp, (double)frame->temp / 2,
              frame->frame_len, decode817(frame->frame_len),

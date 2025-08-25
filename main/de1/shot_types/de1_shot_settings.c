@@ -12,7 +12,7 @@ void de1_shot_settings_new(de1_shot_settings_t *settings)
 {
     settings->steam_settings = 0;
     settings->target_steam_temp = 160;
-    settings->target_steam_length = 30;
+    settings->target_steam_length = 120;
     settings->target_hot_water_temp = 80;
     settings->target_hot_water_vol = 50;
     settings->target_hot_water_length = 60;

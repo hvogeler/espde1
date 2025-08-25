@@ -234,12 +234,16 @@ void profile_send(profile_t *prof)
     de1_send_shot_desc(&shot_desc);
 
     // Make and send shot frames
+    // TODO: add a frame with all 0
+    // FrameToWrite 4 FrameLen 0.0 Temp 0.0 Flag 0 MaxVol 0 TriggerVal 0.0 SetVal 0.0 (FLAGS: 0)
     for (int i = 0; i < pc->step_count; i++)
     {
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
         de1_send_shot_frame(&frame);
     }
+    de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
+    de1_send_shot_frame(&null_frame);
 
     // TODO: send shot settings to ble
     // TODO: then the shot header
