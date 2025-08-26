@@ -9,6 +9,8 @@
 #include "shot_types/de1_shot_settings.h"
 #include "shot_types/de1_shot_frame.h"
 #include "shot_types/de1_shot_desc.h"
+#include "shot_info_simulator.h"
+#include "global_constants.h"
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -224,31 +226,44 @@ void profile_send(profile_t *prof)
 
     // Make and send shot description header
     de1_shot_desc_t shot_desc = {
-        .shot_desc_header_v = 1,
-        .shot_desc_no_frames = pc->step_count,
-        .shot_desc_no_preinfuse_frames = 1,
-        .shot_desc_max_flow = 6,
-        .shot_desc_min_pressure = 0,
+        .header_v = 1,
+        .no_frames = pc->step_count,
+        .no_preinfuse_frames = 1,
+        .max_flow = 6,
+        .min_pressure = 0,
     };
 
     de1_send_shot_desc(&shot_desc);
+    if (SIMULATE_SHOT_INFO)
+    {
+        sim_init();
+        sim_set_shot_desc(pc->step_count);
+    }
 
     // Make and send shot frames
-    // TODO: add a frame with all 0
     // FrameToWrite 4 FrameLen 0.0 Temp 0.0 Flag 0 MaxVol 0 TriggerVal 0.0 SetVal 0.0 (FLAGS: 0)
     for (int i = 0; i < pc->step_count; i++)
     {
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
         de1_send_shot_frame(&frame);
+        if (SIMULATE_SHOT_INFO)
+        {
+            sim_add_frame(&frame, i);
+        }
     }
     de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
     de1_send_shot_frame(&null_frame);
 
     // TODO: send shot settings to ble
     // TODO: then the shot header
-    // TODOL then the shot frames
+    // TODO: then the shot frames
     heap_caps_free(pc);
+
+    if (SIMULATE_SHOT_INFO)
+    {
+        esp_err_t ret = sim_run();
+    }
 }
 
 void profiles_set_active_profile(int active_profile_idx)
@@ -295,8 +310,6 @@ profile_content_t *profiles_get_active_profile_content()
 void profiles_update_content(int profile_id, profile_content_t *content)
 {
     profile_t *prof = profiles_get_profile(profile_id);
-    // TODO: Create json string from profile content
-    //  char *new_content = cJSON_Print()
 }
 
 // ------------------------------------------------------------

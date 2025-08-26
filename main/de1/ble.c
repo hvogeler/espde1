@@ -435,8 +435,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             }
         }
 
-        // TODO: Proceed processing shot info data
-        // TODO: write a simulator generating example shot info data to test the UI
+        // TODO: Continue working on processing shot info data
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle)
         {
             ESP_LOGI(TAG, "shot notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);

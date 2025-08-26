@@ -31,9 +31,9 @@ char *de1_shot_desc_print(de1_shot_desc_t *desc)
                      "   max flow        : %3d - %.1f \n"
                      "}\n";
     snprintf(buf, 250, template,
-             desc->shot_desc_no_frames,
-             desc->shot_desc_no_preinfuse_frames,
-             desc->shot_desc_min_pressure, (double)desc->shot_desc_min_pressure / 16,
-             desc->shot_desc_max_flow, (double)desc->shot_desc_max_flow / 16);
+             desc->no_frames,
+             desc->no_preinfuse_frames,
+             desc->min_pressure, (double)desc->min_pressure / 16,
+             desc->max_flow, (double)desc->max_flow / 16);
     return buf;
 }

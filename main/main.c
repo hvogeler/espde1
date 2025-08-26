@@ -17,6 +17,7 @@
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
 #include "global_constants.h"
+#include "de1/shot_info_simulator.h"
 
 static char *TAG = "de1";
 
@@ -111,6 +112,12 @@ void app_main(void)
     navi_next_screen();
 
     lcd_bl_on();
+
+    if (SIMULATE_SHOT_INFO)
+    {
+        sim_init();
+        sim_simulator_task(NULL);
+    }
 
 #if ENABLE_BLE_CONNECT
     BaseType_t task_created = xTaskCreate(
