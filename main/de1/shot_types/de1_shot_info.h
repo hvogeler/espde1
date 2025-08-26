@@ -21,5 +21,26 @@ typedef struct __attribute__((packed))
 
 // void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_step_t *step);
 // void de1_send_shot_frame(de1_shot_frame_t *frame);
-char *de1_shot_info_print(de1_shot_info_t *frame);
-double decode_head_temp(de1_shot_info_t *shot);
+char *de1_shot_info_print(de1_shot_info_t *);
+double get_head_temp(de1_shot_info_t *shot);
+void set_head_temp(de1_shot_info_t *shot, double temp);
+double get_timer(de1_shot_info_t *shot);
+void set_timer(de1_shot_info_t *shot, double v);
+double get_group_pressure(de1_shot_info_t *shot);
+void set_group_pressure(de1_shot_info_t *shot, double v);
+double get_group_flow(de1_shot_info_t *shot);
+void set_group_flow(de1_shot_info_t *shot, double v);
+double get_mix_temp(de1_shot_info_t *shot);
+void set_mix_temp(de1_shot_info_t *shot, double v);
+double get_set_mix_temp(de1_shot_info_t *shot);
+void set_set_mix_temp(de1_shot_info_t *shot, double v);
+double get_set_head_temp(de1_shot_info_t *shot);
+void set_set_head_temp(de1_shot_info_t *shot, double v);
+double get_set_group_pressure(de1_shot_info_t *shot);
+void set_set_group_pressure(de1_shot_info_t *shot, double v);
+double get_set_group_flow(de1_shot_info_t *shot);
+void set_set_group_flow(de1_shot_info_t *shot, double v);
+uint8_t get_frame_number(de1_shot_info_t *shot);
+void set_frame_number(de1_shot_info_t *shot, uint8_t frame_no);
+uint8_t get_steam_temp(de1_shot_info_t *shot);
+void set_steam_temp(de1_shot_info_t *shot, uint8_t temp);

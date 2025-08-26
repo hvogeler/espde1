@@ -1,5 +1,6 @@
 #include "shot_info_simulator.h"
 #include "shot_types/de1_shot_desc.h"
+#include "shot_types/de1_shot_info.h"
 #include "freertos/FreeRTOS.h"
 // #include "freertos/task.h"
 #include "freertos/queue.h"
@@ -104,6 +105,31 @@ void sim_add_frame(de1_shot_frame_t *frame, int frame_no)
     }
 }
 
+static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *shot_info)
+{
+    set_frame_number(shot_info, frame->frame_to_write);
+    set_group_flow(shot_info, 0);
+    set_group_pressure(shot_info, 0);
+    if (frame->frame_flag & FLAG_CTRLF)
+    {
+        set_group_flow(shot_info, ((double)frame->set_val / 16) - .3);
+    }
+    else
+    {
+        set_group_pressure(shot_info, ((double)frame->set_val / 16) - .3);
+    }
+    set_head_temp(shot_info, frame->temp);
+
+    set_mix_temp(shot_info, (double)frame->temp / 2 + 1);
+    set_set_group_flow(shot_info, 0);
+
+    set_set_group_pressure(shot_info, 9);
+    set_set_head_temp(shot_info, 92);
+    set_set_mix_temp(shot_info, 93);
+    set_steam_temp(shot_info, 155);
+    set_timer(shot_info, 0);
+}
+
 // TODO: do simulation by going through the frames and emitting shot_info values every second
 void sim_simulator_task(void *param)
 {
@@ -133,15 +159,23 @@ void sim_simulator_task(void *param)
                 {
                     for (int j = 0; j < 3; j++)
                     {
-                        // TODO: Fake shot_info records here instead of these example prints
-                        char *pump_mode = shot_frames[frame_no].frame_flag & FLAG_CTRLF ? "Flow" : "Pressure";
-                        ESP_LOGI(TAG, "Second %3d: Simulating Shot Info for Frame %2d: %s: %.1f", seconds, frame_no, pump_mode, (double)shot_frames[frame_no].set_val / 16);
+                        de1_shot_info_t shot_info;
+                        make_shot_info_from_frame(&shot_frames[frame_no], &shot_info);
+                        set_timer(&shot_info, seconds);
+
+                        char *log = de1_shot_info_print(&shot_info);
+                        ESP_LOGI(TAG, "Simulating Shot Info for Frame %2d: \n%s", frame_no, log);
+
+                        // TODO: here somehow cause this data to be added as chart points to the UI chart
+                        // In particular: group_pressure, group_flow and group_temp.
+
                         seconds++;
                         vTaskDelay(pdMS_TO_TICKS(1000));
                     }
                 }
             finally:
                 sim_state = SIM_STOPPED;
+                seconds = 0;
                 ESP_LOGI(TAG, "---------- Simulation Ended ----------");
                 xSemaphoreGive(sim_sem);
             }
