@@ -136,3 +136,40 @@ char *de1_shot_frame_print(de1_shot_frame_t *frame)
              frame->max_vol, frame->max_vol);
     return buf;
 }
+
+uint8_t get_frame_to_write(de1_shot_frame_t *self)
+{
+    return self->frame_to_write;
+}
+
+void set_frame_to_write(de1_shot_frame_t *self, uint8_t v)
+{
+    self->frame_to_write = v;
+}
+
+void set_frame_flag(de1_shot_frame_t *self, uint8_t flag)
+{
+    self->frame_flag |= flag;
+}
+
+double get_set_val(de1_shot_frame_t *self)
+{
+    return self->set_val / 16;
+}
+
+void set_set_val(de1_shot_frame_t *self, double v)
+{
+    self->set_val = round(v * 16);
+}
+
+double get_temp(de1_shot_frame_t *self)
+{
+    return self->temp / 2;
+}
+
+void set_temp(de1_shot_frame_t *self, double v)
+{
+    self->temp = round(v * 2);
+}
+
+// TODO: finish getters and setters. contine with frame_len
