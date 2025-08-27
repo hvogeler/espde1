@@ -8,6 +8,7 @@ idf_component_register(
         "ui/brew_screen/main_pane.c"
         "ui/brew_screen/profile_pane.c"
         "ui/brew_screen/state_pane.c"
+        "ui/brew_screen/shot_pane.c"
         "ui/components/header.c"
         "ui/components/editable_field.c"
         "ui/components/view_field.c"

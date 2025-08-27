@@ -4,6 +4,7 @@
 #include "esp_log.h"
 #include "de1_numbers.h"
 #include "global_constants.h"
+#include <math.h>
 
 static char *TAG = "de1_shot_frame";
 

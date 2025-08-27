@@ -59,7 +59,7 @@ void sp_make_state_pane(lv_obj_t *parent)
 
     lv_obj_set_grid_dsc_array(pane_state, column_dsc, row_dsc);
 
-    lv_obj_set_height(pane_state, lv_pct(30));
+    lv_obj_set_height(pane_state, lv_pct(20));
     lv_obj_set_style_bg_color(pane_state, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
     lv_obj_set_style_pad_all(pane_state, 5, LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_state, 0, LV_PART_MAIN);
