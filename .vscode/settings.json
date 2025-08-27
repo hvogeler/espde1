@@ -46,7 +46,8 @@
     "de1_numbers.h": "c",
     "de1_shot_desc.h": "c",
     "display_init.h": "c",
-    "freertos.h": "c"
+    "freertos.h": "c",
+    "esp_lvgl_port.h": "c"
   },
   "idf.flashType": "JTAG"
 }

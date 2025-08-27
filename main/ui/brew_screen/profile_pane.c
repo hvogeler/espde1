@@ -146,7 +146,7 @@ void make_profile_pane(lv_obj_t *parent)
     lv_obj_set_layout(pane_profile, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(pane_profile, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(pane_profile, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
-    lv_obj_set_width(pane_profile, lv_pct(30));
+    lv_obj_set_width(pane_profile, lv_pct(20));
     lv_obj_set_height(pane_profile, lv_pct(100));
     lv_obj_set_style_pad_all(pane_profile, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_right(pane_profile, 5, LV_PART_MAIN);

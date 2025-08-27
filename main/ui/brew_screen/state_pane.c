@@ -104,14 +104,14 @@ void sp_make_state_pane(lv_obj_t *parent)
     pane_state = lv_obj_create(parent);
     lv_obj_set_flex_flow(pane_state, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(pane_state, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_ALIGN_CENTER);
-    lv_obj_set_style_flex_grow(pane_state, 1, LV_PART_MAIN);
-
+    // lv_obj_set_style_flex_grow(pane_state, 1, LV_PART_MAIN);
+    lv_obj_set_width(pane_state, LV_PCT(100));
     // lv_obj_set_grid_dsc_array(pane_state, column_dsc, row_dsc);
 
     lv_obj_set_height(pane_state, LV_SIZE_CONTENT);
     lv_obj_set_style_bg_color(pane_state, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
-    lv_obj_set_style_pad_hor(pane_state, 10, LV_PART_MAIN);
-    lv_obj_set_style_pad_ver(pane_state, 10, LV_PART_MAIN);
+    lv_obj_set_style_pad_hor(pane_state, 5, LV_PART_MAIN);
+    lv_obj_set_style_pad_ver(pane_state, 5, LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_state, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(pane_state, 0, 0);
 

@@ -8,42 +8,42 @@
 
 static char *TAG = "de1_shot_info";
 
-double get_group_pressure(de1_shot_info_t *shot)
+double si_get_group_pressure(de1_shot_info_t *shot)
 {
     return (double)shot->group_pressure / 4096;
 }
 
-void set_group_pressure(de1_shot_info_t *shot, double v)
+void si_set_group_pressure(de1_shot_info_t *shot, double v)
 {
     shot->group_pressure = round(v * 4096);
 }
 
-double get_group_flow(de1_shot_info_t *shot)
+double si_get_group_flow(de1_shot_info_t *shot)
 {
     return (double)shot->group_flow / 4096;
 }
 
-void set_group_flow(de1_shot_info_t *shot, double v)
+void si_set_group_flow(de1_shot_info_t *shot, double v)
 {
     shot->group_flow = round(v * 4096);
 }
 
-double get_mix_temp(de1_shot_info_t *shot)
+double si_get_mix_temp(de1_shot_info_t *shot)
 {
     return (double)shot->mix_temp / 256;
 }
 
-void set_mix_temp(de1_shot_info_t *shot, double v)
+void si_set_mix_temp(de1_shot_info_t *shot, double v)
 {
     shot->mix_temp = round(v * 256);
 }
 
-double get_set_mix_temp(de1_shot_info_t *shot)
+double si_get_set_mix_temp(de1_shot_info_t *shot)
 {
     return (double)shot->set_mix_temp / 256;
 }
 
-void set_set_mix_temp(de1_shot_info_t *shot, double v)
+void si_set_set_mix_temp(de1_shot_info_t *shot, double v)
 {
     shot->set_mix_temp = round(v * 256);
 }
@@ -53,54 +53,54 @@ double si_get_set_head_temp(de1_shot_info_t *shot)
     return (double)shot->set_head_temp / 256;
 }
 
-void set_set_head_temp(de1_shot_info_t *shot, double v)
+void si_set_set_head_temp(de1_shot_info_t *shot, double v)
 {
     shot->set_head_temp = round(v * 256);
 }
 
-double get_set_group_pressure(de1_shot_info_t *shot)
+double si_get_set_group_pressure(de1_shot_info_t *shot)
 {
     return (double)shot->set_group_pressure / 16;
 }
 
-void set_set_group_pressure(de1_shot_info_t *shot, double v)
+void si_set_set_group_pressure(de1_shot_info_t *shot, double v)
 {
     shot->set_group_pressure = round(v * 16);
 }
 
-double get_set_group_flow(de1_shot_info_t *shot)
+double si_get_set_group_flow(de1_shot_info_t *shot)
 {
     return (double)shot->set_group_flow / 16;
 }
 
-void set_set_group_flow(de1_shot_info_t *shot, double v)
+void si_set_set_group_flow(de1_shot_info_t *shot, double v)
 {
     shot->set_group_flow = round(v * 16);
 }
 
-uint8_t get_frame_number(de1_shot_info_t *shot)
+uint8_t si_get_frame_number(de1_shot_info_t *shot)
 {
     return shot->frame_number;
 }
 
-void set_frame_number(de1_shot_info_t *shot, uint8_t frame_no)
+void si_set_frame_number(de1_shot_info_t *shot, uint8_t frame_no)
 {
     shot->frame_number = frame_no;
 }
 
-uint8_t get_steam_temp(de1_shot_info_t *shot)
+uint8_t si_get_steam_temp(de1_shot_info_t *shot)
 {
     return shot->steam_temp;
 }
 
-void set_steam_temp(de1_shot_info_t *shot, uint8_t temp)
+void si_set_steam_temp(de1_shot_info_t *shot, uint8_t temp)
 {
     shot->steam_temp = temp;
 }
 
 // v is the timer value returned in shot info from the machine
 // returns the timer value in seconds
-double get_timer(de1_shot_info_t *shot)
+double si_get_timer(de1_shot_info_t *shot)
 {
     uint16_t v = shot->timer;
     double t = round(100 * (double)v / (HERZ * 2));
@@ -109,7 +109,7 @@ double get_timer(de1_shot_info_t *shot)
 
 // v is the timer value in seconds
 // returns the timer value as it is returned by the shot_info
-void set_timer(de1_shot_info_t *shot, double v)
+void si_set_timer(de1_shot_info_t *shot, double v)
 {
     uint16_t t = v * HERZ * 2 / 100;
     shot->timer = t;
@@ -164,18 +164,18 @@ char *de1_shot_info_print(de1_shot_info_t *shot_info)
                      "   steam_temp         : %4d \n"
                      "}\n";
     snprintf(buf, 3000, template,
-             shot_info->timer, get_timer(shot_info),
-             shot_info->group_pressure, get_group_pressure(shot_info),
-             shot_info->group_flow, get_group_flow(shot_info),
-             shot_info->mix_temp, get_mix_temp(shot_info),
+             shot_info->timer, si_get_timer(shot_info),
+             shot_info->group_pressure, si_get_group_pressure(shot_info),
+             shot_info->group_flow, si_get_group_flow(shot_info),
+             shot_info->mix_temp, si_get_mix_temp(shot_info),
              shot_info->head_temp_1,
              shot_info->head_temp_2,
              shot_info->head_temp_3,
-             shot_info->set_mix_temp, get_set_mix_temp(shot_info),
+             shot_info->set_mix_temp, si_get_set_mix_temp(shot_info),
              shot_info->set_head_temp, si_get_set_head_temp(shot_info),
-             shot_info->set_group_pressure, get_set_group_pressure(shot_info),
-             shot_info->set_group_flow, get_set_group_flow(shot_info),
-             get_frame_number(shot_info),
-             get_steam_temp(shot_info));
+             shot_info->set_group_pressure, si_get_set_group_pressure(shot_info),
+             shot_info->set_group_flow, si_get_set_group_flow(shot_info),
+             si_get_frame_number(shot_info),
+             si_get_steam_temp(shot_info));
     return buf;
 }

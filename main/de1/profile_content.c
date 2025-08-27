@@ -179,7 +179,9 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             heap_caps_free(transition);
 
             ps->pressure = get_json_double(step, "pressure");
+            ps->pressure = ps->pressure < 0 ? 0 : ps->pressure;
             ps->flow = get_json_double(step, "flow");
+            ps->flow = ps->flow < 0 ? 0 : ps->flow;
             ps->seconds = get_json_double(step, "seconds");
             ps->volume = get_json_double(step, "volume");
             ps->weight = get_json_double(step, "weight");

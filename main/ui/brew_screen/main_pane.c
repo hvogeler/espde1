@@ -1,6 +1,7 @@
 #include "main_pane.h"
 #include "profile_pane.h"
 #include "state_pane.h"
+#include "shot_pane.h"
 #include "../../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
@@ -23,6 +24,7 @@ static const char *TAG = "main_pane";
 static char *TITLE = "Brew";
 static lv_obj_t *pane_main, *pane_profile_buttons;
 static lv_obj_t *pane_brew = NULL;
+static lv_obj_t *pane_state_shot = NULL;
 lv_obj_t *pane_profile = NULL;
 static lv_obj_t *profile_btns[10];
 static int last_profile_btns_idx = -1;
@@ -115,7 +117,18 @@ void make_brew_screen(lv_obj_t *screen)
     // lv_obj_set_style_border_color(pane_profile_buttons, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
     make_pane_brew();
     make_profile_pane(pane_brew);
-    sp_make_state_pane(pane_brew);
+    pane_state_shot = lv_obj_create(pane_brew);
+    lv_obj_set_flex_flow(pane_state_shot, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(pane_state_shot, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_flex_grow(pane_state_shot, 1, LV_PART_MAIN);
+    lv_obj_set_height(pane_state_shot, LV_PCT(100));
+
+    lv_obj_set_style_radius(pane_state_shot, 0, 0);
+    lv_obj_set_style_bg_color(pane_state_shot, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+    lv_obj_set_style_pad_all(pane_state_shot, 5, LV_PART_MAIN);
+    lv_obj_set_style_border_width(pane_state_shot, 0, LV_PART_MAIN);
+    sp_make_state_pane(pane_state_shot);
+    shot_make_pane(pane_state_shot);
 }
 
 static void profile_button_click_handler(lv_event_t *e)

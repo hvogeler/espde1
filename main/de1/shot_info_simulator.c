@@ -6,6 +6,7 @@
 // #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_lvgl_port.h"
+#include "../ui/components/shot_chart.h"
 
 static char *TAG = "shot_info_simulator";
 static SemaphoreHandle_t sim_sem = NULL;
@@ -109,27 +110,27 @@ void sim_add_frame(de1_shot_frame_t *frame, int frame_no)
 
 static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *shot_info)
 {
-    set_frame_number(shot_info, frame->frame_to_write);
-    set_group_flow(shot_info, 0);
-    set_group_pressure(shot_info, 0);
+    si_set_frame_number(shot_info, frame->frame_to_write);
+    si_set_group_flow(shot_info, 0);
+    si_set_group_pressure(shot_info, 0);
     if (frame->frame_flag & FLAG_CTRLF)
     {
-        set_group_flow(shot_info, sf_get_set_val(frame) - .3);
+        si_set_group_flow(shot_info, sf_get_set_val(frame) - .3);
     }
     else
     {
-        set_group_pressure(shot_info, sf_get_set_val(frame) - .3);
+        si_set_group_pressure(shot_info, sf_get_set_val(frame) - .3);
     }
     si_set_head_temp(shot_info, sf_get_temp(frame));
-    set_mix_temp(shot_info, sf_get_temp(frame) + 1);
+    si_set_mix_temp(shot_info, sf_get_temp(frame) + 1);
 
-    set_set_group_flow(shot_info, 0);
+    si_set_set_group_flow(shot_info, 0);
 
-    set_set_group_pressure(shot_info, 9);
-    set_set_head_temp(shot_info, 92);
-    set_set_mix_temp(shot_info, 93);
-    set_steam_temp(shot_info, 155);
-    set_timer(shot_info, 0);
+    si_set_set_group_pressure(shot_info, 9);
+    si_set_set_head_temp(shot_info, 92);
+    si_set_set_mix_temp(shot_info, 93);
+    si_set_steam_temp(shot_info, 155);
+    si_set_timer(shot_info, 0);
 }
 
 // TODO: do simulation by going through the frames and emitting shot_info values every second
@@ -156,6 +157,7 @@ void sim_simulator_task(void *param)
                     xSemaphoreGive(sim_sem);
                     goto finally;
                 }
+                cleanup_realtime_chart();
                 ESP_LOGI(TAG, "---------- Simulation Started ----------");
                 for (int frame_no = 0; frame_no < shot_desc.no_frames; frame_no++)
                 {
@@ -165,23 +167,43 @@ void sim_simulator_task(void *param)
                     if (lvgl_port_lock(1000))
                     {
                         sp_set_state_value("READY");
-                        sp_set_mix_value(get_mix_temp(&shot_info));
+                        sp_set_mix_value(si_get_mix_temp(&shot_info));
                         sp_set_group_value(si_get_head_temp(&shot_info));
-                        sp_set_flow_value(get_group_flow(&shot_info));
-                        sp_set_pressure_value(get_group_pressure(&shot_info));
+                        sp_set_flow_value(si_get_group_flow(&shot_info));
+                        sp_set_pressure_value(si_get_group_pressure(&shot_info));
                         sp_set_weight_value(22.0);
+
+                        data_record_t d = {
+                            .value1 = si_get_group_pressure(&shot_info),
+                            .value2 = si_get_group_flow(&shot_info),
+                            .value3 = si_get_head_temp(&shot_info),
+                        };
+                        update_chart_data(d);
+
                         lvgl_port_unlock();
                     }
 
                     for (int j = 0; j < 3; j++)
                     {
-                        set_timer(&shot_info, seconds);
+                        si_set_timer(&shot_info, seconds);
 
                         char *log = de1_shot_info_print(&shot_info);
                         ESP_LOGI(TAG, "Simulating Shot Info for Frame %2d: \n%s", frame_no, log);
 
                         // TODO: here somehow cause this data to be added as chart points to the UI chart
                         // In particular: group_pressure, group_flow and group_temp.
+
+                        if (lvgl_port_lock(1000))
+                        {
+                            data_record_t d = {
+                                .value1 = si_get_group_pressure(&shot_info),
+                                .value2 = si_get_group_flow(&shot_info),
+                                .value3 = si_get_head_temp(&shot_info),
+                            };
+                            update_chart_data(d);
+
+                            lvgl_port_unlock();
+                        }
 
                         seconds++;
                         vTaskDelay(pdMS_TO_TICKS(1000));
