@@ -15,7 +15,8 @@ double si_get_group_pressure(de1_shot_info_t *shot)
 
 void si_set_group_pressure(de1_shot_info_t *shot, double v)
 {
-    shot->group_pressure = round(v * 4096);
+    double v1 = v < 0 ? 0 : v;
+    shot->group_pressure = round(v1 * 4096);
 }
 
 double si_get_group_flow(de1_shot_info_t *shot)
@@ -25,7 +26,8 @@ double si_get_group_flow(de1_shot_info_t *shot)
 
 void si_set_group_flow(de1_shot_info_t *shot, double v)
 {
-    shot->group_flow = round(v * 4096);
+    double v1 = v < 0 ? 0 : v;
+    shot->group_flow = round(v1 * 4096);
 }
 
 double si_get_mix_temp(de1_shot_info_t *shot)

@@ -4,9 +4,9 @@
 // Function to simulate getting new data (replace with your actual data source)
 typedef struct
 {
-    lv_coord_t value1;
-    lv_coord_t value2;
-    lv_coord_t value3;
+    lv_coord_t group_pressure;
+    lv_coord_t group_flow;
+    lv_coord_t group_temp;
 } data_record_t;
 
 void create_realtime_chart(lv_obj_t *parent);

@@ -179,7 +179,9 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             heap_caps_free(transition);
 
             ps->pressure = get_json_double(step, "pressure");
+            ESP_LOGI(TAG, "***** pressure: %.1f", ps->pressure);
             ps->pressure = ps->pressure < 0 ? 0 : ps->pressure;
+            ESP_LOGI(TAG, "      pressure: %.1f", ps->pressure);
             ps->flow = get_json_double(step, "flow");
             ps->flow = ps->flow < 0 ? 0 : ps->flow;
             ps->seconds = get_json_double(step, "seconds");

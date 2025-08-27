@@ -119,7 +119,9 @@ static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *
     }
     else
     {
+        ESP_LOGI(TAG, "---- sf_get_set_val(frame) = %.4f", sf_get_set_val(frame));
         si_set_group_pressure(shot_info, sf_get_set_val(frame) - .3);
+        ESP_LOGI(TAG, "     shot_info->group_pressure = %d", shot_info->group_pressure);
     }
     si_set_head_temp(shot_info, sf_get_temp(frame));
     si_set_mix_temp(shot_info, sf_get_temp(frame) + 1);
@@ -173,13 +175,6 @@ void sim_simulator_task(void *param)
                         sp_set_pressure_value(si_get_group_pressure(&shot_info));
                         sp_set_weight_value(22.0);
 
-                        data_record_t d = {
-                            .value1 = si_get_group_pressure(&shot_info),
-                            .value2 = si_get_group_flow(&shot_info),
-                            .value3 = si_get_head_temp(&shot_info),
-                        };
-                        update_chart_data(d);
-
                         lvgl_port_unlock();
                     }
 
@@ -196,9 +191,9 @@ void sim_simulator_task(void *param)
                         if (lvgl_port_lock(1000))
                         {
                             data_record_t d = {
-                                .value1 = si_get_group_pressure(&shot_info),
-                                .value2 = si_get_group_flow(&shot_info),
-                                .value3 = si_get_head_temp(&shot_info),
+                                .group_temp = si_get_head_temp(&shot_info),
+                                .group_pressure = si_get_group_pressure(&shot_info),
+                                .group_flow = si_get_group_flow(&shot_info),
                             };
                             update_chart_data(d);
 
