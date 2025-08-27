@@ -440,7 +440,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         {
             ESP_LOGI(TAG, "shot notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             de1_shot_info_t *shot = (de1_shot_info_t *)buf;
-            double xx = get_head_temp(shot);
+            double xx = si_get_head_temp(shot);
             // Double(data.popUInt8()!) + Double(data.popUInt8()!) / 256.0  + Double(data.popUInt8()!) / 65536.0
             ESP_LOGI(TAG, "  Head Temp %.1f", xx);
             ESP_LOGI(TAG, "  Set Head Temp %.1f", shot->set_head_temp * 1.0 / 250.0);

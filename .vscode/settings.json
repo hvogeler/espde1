@@ -44,7 +44,9 @@
     "field.h": "c",
     "de1_shot_frame.h": "c",
     "de1_numbers.h": "c",
-    "de1_shot_desc.h": "c"
+    "de1_shot_desc.h": "c",
+    "display_init.h": "c",
+    "freertos.h": "c"
   },
   "idf.flashType": "JTAG"
 }

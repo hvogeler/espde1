@@ -1,9 +1,11 @@
 #include "shot_info_simulator.h"
 #include "shot_types/de1_shot_desc.h"
 #include "shot_types/de1_shot_info.h"
+#include "ui/brew_screen/state_pane.h"
 #include "freertos/FreeRTOS.h"
 // #include "freertos/task.h"
 #include "freertos/queue.h"
+#include "esp_lvgl_port.h"
 
 static char *TAG = "shot_info_simulator";
 static SemaphoreHandle_t sim_sem = NULL;
@@ -118,9 +120,9 @@ static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *
     {
         set_group_pressure(shot_info, ((double)frame->set_val / 16) - .3);
     }
-    set_head_temp(shot_info, frame->temp);
-
+    si_set_head_temp(shot_info, (double)frame->temp / 2);
     set_mix_temp(shot_info, (double)frame->temp / 2 + 1);
+
     set_set_group_flow(shot_info, 0);
 
     set_set_group_pressure(shot_info, 9);
@@ -157,10 +159,22 @@ void sim_simulator_task(void *param)
                 ESP_LOGI(TAG, "---------- Simulation Started ----------");
                 for (int frame_no = 0; frame_no < shot_desc.no_frames; frame_no++)
                 {
+                    de1_shot_info_t shot_info;
+                    make_shot_info_from_frame(&shot_frames[frame_no], &shot_info);
+
+                    if (lvgl_port_lock(1000))
+                    {
+                        sp_set_state_value("READY");
+                        sp_set_mix_value(get_mix_temp(&shot_info));
+                        sp_set_group_value(si_get_head_temp(&shot_info));
+                        sp_set_flow_value(get_group_flow(&shot_info));
+                        sp_set_pressure_value(get_group_pressure(&shot_info));
+                        sp_set_weight_value(22.0);
+                        lvgl_port_unlock();
+                    }
+
                     for (int j = 0; j < 3; j++)
                     {
-                        de1_shot_info_t shot_info;
-                        make_shot_info_from_frame(&shot_frames[frame_no], &shot_info);
                         set_timer(&shot_info, seconds);
 
                         char *log = de1_shot_info_print(&shot_info);

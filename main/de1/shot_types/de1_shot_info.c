@@ -48,7 +48,7 @@ void set_set_mix_temp(de1_shot_info_t *shot, double v)
     shot->set_mix_temp = round(v * 256);
 }
 
-double get_set_head_temp(de1_shot_info_t *shot)
+double si_get_set_head_temp(de1_shot_info_t *shot)
 {
     return (double)shot->set_head_temp / 256;
 }
@@ -117,13 +117,13 @@ void set_timer(de1_shot_info_t *shot, double v)
 
 // take shot->head_temp_1, shot->head_temp_2, shot->head_temp_3,
 // return head temp in degress celsius
-double get_head_temp(de1_shot_info_t *shot)
+double si_get_head_temp(de1_shot_info_t *shot)
 {
     return shot->head_temp_1 * 1.0 + shot->head_temp_2 * 1.0 / 256.0 + shot->head_temp_3 * 1.0 / 65536.0;
 }
 
 // take temp in degrees Celsius and return head_temp_1, head_temp_2, head_temp_3
-void set_head_temp(de1_shot_info_t *shot, double temp)
+void si_set_head_temp(de1_shot_info_t *shot, double temp)
 {
     // Clamp temperature to valid range (0.0 to ~255.996)
     if (temp < 0.0)
@@ -172,7 +172,7 @@ char *de1_shot_info_print(de1_shot_info_t *shot_info)
              shot_info->head_temp_2,
              shot_info->head_temp_3,
              shot_info->set_mix_temp, get_set_mix_temp(shot_info),
-             shot_info->set_head_temp, get_set_head_temp(shot_info),
+             shot_info->set_head_temp, si_get_set_head_temp(shot_info),
              shot_info->set_group_pressure, get_set_group_pressure(shot_info),
              shot_info->set_group_flow, get_set_group_flow(shot_info),
              get_frame_number(shot_info),
