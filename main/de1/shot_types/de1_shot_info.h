@@ -21,6 +21,7 @@ typedef struct __attribute__((packed))
 
 // void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_step_t *step);
 // void de1_send_shot_frame(de1_shot_frame_t *frame);
+// TODO: Prefix all public functions with si_
 char *de1_shot_info_print(de1_shot_info_t *);
 double si_get_head_temp(de1_shot_info_t *shot);
 void si_set_head_temp(de1_shot_info_t *shot, double temp);

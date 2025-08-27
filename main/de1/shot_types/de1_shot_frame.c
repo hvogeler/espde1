@@ -70,36 +70,26 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 
     if (frame->frame_flag & FLAG_CTRLF)
     {
-        frame->set_val = step->flow * 16;
+        sf_set_set_val(frame, step->flow);
     }
     else
     {
-        frame->set_val = step->pressure * 16;
+        sf_set_set_val(frame, step->pressure);
     }
 
-    frame->temp = step->temperature * 2;
-
-    uint8_t duration = 0;
-    esp_err_t ret = encode817(step->seconds, &duration);
-    if (ret == ESP_OK)
-    {
-        frame->frame_len = duration;
-    }
-    else
-    {
-        frame->frame_len = 0;
-    }
+    sf_set_temp(frame, step->temperature);
+    sf_set_frame_len(frame, step->seconds);
 
     frame->trigger_val = 0;
     if (step->exit != NULL)
     {
-        frame->trigger_val = step->exit->value * 16;
+        sf_set_trigger_val(frame, step->exit->value);
     }
 
     frame->max_vol = 0;
     if (step->volume > 0)
     {
-        frame->max_vol = step->volume;
+        sf_set_max_vol(frame, step->volume);
     }
 }
 
@@ -130,47 +120,75 @@ char *de1_shot_frame_print(de1_shot_frame_t *frame)
     snprintf(buf, 250, template,
              frame->frame_to_write,
              frame->frame_flag, frame->frame_flag,
-             frame->set_val, (double)frame->set_val / 16,
-             frame->temp, (double)frame->temp / 2,
-             frame->frame_len, decode817(frame->frame_len),
-             frame->trigger_val, (double)frame->trigger_val / 16,
-             frame->max_vol, frame->max_vol);
+             frame->set_val, sf_get_set_val(frame),
+             frame->temp, sf_get_temp(frame),
+             frame->frame_len, sf_get_frame_len(frame),
+             frame->trigger_val, sf_get_trigger_val(frame),
+             frame->max_vol, sf_get_max_vol(frame));
     return buf;
 }
 
-uint8_t get_frame_to_write(de1_shot_frame_t *self)
+uint8_t sf_get_frame_to_write(de1_shot_frame_t *self)
 {
     return self->frame_to_write;
 }
 
-void set_frame_to_write(de1_shot_frame_t *self, uint8_t v)
+void sf_set_frame_to_write(de1_shot_frame_t *self, uint8_t v)
 {
     self->frame_to_write = v;
 }
 
-void set_frame_flag(de1_shot_frame_t *self, uint8_t flag)
+void sf_set_frame_flag(de1_shot_frame_t *self, uint8_t flag)
 {
     self->frame_flag |= flag;
 }
 
-double get_set_val(de1_shot_frame_t *self)
+double sf_get_set_val(de1_shot_frame_t *self)
 {
     return self->set_val / 16;
 }
 
-void set_set_val(de1_shot_frame_t *self, double v)
+void sf_set_set_val(de1_shot_frame_t *self, double v)
 {
     self->set_val = round(v * 16);
 }
 
-double get_temp(de1_shot_frame_t *self)
+double sf_get_temp(de1_shot_frame_t *self)
 {
     return self->temp / 2;
 }
 
-void set_temp(de1_shot_frame_t *self, double v)
+void sf_set_temp(de1_shot_frame_t *self, double v)
 {
     self->temp = round(v * 2);
 }
 
-// TODO: finish getters and setters. contine with frame_len
+double sf_get_frame_len(de1_shot_frame_t *self)
+{
+    return decode817(self->frame_len);
+}
+
+void sf_set_frame_len(de1_shot_frame_t *self, double v)
+{
+    encode817(v, &self->frame_len);
+}
+
+double sf_get_trigger_val(de1_shot_frame_t *self)
+{
+    return self->trigger_val / 16;
+}
+
+void sf_set_trigger_val(de1_shot_frame_t *self, double v)
+{
+    self->trigger_val = round(v * 16);
+}
+
+uint16_t sf_get_max_vol(de1_shot_frame_t *self)
+{
+    return self->max_vol;
+}
+
+void sf_set_max_vol(de1_shot_frame_t *self, uint16_t v)
+{
+    self->max_vol = v;
+}

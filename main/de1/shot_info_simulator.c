@@ -114,14 +114,14 @@ static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *
     set_group_pressure(shot_info, 0);
     if (frame->frame_flag & FLAG_CTRLF)
     {
-        set_group_flow(shot_info, ((double)frame->set_val / 16) - .3);
+        set_group_flow(shot_info, sf_get_set_val(frame) - .3);
     }
     else
     {
-        set_group_pressure(shot_info, ((double)frame->set_val / 16) - .3);
+        set_group_pressure(shot_info, sf_get_set_val(frame) - .3);
     }
-    si_set_head_temp(shot_info, (double)frame->temp / 2);
-    set_mix_temp(shot_info, (double)frame->temp / 2 + 1);
+    si_set_head_temp(shot_info, sf_get_temp(frame));
+    set_mix_temp(shot_info, sf_get_temp(frame) + 1);
 
     set_set_group_flow(shot_info, 0);
 

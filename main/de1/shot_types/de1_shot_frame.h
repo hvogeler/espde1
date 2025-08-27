@@ -28,3 +28,16 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 void de1_send_shot_frame(de1_shot_frame_t *frame);
 char *de1_shot_frame_print(de1_shot_frame_t *frame);
 de1_shot_frame_t makeNullFrame(uint8_t frame_number);
+uint8_t sf_get_frame_to_write(de1_shot_frame_t *self);
+void sf_set_frame_to_write(de1_shot_frame_t *self, uint8_t v);
+void sf_set_frame_flag(de1_shot_frame_t *self, uint8_t flag);
+double sf_get_set_val(de1_shot_frame_t *self);
+void sf_set_set_val(de1_shot_frame_t *self, double v);
+double sf_get_temp(de1_shot_frame_t *self);
+void sf_set_temp(de1_shot_frame_t *self, double v);
+double sf_get_frame_len(de1_shot_frame_t *self);
+void sf_set_frame_len(de1_shot_frame_t *self, double v);
+double sf_get_trigger_val(de1_shot_frame_t *self);
+void sf_set_trigger_val(de1_shot_frame_t *self, double v);
+void sf_set_max_vol(de1_shot_frame_t *self, uint16_t v);
+uint16_t sf_get_max_vol(de1_shot_frame_t *self);
