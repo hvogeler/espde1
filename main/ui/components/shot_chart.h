@@ -9,6 +9,7 @@ typedef struct
     lv_coord_t group_temp;
 } data_record_t;
 
-void create_realtime_chart(lv_obj_t *parent);
+lv_obj_t *create_realtime_chart(lv_obj_t *parent);
+lv_obj_t *create_y_axis(lv_obj_t *parent, lv_obj_t *chart);
 void update_chart_data(data_record_t new_record);
 void cleanup_realtime_chart(void);

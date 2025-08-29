@@ -14,7 +14,7 @@ static const char *TAG = "shot_chart";
 #define UPDATE_INTERVAL_MS 1000
 
 // Global variables
-static lv_obj_t *chart;
+static lv_obj_t *chart, *yaxis;
 static lv_chart_series_t *series_group_temp, *series_group_pressure, *series_group_flow;
 static lv_timer_t *update_timer;
 static uint32_t data_count = 0;
@@ -69,21 +69,30 @@ void update_chart_data(data_record_t new_record)
 }
 
 // Function to create and setup the chart
-void create_realtime_chart(lv_obj_t *parent)
+lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 {
     // Create the chart object
     chart = lv_chart_create(parent);
-    // lv_obj_set_size(chart, CHART_WIDTH, CHART_HEIGHT);
-    // lv_obj_center(chart);
-    lv_obj_set_width(chart, LV_PCT(100));
-    lv_obj_set_height(chart, LV_PCT(100));
+    lv_obj_set_width(chart, LV_PCT(95));
+    lv_obj_set_height(chart, LV_PCT(95));
+    lv_obj_update_layout(chart);
+    uint32_t parent_height = lv_obj_get_height(parent);
+    uint32_t chart_heith = lv_obj_get_height(chart);
+    lv_coord_t y = 0;
+    if (parent_height > chart_heith)
+    {
+        y = (parent_height - chart_heith) / 2;
+    }
+    lv_obj_set_x(chart, 0);
+    lv_obj_set_y(chart, y);
+    lv_obj_set_style_pad_all(chart, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_color(chart, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
     lv_obj_set_style_radius(chart, 0, 0);
     lv_obj_set_style_border_width(chart, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(chart, 0, LV_PART_MAIN);
-    lv_obj_set_style_text_color(chart, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
-    lv_obj_set_style_line_color(chart, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+    lv_obj_set_style_text_color(chart, lv_color_hex(CLR_TEXT_DIM), LV_PART_MAIN);
+    lv_obj_set_style_text_font(chart, &lv_font_montserrat_10, LV_PART_MAIN);
+    lv_obj_set_style_line_color(chart, lv_color_hex(CLR_GRID), LV_PART_MAIN);
     lv_obj_set_style_line_width(chart, 1, LV_PART_MAIN);
     lv_obj_set_style_line_opa(chart, 150, LV_PART_MAIN);
 
@@ -92,23 +101,53 @@ void create_realtime_chart(lv_obj_t *parent)
     lv_chart_set_point_count(chart, 1); // Start with 1 point, will increase dynamically
 
     // Configure Y-axis ranges
-    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 20, 100); // For series_group_temp (20-100)
-    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 10);     // For series_group_flow and series_group_pressure (0-10)
+    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 200, 1000); // For series_group_temp (20-100)
+    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);      // For series_group_flow and series_group_pressure (0-10)
 
     // Configure chart appearance
-    lv_chart_set_div_line_count(chart, 5, 10); // More divisions for better readability with dual scales
-    // lv_obj_set_style_size(chart, LV_PCT(0), LV_PCT(0), LV_PART_INDICATOR);
+    lv_chart_set_div_line_count(chart, 11, 10); // More divisions for better readability with dual scales
     lv_obj_set_style_width(chart, 0, LV_PART_INDICATOR);
     lv_obj_set_style_height(chart, 0, LV_PART_INDICATOR);
 
     // Create three data series with different colors and axes
-    series_group_pressure = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_BLUE), LV_CHART_AXIS_PRIMARY_Y); // 0-10 scale
-    series_group_flow = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_GREEN), LV_CHART_AXIS_PRIMARY_Y);    // 0-10 scale
-    series_group_temp = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_RED), LV_CHART_AXIS_SECONDARY_Y);    // 20-100 scale
+    series_group_pressure = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_GREEN), LV_CHART_AXIS_PRIMARY_Y); // 0-10 scale
+    series_group_flow = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_BLUE), LV_CHART_AXIS_PRIMARY_Y);      // 0-10 scale
+    series_group_temp = lv_chart_add_series(chart, lv_palette_main(LV_PALETTE_RED), LV_CHART_AXIS_SECONDARY_Y);     // 20-100 scale
 
     // Initialize with first data point
     // data_record_t initial_record = get_new_data_record();
     // update_chart_data(initial_record);
+    return chart;
+}
+
+// Create the y-axis on the right hand side of the chart. Make sure the chart
+// provides enough space to its right for the y-axis scale
+lv_obj_t *create_y_axis(lv_obj_t *parent, lv_obj_t *chart)
+{
+    lv_obj_update_layout(parent);
+    int32_t chart_width = lv_obj_get_width(chart);
+    int32_t chart_height = lv_obj_get_height(chart);
+
+    lv_coord_t chart_y = lv_obj_get_y(chart);
+
+    yaxis = lv_scale_create(parent);
+    lv_scale_set_mode(yaxis, LV_SCALE_MODE_VERTICAL_RIGHT);
+    lv_scale_set_label_show(yaxis, true);
+    lv_scale_set_range(yaxis, 0, 10);
+    lv_scale_set_total_tick_count(yaxis, 11);
+    lv_scale_set_major_tick_every(yaxis, 1);
+    lv_obj_set_style_length(yaxis, 5, LV_PART_ITEMS);
+    lv_obj_set_style_length(yaxis, 10, LV_PART_INDICATOR);
+    lv_obj_set_style_text_font(yaxis, &lv_font_montserrat_10, LV_PART_MAIN);
+
+    lv_obj_set_style_line_color(yaxis, lv_color_hex(CLR_GRID), LV_PART_MAIN);
+    lv_obj_set_style_line_color(yaxis, lv_color_hex(CLR_GRID), LV_PART_ITEMS);
+    lv_obj_set_style_line_color(yaxis, lv_color_hex(CLR_GRID), LV_PART_INDICATOR);
+    lv_obj_set_style_text_color(yaxis, lv_color_hex(CLR_TEXT_DIM), LV_PART_MAIN);
+    lv_obj_set_style_text_opa(yaxis, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_size(yaxis, 10, chart_height);
+    lv_obj_set_pos(yaxis, chart_width, chart_y);
+    return yaxis;
 }
 
 // Function to cleanup resources

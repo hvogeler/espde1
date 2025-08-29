@@ -21,13 +21,9 @@ void shot_make_pane(lv_obj_t *parent)
     lv_obj_set_style_border_width(pane_shot, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_all(pane_shot, 0, LV_PART_MAIN);
 
-    create_realtime_chart(pane_shot);
-    // lv_obj_t *tmplbl = lv_label_create(pane_shot);
-    // lv_obj_set_style_bg_color(tmplbl, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
-    // lv_obj_set_style_radius(tmplbl, 0, 0);
-    // lv_obj_set_style_border_width(tmplbl, 0, LV_PART_MAIN);
-    // lv_obj_set_style_pad_all(tmplbl, 0, LV_PART_MAIN);
-    // lv_obj_set_style_text_color(tmplbl, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
-    // lv_label_set_text(tmplbl, "Hello World!");
-    // lv_obj_center(tmplbl);
+    int32_t pane_shot_width = lv_obj_get_width(pane_shot);
+    ESP_LOGI(TAG, "pane_shot width: %d", pane_shot_width);
+
+    lv_obj_t *chart = create_realtime_chart(pane_shot);
+    lv_obj_t *yaxis = create_y_axis(pane_shot, chart);
 }

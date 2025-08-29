@@ -151,19 +151,19 @@ char *de1_shot_info_print(de1_shot_info_t *shot_info)
 {
     char *buf = heap_caps_calloc(3000, sizeof(char), MALLOC_CAP_SPIRAM);
     char *template = "{\n"
-                     "   timer              : %4d - %.1f\n"
-                     "   group_pressure     : %4d - %.1f \n"
-                     "   group_flow         : %4d - %.1f \n"
-                     "   mix_temp           : %4d - %.1f \n"
-                     "   head_temp_1        : %4d \n"
-                     "   head_temp_2        : %4d \n"
-                     "   head_temp_3        : %4d \n"
-                     "   set_mix_temp       : %4d - %.1f \n"
-                     "   set_head_temp      : %4d - %.1f \n"
-                     "   set_group_pressure : %4d - %.1f \n"
-                     "   set_group_flow     : %4d - %.1f \n"
-                     "   frame_number       : %4d \n"
-                     "   steam_temp         : %4d \n"
+                     "   timer              : %5d - %.1f\n"
+                     "   group_pressure     : %5d - %.1f \n"
+                     "   group_flow         : %5d - %.1f \n"
+                     "   mix_temp           : %5d - %.1f \n"
+                     "   head_temp_1        : %5d \n"
+                     "   head_temp_2        : %5d \n"
+                     "   head_temp_3        : %5d \n"
+                     "   set_mix_temp       : %5d - %.1f \n"
+                     "   set_head_temp      : %5d - %.1f \n"
+                     "   set_group_pressure : %5d - %.1f \n"
+                     "   set_group_flow     : %5d - %.1f \n"
+                     "   frame_number       : %5d \n"
+                     "   steam_temp         : %5d \n"
                      "}\n";
     snprintf(buf, 3000, template,
              shot_info->timer, si_get_timer(shot_info),

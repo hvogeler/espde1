@@ -191,9 +191,9 @@ void sim_simulator_task(void *param)
                         if (lvgl_port_lock(1000))
                         {
                             data_record_t d = {
-                                .group_temp = si_get_head_temp(&shot_info),
-                                .group_pressure = si_get_group_pressure(&shot_info),
-                                .group_flow = si_get_group_flow(&shot_info),
+                                .group_temp = si_get_head_temp(&shot_info) * 10,
+                                .group_pressure = si_get_group_pressure(&shot_info) * 10,
+                                .group_flow = si_get_group_flow(&shot_info) * 10,
                             };
                             update_chart_data(d);
 
