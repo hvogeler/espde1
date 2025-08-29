@@ -73,7 +73,7 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 {
     // Create the chart object
     chart = lv_chart_create(parent);
-    lv_obj_set_width(chart, LV_PCT(95));
+    lv_obj_set_width(chart, LV_PCT(96));
     lv_obj_set_height(chart, LV_PCT(95));
     lv_obj_update_layout(chart);
     uint32_t parent_height = lv_obj_get_height(parent);
@@ -90,7 +90,7 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
     lv_obj_set_style_radius(chart, 0, 0);
     lv_obj_set_style_border_width(chart, 0, LV_PART_MAIN);
 
-    lv_obj_set_style_text_color(chart, lv_color_hex(CLR_TEXT_DIM), LV_PART_MAIN);
+    lv_obj_set_style_text_color(chart, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_obj_set_style_text_font(chart, &lv_font_montserrat_10, LV_PART_MAIN);
     lv_obj_set_style_line_color(chart, lv_color_hex(CLR_GRID), LV_PART_MAIN);
     lv_obj_set_style_line_width(chart, 1, LV_PART_MAIN);
@@ -101,7 +101,7 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
     lv_chart_set_point_count(chart, 1); // Start with 1 point, will increase dynamically
 
     // Configure Y-axis ranges
-    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 200, 1000); // For series_group_temp (20-100)
+    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 0, 1000); // For series_group_temp (20-100)
     lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);      // For series_group_flow and series_group_pressure (0-10)
 
     // Configure chart appearance

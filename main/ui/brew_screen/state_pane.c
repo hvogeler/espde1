@@ -69,6 +69,14 @@ static view_field_config_t cfg_weight = {
     .row = 0,
 };
 
+static view_field_config_t cfg_timer = {
+    .lbl = "Time",
+    .str_value = "--",
+    .num_value = NULL,
+    .unit = "s",
+    .col = 2,
+    .row = 0,
+};
 void sp_set_state_value(char *v)
 {
     view_field_set_value(cfg_state.value_child, v, NULL, NULL);
@@ -97,6 +105,11 @@ void sp_set_pressure_value(double v)
 void sp_set_weight_value(double v)
 {
     view_field_set_value(cfg_weight.value_child, NULL, &v, "g");
+}
+
+void sp_set_timer_value(double v)
+{
+    view_field_set_value(cfg_timer.value_child, NULL, &v, "s");
 }
 
 void sp_make_state_pane(lv_obj_t *parent)
@@ -129,6 +142,9 @@ void sp_make_state_pane(lv_obj_t *parent)
 
     view_field_create(pane_state, &cfg_weight);
     view_field_set_value(cfg_weight.value_child, cfg_weight.str_value, cfg_weight.num_value, cfg_weight.unit);
+
+    view_field_create(pane_state, &cfg_timer);
+    view_field_set_value(cfg_timer.value_child, cfg_timer.str_value, cfg_timer.num_value, cfg_timer.unit);
 
     view_field_create(pane_state, &cfg_state);
     view_field_set_value(cfg_state.value_child, cfg_state.str_value, cfg_state.num_value, cfg_state.unit);

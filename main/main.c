@@ -19,6 +19,9 @@
 #include "global_constants.h"
 #include "de1/shot_info_simulator.h"
 
+// TODO: send steam flow to machine (memory set)
+// TODO: send flush duration to machine
+// TODO: add scale ble code to read weight and stop at weight
 static char *TAG = "de1";
 
 #define NUM_RECORDS 100

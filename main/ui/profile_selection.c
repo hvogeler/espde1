@@ -104,7 +104,7 @@ void add_profile_item(int profile_idx)
         lv_obj_set_flex_align(profile_item, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_bg_color(profile_item, lv_color_hex(CLR_LIST_ITEM_BG), LV_PART_MAIN);
         lv_obj_set_style_pad_left(profile_item, 10, LV_PART_MAIN);
-        lv_obj_set_style_pad_ver(profile_item, 0, LV_PART_MAIN);
+        lv_obj_set_style_pad_ver(profile_item, 10, LV_PART_MAIN);
         lv_obj_set_height(profile_item, LV_SIZE_CONTENT);
         lv_obj_set_width(profile_item, lv_pct(100));
         lv_obj_set_user_data(profile_item, (void *)(intptr_t)profile_idx);
@@ -115,7 +115,7 @@ void add_profile_item(int profile_idx)
         lbl_name = lv_label_create(profile_item);
         lv_label_set_text(lbl_name, buf);
         lv_obj_set_style_width(lbl_name, lv_pct(70), LV_PART_MAIN);
-        lv_obj_set_style_text_font(lbl_name, &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_set_style_text_font(lbl_name, &lv_font_montserrat_14, LV_PART_MAIN);
         lv_obj_set_style_text_color(lbl_name, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
         lbl_select = lv_label_create(profile_item);
@@ -129,7 +129,7 @@ void add_profile_item(int profile_idx)
         }
         lv_obj_set_style_text_align(lbl_select, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
         lv_obj_set_style_width(lbl_select, lv_pct(20), LV_PART_MAIN);
-        lv_obj_set_style_text_font(lbl_select, &roboto_bold_40, LV_PART_MAIN);
+        lv_obj_set_style_text_font(lbl_select, &lv_font_montserrat_14, LV_PART_MAIN);
         lv_obj_set_style_text_color(lbl_select, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
         lvgl_port_unlock();

@@ -14,7 +14,7 @@
 static char *TAG = "header";
 
 static char current_title[64] = {0};
-static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
+static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next, *lbl_state;
 
 // static void swipe_event_handler(lv_event_t *e)
 // {
@@ -69,7 +69,7 @@ void header_set_connected(bool)
     char title_connected[64] = {0};
     if (de1_is_connected())
     {
-        lv_snprintf(title_connected, 64, "%s - %s", current_title, "Connected");
+        lv_snprintf(title_connected, 64, "%s", current_title);
     }
     else
     {
@@ -126,7 +126,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     char title_connected[64] = {0};
     if (de1_is_connected())
     {
-        lv_snprintf(title_connected, 64, "%s - %s", title, "Connected");
+        lv_snprintf(title_connected, 64, "%s", title);
     }
     else
     {
@@ -136,7 +136,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lbl_title = lv_label_create(pane_header);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_label_set_text(lbl_title, title_connected);
-    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_14, LV_PART_MAIN);
     lv_obj_add_flag(lbl_title, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(lbl_title, click_title_handler, LV_EVENT_CLICKED, NULL);
 

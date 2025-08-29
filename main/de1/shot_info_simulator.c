@@ -135,7 +135,6 @@ static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *
     si_set_timer(shot_info, 0);
 }
 
-// TODO: do simulation by going through the frames and emitting shot_info values every second
 void sim_simulator_task(void *param)
 {
     uint32_t seconds = 0;
@@ -174,6 +173,7 @@ void sim_simulator_task(void *param)
                         sp_set_flow_value(si_get_group_flow(&shot_info));
                         sp_set_pressure_value(si_get_group_pressure(&shot_info));
                         sp_set_weight_value(22.0);
+                        si_set_timer(&shot_info, seconds);
 
                         lvgl_port_unlock();
                     }
@@ -185,9 +185,6 @@ void sim_simulator_task(void *param)
                         char *log = de1_shot_info_print(&shot_info);
                         ESP_LOGI(TAG, "Simulating Shot Info for Frame %2d: \n%s", frame_no, log);
 
-                        // TODO: here somehow cause this data to be added as chart points to the UI chart
-                        // In particular: group_pressure, group_flow and group_temp.
-
                         if (lvgl_port_lock(1000))
                         {
                             data_record_t d = {
@@ -196,11 +193,13 @@ void sim_simulator_task(void *param)
                                 .group_flow = si_get_group_flow(&shot_info) * 10,
                             };
                             update_chart_data(d);
+                            sp_set_timer_value(si_get_timer(&shot_info));
 
                             lvgl_port_unlock();
                         }
 
                         seconds++;
+
                         vTaskDelay(pdMS_TO_TICKS(1000));
                     }
                 }
