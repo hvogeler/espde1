@@ -19,6 +19,10 @@
 #include "global_constants.h"
 #include "de1/shot_info_simulator.h"
 
+// TODO: Turn on the machine (into idle/ready state) when starting the program
+// TODO: Only allow actions (send profile) when machine is in idle/ready state
+// TODO: send profile to machine
+// TODO: Only draw chart when machine is pouring
 // TODO: send steam flow to machine (memory set)
 // TODO: send flush duration to machine
 // TODO: add scale ble code to read weight and stop at weight
@@ -65,7 +69,6 @@ static void monitor_de1_state_task(void *pv_params)
                 else
                 {
                     sp_set_state_value(de1_state_to_string(de1_machine->state));
-                    sp_set_group_value(de1_machine->head_temp);
                 }
                 lvgl_port_unlock();
             }

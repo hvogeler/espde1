@@ -20,7 +20,11 @@
 #include "ble.h"
 #include "de1_state.h"
 #include "de1_machine.h"
+#include "esp_lvgl_port.h"
 #include "shot_types/de1_shot_info.h"
+#include "ui/brew_screen/state_pane.h"
+#include "ui/components/shot_chart.h"
+#include "de1_machine.h"
 
 #define DE1_SERVICE_UUID 0xA000
 
@@ -422,7 +426,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         ESP_LOGI(TAG, "--> notification received");
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle)
         {
-            ESP_LOGI(TAG, "stateinfo notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            ESP_LOGI(TAG, "state_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
             {
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
@@ -438,16 +442,29 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         // TODO: Continue working on processing shot info data
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle)
         {
-            ESP_LOGI(TAG, "shot notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
-            de1_shot_info_t *shot = (de1_shot_info_t *)buf;
-            double xx = si_get_head_temp(shot);
-            // Double(data.popUInt8()!) + Double(data.popUInt8()!) / 256.0  + Double(data.popUInt8()!) / 65536.0
-            ESP_LOGI(TAG, "  Head Temp %.1f", xx);
-            ESP_LOGI(TAG, "  Set Head Temp %.1f", shot->set_head_temp * 1.0 / 250.0);
-            if (de1_machine_lock(1000))
+            ESP_LOGI(TAG, "shot_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            de1_shot_info_t *shot_info = (de1_shot_info_t *)buf;
+
+            char *shot_info_log = de1_shot_info_print(shot_info);
+            ESP_LOGI(TAG, "ShotInfo received:\n%s", shot_info_log);
+            heap_caps_free(shot_info_log);
+            if (lvgl_port_lock(1000))
             {
-                de1_machine_set_head_temp(xx);
-                de1_machine_unlock();
+                sp_set_mix_value(si_get_mix_temp(shot_info));
+                sp_set_group_value(si_get_head_temp(shot_info));
+                sp_set_flow_value(si_get_group_flow(shot_info));
+                sp_set_pressure_value(si_get_group_pressure(shot_info));
+                sp_set_weight_value(22.0);
+                sp_set_timer_value(si_get_timer(shot_info));
+
+                data_record_t d = {
+                    .group_temp = si_get_head_temp(shot_info) * 10,
+                    .group_pressure = si_get_group_pressure(shot_info) * 10,
+                    .group_flow = si_get_group_flow(shot_info) * 10,
+                };
+                update_chart_data(d);
+
+                lvgl_port_unlock();
             }
         }
         break;

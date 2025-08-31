@@ -6,11 +6,15 @@
 #include "esp_log.h"
 #include "cJSON.h"
 #include "esp_err.h"
+#include "de1_machine.h"
 #include "shot_types/de1_shot_settings.h"
 #include "shot_types/de1_shot_frame.h"
 #include "shot_types/de1_shot_desc.h"
 #include "shot_info_simulator.h"
 #include "global_constants.h"
+#include "ui/brew_screen/state_pane.h"
+#include "esp_lvgl_port.h"
+
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -214,6 +218,38 @@ profile_t *profiles_get_active_profile()
 void profile_send(profile_t *prof)
 {
     ESP_LOGI(TAG, "Sending profile %s to de1", prof->name);
+    // TODO: put this activating the machine somewhere else (start of program?)
+    de1_machine_t *de1 = de1_get_machine();
+    if (de1_machine_lock(1000))
+    {
+        if (de1->state != DE1_STATE_IDLE)
+        {
+            de1_machine_set_state(DE1_STATE_IDLE);
+            vTaskDelay(pdMS_TO_TICKS(2000));
+        }
+        if (de1->state == DE1_STATE_IDLE)
+        {
+            if (lvgl_port_lock(1000))
+            {
+                sp_set_state_value(de1_substate_to_string(de1->substate));
+                lvgl_port_unlock();
+            }
+            int wait_secs = 0;
+            while (de1->substate != DE1_SUBSTATE_READY)
+            {
+                vTaskDelay(pdMS_TO_TICKS(1000));
+                wait_secs++;
+                if (wait_secs > 180)
+                {
+                    ESP_LOGE(TAG, "Waiting for machine to get ready timed out");
+                    goto finally;
+                }
+            }
+        }
+    finally:
+        de1_machine_unlock();
+    }
+
     cJSON *pc_json = pc_json_from_str(prof->content);
     profile_content_t *pc = pc_from_json(pc_json);
 
@@ -247,6 +283,7 @@ void profile_send(profile_t *prof)
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
         de1_send_shot_frame(&frame);
+        vTaskDelay(pdMS_TO_TICKS(500));
         if (SIMULATE_SHOT_INFO)
         {
             sim_add_frame(&frame, i);
@@ -254,6 +291,7 @@ void profile_send(profile_t *prof)
     }
     de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
     de1_send_shot_frame(&null_frame);
+    vTaskDelay(pdMS_TO_TICKS(500));
 
     // TODO: send shot settings to ble
     // TODO: then the shot header

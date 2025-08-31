@@ -127,7 +127,7 @@ void de1_set_steam_flow(double flow)
     de1_machine_save(&de1_machine);
 }
 
-void de1_machine_set_head_temp(double temp)
-{
-    de1_machine.head_temp = temp;
-}
+// void de1_machine_set_head_temp(double temp)
+// {
+//     de1_machine.head_temp = temp;
+// }
