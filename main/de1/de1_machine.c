@@ -34,15 +34,17 @@ void de1_init()
     de1_machine_load(&de1_machine);
 }
 
-static void get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc)
+esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc)
 {
-    if (de1_machine_lock(1000, loc))
+    if (de1_machine_lock(2000, loc))
     {
         de1_machine_t *de1 = de1_get_machine();
         *state = de1->state;
         *substate = de1->substate;
         de1_machine_unlock();
+        return ESP_OK;
     }
+    return ESP_FAIL;
 }
 
 esp_err_t de1_machine_get_ready()
@@ -50,66 +52,18 @@ esp_err_t de1_machine_get_ready()
     de1_state_t state = DE1_STATE_SLEEP;
     de1_substate_t substate = DE1_SUBSTATE_HEATING;
 
-    get_machine_state(&state, &substate, "de1_machine-1-1");
-    if (state != DE1_STATE_IDLE)
+    esp_err_t ret = get_machine_state(&state, &substate, "de1_machine-1-1");
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Could not get machine state, not turning on machine");
+        return ESP_FAIL;
+    }
+    if (state == DE1_STATE_SLEEP)
     {
         ESP_LOGI(TAG, "get_ready: Machine State is: %s. Set to IDLE", de1_state_to_string(state));
         de1_set_state(DE1_STATE_IDLE);
-        bool is_idle = false;
-        int timeout_count = 0;
-        while (!is_idle && timeout_count < 30)
-        {
-            get_machine_state(&state, &substate, "de1_machine-1-2");
-            if (state == DE1_STATE_IDLE)
-            {
-                is_idle = true;
-                continue;
-            }
-            timeout_count++;
-            vTaskDelay(pdMS_TO_TICKS(2000));
-        }
-        if (timeout_count >= 30)
-        {
-            ESP_LOGW(TAG, "Timeout waiting for idle state change");
-        }
     }
 
-    get_machine_state(&state, &substate, "de1_machine-1-3");
-    if (state == DE1_STATE_IDLE)
-    {
-        ESP_LOGI(TAG, "get_ready: Machine State is: %s/%s. Wait for READY sub_state", de1_state_to_string(state), de1_substate_to_string(substate));
-        if (lvgl_port_lock(1000))
-        {
-            sp_set_state_value(de1_substate_to_string(substate));
-            lvgl_port_unlock();
-        }
-
-        ESP_LOGI(TAG, "Wait 180s for machine to become ready");
-        int wait_secs = 0;
-        get_machine_state(&state, &substate, "de1_machine-1-4");
-        while (substate != DE1_SUBSTATE_READY)
-        {
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            wait_secs++;
-            if (wait_secs > 180)
-            {
-                ESP_LOGE(TAG, "Waiting for machine to get ready timed out");
-                de1_machine_unlock();
-                return ESP_FAIL;
-            }
-            if (wait_secs % 30 == 0)
-            {
-                ESP_LOGI(TAG, "   %ds: still waiting...", wait_secs);
-            }
-            get_machine_state(&state, &substate, "de1_machine-1-5");
-        }
-    }
-    else
-    {
-        ESP_LOGE(TAG, "Invalid Machine State: %s. Expected IDLE", de1_state_to_string(state));
-        return ESP_FAIL;
-    }
-    ESP_LOGI(TAG, "   Machine Ready");
     return ESP_OK;
 }
 

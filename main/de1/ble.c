@@ -450,24 +450,34 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             ESP_LOGI(TAG, "ShotInfo received:\n%s", shot_info_log);
             heap_caps_free(shot_info_log);
 #endif
+            de1_state_t state = DE1_STATE_SLEEP;
+            de1_substate_t substate = DE1_SUBSTATE_HEATING;
 
-            if (lvgl_port_lock(1000))
+            esp_err_t ret = get_machine_state(&state, &substate, "ble-2");
+            if (ret == ESP_OK)
             {
-                sp_set_mix_value(si_get_mix_temp(shot_info));
-                sp_set_group_value(si_get_head_temp(shot_info));
-                sp_set_flow_value(si_get_group_flow(shot_info));
-                sp_set_pressure_value(si_get_group_pressure(shot_info));
-                sp_set_weight_value(22.0);
-                sp_set_timer_value(si_get_timer(shot_info));
+                ESP_LOGI(TAG, "state = %s/%s", de1_state_to_string(state), de1_substate_to_string(substate));
+                if (lvgl_port_lock(1000))
+                {
+                    sp_set_timer_value(0);
+                    sp_set_group_value(si_get_head_temp(shot_info));
+                    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_POURING)
+                    {
+                        sp_set_mix_value(si_get_mix_temp(shot_info));
+                        sp_set_flow_value(si_get_group_flow(shot_info));
+                        sp_set_pressure_value(si_get_group_pressure(shot_info));
+                        sp_set_weight_value(22.0);
+                        sp_set_timer_value(si_get_timer(shot_info));
 
-                data_record_t d = {
-                    .group_temp = si_get_head_temp(shot_info) * 10,
-                    .group_pressure = si_get_group_pressure(shot_info) * 10,
-                    .group_flow = si_get_group_flow(shot_info) * 10,
-                };
-                update_chart_data(d);
-
-                lvgl_port_unlock();
+                        data_record_t d = {
+                            .group_temp = si_get_head_temp(shot_info) * 10,
+                            .group_pressure = si_get_group_pressure(shot_info) * 10,
+                            .group_flow = si_get_group_flow(shot_info) * 10,
+                        };
+                        update_chart_data(d);
+                    }
+                    lvgl_port_unlock();
+                }
             }
         }
         break;

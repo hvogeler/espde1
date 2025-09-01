@@ -14,7 +14,7 @@ static const char *TAG = "shot_chart";
 #define UPDATE_INTERVAL_MS 1000
 
 // Global variables
-static lv_obj_t *chart, *yaxis;
+static lv_obj_t *chart = NULL, *yaxis = NULL;
 static lv_chart_series_t *series_group_temp, *series_group_pressure, *series_group_flow;
 static lv_timer_t *update_timer;
 static uint32_t data_count = 0;
@@ -30,6 +30,9 @@ static lv_coord_t group_flow_data[MAX_DATA_POINTS];
 // Function to update chart with new data
 void update_chart_data(data_record_t new_record)
 {
+    if (!chart) {
+        return;
+    }
     if (data_count < MAX_DATA_POINTS)
     {
         // Still have room in arrays - just add new point

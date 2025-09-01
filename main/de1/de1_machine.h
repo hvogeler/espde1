@@ -23,3 +23,4 @@ void de1_machine_set_state(de1_state_t state);
 void de1_machine_set_substate(de1_substate_t substate);
 void de1_machine_set_head_temp(double temp);
 esp_err_t de1_machine_get_ready();
+esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc);
