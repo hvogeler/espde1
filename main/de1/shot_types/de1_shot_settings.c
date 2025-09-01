@@ -16,20 +16,21 @@ void de1_shot_settings_new(de1_shot_settings_t *settings)
     settings->target_hot_water_temp = 80;
     settings->target_hot_water_vol = 50;
     settings->target_hot_water_length = 60;
-    settings->target_group_temp = 90 * 256;
+    settings->target_group_temp = 90;
+    // settings->target_group_temp = 90 * 256;
     settings->target_espresso_vol = 200;
 }
 
 void de1_send_shot_settings(de1_shot_settings_t *settings)
 {
     char *settings_log = de1_shot_settings_print(settings);
-    ESP_LOGI(TAG, "Sending shot settings %s to DE1", settings_log);
+    ESP_LOGI(TAG, "Sending shot settings %s to DE1, char handle %d", settings_log, gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle);
+    ESP_LOGI(TAG, "sizeof(de1_shot_settings_t) = %d", sizeof(de1_shot_settings_t));
     heap_caps_free(settings_log);
 
-    if (ENABLE_BLE_CONNECT)
-    {
-        de1_ble_write_char((uint8_t *)&settings, sizeof(de1_shot_settings_t), gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle);
-    }
+#if ENABLE_BLE_CONNECT
+    de1_ble_write_char((uint8_t *)&settings, sizeof(de1_shot_settings_t), gl_profile_tab[PROFILE_A_APP_ID].shot_settings_char_handle);
+#endif
 }
 
 char *de1_shot_settings_print(de1_shot_settings_t *settings)

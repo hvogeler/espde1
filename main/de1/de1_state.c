@@ -12,10 +12,9 @@ void de1_set_state(de1_state_t state)
 {
     ESP_LOGI(TAG, "Sending %04X to DE1", state);
 
-    if (ENABLE_BLE_CONNECT)
-    {
-        de1_ble_write_char((uint8_t *)&state, 1, gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
-    }
+#if ENABLE_BLE_CONNECT
+    de1_ble_write_char((uint8_t *)&state, 1, gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+#endif
 }
 
 char *de1_substate_to_string(de1_substate_t substate)

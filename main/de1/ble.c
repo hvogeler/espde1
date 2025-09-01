@@ -128,6 +128,7 @@ esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t char
         if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
         {
             *charac_handle = characs[i].char_handle;
+            ESP_LOGI(TAG, "charac uuid: 0x%04X, handle: %d", charac_uuid16, *charac_handle);
             return ESP_OK;
         }
     }
@@ -514,7 +515,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             ESP_LOGE(TAG, "Characteristic write failed, status %x)", p_data->write.status);
             break;
         }
-        ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+        ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         de1_set_connected(false);
@@ -819,6 +820,7 @@ void de1_disconnect(void)
 
 void de1_ble_write_char(uint8_t write_data[], int len, uint16_t char_handle)
 {
+    ESP_LOGI(TAG, "About to write %d bytes to char handle %d", len, char_handle);
     esp_err_t ret = esp_ble_gattc_write_char(
         gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
         gl_profile_tab[PROFILE_A_APP_ID].conn_id,
@@ -829,7 +831,7 @@ void de1_ble_write_char(uint8_t write_data[], int len, uint16_t char_handle)
         ESP_GATT_AUTH_REQ_NONE);
     if (ret != ESP_OK)
     {
-        ESP_LOGE(TAG, "Write to set charact with handle %d failed", gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+        ESP_LOGE(TAG, "Write to set charact with handle %d failed", char_handle);
     }
 }
 

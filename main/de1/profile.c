@@ -225,10 +225,7 @@ void profile_send(profile_t *prof)
 
     de1_shot_settings_t shot_settings;
     de1_shot_settings_new(&shot_settings);
-
-    char *log = de1_shot_settings_print(&shot_settings);
-    ESP_LOGI(TAG, "Shot Settings: %s", log);
-    heap_caps_free(log);
+    de1_send_shot_settings(&shot_settings);
 
     // Make and send shot description header
     de1_shot_desc_t shot_desc = {
@@ -240,11 +237,10 @@ void profile_send(profile_t *prof)
     };
 
     de1_send_shot_desc(&shot_desc);
-    if (SIMULATE_SHOT_INFO)
-    {
-        sim_init();
-        sim_set_shot_desc(pc->step_count);
-    }
+#if SIMULATE_SHOT_INFO
+    sim_init();
+    sim_set_shot_desc(pc->step_count);
+#endif
 
     // Make and send shot frames
     // FrameToWrite 4 FrameLen 0.0 Temp 0.0 Flag 0 MaxVol 0 TriggerVal 0.0 SetVal 0.0 (FLAGS: 0)
@@ -253,25 +249,20 @@ void profile_send(profile_t *prof)
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
         de1_send_shot_frame(&frame);
-        vTaskDelay(pdMS_TO_TICKS(500));
-        if (SIMULATE_SHOT_INFO)
-        {
-            sim_add_frame(&frame, i);
-        }
+        // vTaskDelay(pdMS_TO_TICKS(1000));
+#if SIMULATE_SHOT_INFO
+        sim_add_frame(&frame, i);
+#endif
     }
-    de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
-    de1_send_shot_frame(&null_frame);
-    vTaskDelay(pdMS_TO_TICKS(500));
+    // de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
+    // de1_send_shot_frame(&null_frame);
+    // vTaskDelay(pdMS_TO_TICKS(500));
 
-    // TODO: send shot settings to ble
-    // TODO: then the shot header
-    // TODO: then the shot frames
     heap_caps_free(pc);
 
-    if (SIMULATE_SHOT_INFO)
-    {
-        esp_err_t ret = sim_run();
-    }
+#if SIMULATE_SHOT_INFO
+    esp_err_t ret = sim_run();
+#endif
 }
 
 void profiles_set_active_profile(int active_profile_idx)

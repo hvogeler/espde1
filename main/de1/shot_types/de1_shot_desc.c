@@ -15,10 +15,9 @@ void de1_send_shot_desc(de1_shot_desc_t *desc)
     ESP_LOGI(TAG, "Sending shot description %s to DE1", log);
     heap_caps_free(log);
 
-    if (ENABLE_BLE_CONNECT)
-    {
-        de1_ble_write_char((uint8_t *)&desc, sizeof(de1_shot_desc_t), gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle);
-    }
+#if ENABLE_BLE_CONNECT
+    de1_ble_write_char((uint8_t *)&desc, sizeof(de1_shot_desc_t), gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle);
+#endif
 }
 
 char *de1_shot_desc_print(de1_shot_desc_t *desc)

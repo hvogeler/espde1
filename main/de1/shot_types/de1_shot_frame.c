@@ -96,13 +96,12 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 void de1_send_shot_frame(de1_shot_frame_t *frame)
 {
     char *frame_log = de1_shot_frame_print(frame);
-    ESP_LOGI(TAG, "Sending shot frame %s to DE1", frame_log);
+    ESP_LOGI(TAG, "Sending shot frame %s to DE1, char handle %d", frame_log, gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
     heap_caps_free(frame_log);
 
-    if (ENABLE_BLE_CONNECT)
-    {
-        de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
-    }
+#if ENABLE_BLE_CONNECT
+    de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
+#endif
 }
 
 char *de1_shot_frame_print(de1_shot_frame_t *frame)
