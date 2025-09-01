@@ -423,14 +423,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     }
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
-        ESP_LOGI(TAG, "--> notification received");
+        // ESP_LOGI(TAG, "--> notification received");
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle)
         {
             ESP_LOGI(TAG, "state_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
             {
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
-                if (de1_machine_lock(1000))
+                if (de1_machine_lock(1000, "ble-1"))
                 {
                     de1_machine_set_state(buf[0]);
                     de1_machine_set_substate(buf[1]);
@@ -442,12 +442,15 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         // TODO: Continue working on processing shot info data
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].shot_info_char_handle)
         {
-            ESP_LOGI(TAG, "shot_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             de1_shot_info_t *shot_info = (de1_shot_info_t *)buf;
 
+#if LOG_SHOT_INFO
+            ESP_LOGI(TAG, "shot_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             char *shot_info_log = de1_shot_info_print(shot_info);
             ESP_LOGI(TAG, "ShotInfo received:\n%s", shot_info_log);
             heap_caps_free(shot_info_log);
+#endif
+
             if (lvgl_port_lock(1000))
             {
                 sp_set_mix_value(si_get_mix_temp(shot_info));

@@ -154,7 +154,7 @@ static void profile_button_click_handler(lv_event_t *e)
         }
         profiles_unlock();
 
-        if (de1_machine_lock(1000))
+        if (de1_machine_lock(1000, "main-_pane-1"))
         {
             de1_set_state(DE1_STATE_IDLE);
             de1_machine_unlock();

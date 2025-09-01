@@ -39,7 +39,10 @@ void update_chart_data(data_record_t new_record)
         data_count++;
 
         // Set the point count for the chart
-        lv_chart_set_point_count(chart, data_count);
+        if (chart)
+        {
+            lv_chart_set_point_count(chart, data_count);
+        }
     }
     else
     {
@@ -73,6 +76,10 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 {
     // Create the chart object
     chart = lv_chart_create(parent);
+    if (!chart)
+    {
+        return NULL;
+    }
     lv_obj_set_width(chart, LV_PCT(96));
     lv_obj_set_height(chart, LV_PCT(95));
     lv_obj_update_layout(chart);
@@ -102,7 +109,7 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 
     // Configure Y-axis ranges
     lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 0, 1000); // For series_group_temp (20-100)
-    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);      // For series_group_flow and series_group_pressure (0-10)
+    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);    // For series_group_flow and series_group_pressure (0-10)
 
     // Configure chart appearance
     lv_chart_set_div_line_count(chart, 11, 10); // More divisions for better readability with dual scales

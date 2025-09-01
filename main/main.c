@@ -22,7 +22,7 @@
 // TODO: Turn on the machine (into idle/ready state) when starting the program
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
 // TODO: send profile to machine
-// TODO: Only draw chart when machine is pouring
+// TODO: Only draw chart when machine is pouring, however modify shot_pane group and mix temp
 // TODO: send steam flow to machine (memory set)
 // TODO: send flush duration to machine
 // TODO: add scale ble code to read weight and stop at weight
@@ -40,7 +40,7 @@ static void monitor_de1_state_task(void *pv_params)
     bool is_ble_connected = false;
     while (1)
     {
-        if (de1_machine_lock(1000))
+        if (de1_machine_lock(1000, "main-1"))
         {
             bool is_ble_toggled = false;
             if (de1_is_connected() && !is_ble_connected)
@@ -94,7 +94,7 @@ void app_main(void)
 
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
-    if (de1_machine_lock(1000))
+    if (de1_machine_lock(1000, "main-2"))
     {
         if (!de1_is_connected())
         {
@@ -119,11 +119,10 @@ void app_main(void)
 
     lcd_bl_on();
 
-    if (SIMULATE_SHOT_INFO)
-    {
-        sim_init();
-        sim_simulator_task(NULL);
-    }
+#if SIMULATE_SHOT_INFO
+    sim_init();
+    sim_simulator_task(NULL);
+#endif
 
 #if ENABLE_BLE_CONNECT
     BaseType_t task_created = xTaskCreate(

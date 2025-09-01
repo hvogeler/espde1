@@ -39,7 +39,7 @@ void field_btn_cb(lv_event_t *e)
             pc_adjust_brew_temp(pc, 1);
             break;
         case FIELD_STEAM_MINUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-1"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_steam_flow(de1->steam_flow - .1);
@@ -47,7 +47,7 @@ void field_btn_cb(lv_event_t *e)
             }
             break;
         case FIELD_STEAM_PLUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-2"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_steam_flow(de1->steam_flow + .1);
@@ -55,7 +55,7 @@ void field_btn_cb(lv_event_t *e)
             }
             break;
         case FIELD_FLUSH_MINUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-3"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_flush_seconds(de1->flush_seconds - 1);
@@ -63,7 +63,7 @@ void field_btn_cb(lv_event_t *e)
             }
             break;
         case FIELD_FLUSH_PLUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-4"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_flush_seconds(de1->flush_seconds + 1);
@@ -71,7 +71,7 @@ void field_btn_cb(lv_event_t *e)
             }
             break;
         case FIELD_HOT_WATER_MINUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-5"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_hot_water_temp(de1->hot_water_temp - 1);
@@ -79,7 +79,7 @@ void field_btn_cb(lv_event_t *e)
             }
             break;
         case FIELD_HOT_WATER_PLUS:
-            if (de1_machine_lock(1000))
+            if (de1_machine_lock(1000, "profile_pane-6"))
             {
                 de1_machine_t *de1 = de1_get_machine();
                 de1_set_hot_water_temp(de1->hot_water_temp + 1);
@@ -115,7 +115,7 @@ void display_active_profile(profile_content_t *pc)
             double temp = pc_get_brew_temp(pc);
             field_set_field_value(brew_temp_value, NULL, &temp, " C");
         }
-        if (de1_machine_lock(1000))
+        if (de1_machine_lock(1000, "profile_pane-7"))
         {
             de1_machine_t *de1 = de1_get_machine();
             if (steam_flow_value)
@@ -186,7 +186,7 @@ void make_profile_pane(lv_obj_t *parent)
     };
     brew_temp_value = editable_field_create(pane_profile, &fc_brew_temp);
 
-    if (de1_machine_lock(1000))
+    if (de1_machine_lock(1000, "profile_pane-8"))
     {
         de1_machine_t *de1 = de1_get_machine();
         field_config_t fc_steam = {

@@ -112,6 +112,27 @@ void sp_set_timer_value(double v)
     view_field_set_value(cfg_timer.value_child, NULL, &v, "s");
 }
 
+void sp_click_state_cb(lv_event_t *e)
+{
+    ESP_LOGI(TAG, "state pressed");
+    if (de1_machine_lock(1000, "state_pane-1"))
+    {
+        de1_machine_t *de1 = de1_get_machine();
+        if (de1->state == DE1_STATE_SLEEP)
+        {
+            de1_machine_unlock();
+            de1_machine_get_ready();
+            return;
+        }
+        else
+        {
+            de1_machine_unlock();
+            de1_set_state(DE1_STATE_SLEEP);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+    }
+}
+
 void sp_make_state_pane(lv_obj_t *parent)
 {
     pane_state = lv_obj_create(parent);
@@ -148,4 +169,6 @@ void sp_make_state_pane(lv_obj_t *parent)
 
     view_field_create(pane_state, &cfg_state);
     view_field_set_value(cfg_state.value_child, cfg_state.str_value, cfg_state.num_value, cfg_state.unit);
+    lv_obj_add_event_cb(cfg_state.value_child, sp_click_state_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_flag(cfg_state.value_child, LV_OBJ_FLAG_CLICKABLE);
 }

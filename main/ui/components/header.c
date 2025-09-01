@@ -53,7 +53,7 @@ static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next, *lbl_state;
 
 void click_title_handler(lv_event_t *e)
 {
-    if (de1_machine_lock(1000))
+    if (de1_machine_lock(1000, "header-1"))
     {
         if (!de1_is_connected())
         {

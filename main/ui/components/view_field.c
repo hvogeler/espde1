@@ -44,7 +44,7 @@ void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
     // lv_obj_set_style_border_color(field_value, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
     lv_obj_set_style_border_width(field_value, 0, LV_PART_MAIN);
     lv_obj_set_style_text_font(field_value, &lv_font_montserrat_14, LV_PART_MAIN);
-    
+
     lv_obj_set_style_bg_opa(field_value, LV_OPA_TRANSP, LV_PART_MAIN);
     // lv_obj_set_style_bg_color(field_value, lv_color_hex(CLR_DARK_BG), LV_PART_MAIN);
     lv_obj_set_style_text_color(field_value, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
@@ -62,12 +62,20 @@ void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, c
     if (num_value)
     {
         snprintf(buf, sizeof(buf), "%.1f", *num_value);
-        lv_label_set_text_fmt(field, "%s%s", buf, unit != NULL ? unit : "");
+        if (field)
+        {
+
+            lv_label_set_text_fmt(field, "%s%s", buf, unit != NULL ? unit : "");
+        }
         goto finally;
     }
     if (str_value)
     {
-        lv_label_set_text_fmt(field, "%s%s", str_value, unit != NULL ? unit : "");
+        if (field)
+        {
+
+            lv_label_set_text_fmt(field, "%s%s", str_value, unit != NULL ? unit : "");
+        }
         goto finally;
     }
 finally:
