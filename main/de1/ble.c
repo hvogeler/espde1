@@ -1,6 +1,3 @@
-/*
- * This ble code should be closer to the scale_ctrl controller. But I keep is separate to make reuse easier
- */
 
 #include <stdint.h>
 #include <string.h>
