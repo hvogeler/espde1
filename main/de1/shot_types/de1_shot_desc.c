@@ -4,6 +4,7 @@
 #include "esp_log.h"
 #include "de1_numbers.h"
 #include "global_constants.h"
+#include <math.h>
 
 static char *TAG = "de1_shot_desc";
 
@@ -32,7 +33,56 @@ char *de1_shot_desc_print(de1_shot_desc_t *desc)
     snprintf(buf, 250, template,
              desc->no_frames,
              desc->no_preinfuse_frames,
-             desc->min_pressure, (double)desc->min_pressure / 16,
-             desc->max_flow, (double)desc->max_flow / 16);
+             desc->min_pressure, shot_desc_get_min_pressure(desc),
+             desc->max_flow, shot_desc_get_max_flow(desc));
     return buf;
+}
+
+void shot_desc_init(de1_shot_desc_t *shot_desc)
+{
+    shot_desc->header_v = 1;
+    shot_desc->no_frames = 0;
+    shot_desc->no_preinfuse_frames = 1;
+    shot_desc->min_pressure = 0;
+    shot_desc->max_flow = 0;
+}
+
+uint8_t shot_desc_get_frame_count(de1_shot_desc_t *self)
+{
+    return self->no_frames;
+}
+
+void shot_desc_set_frame_count(de1_shot_desc_t *self, uint8_t v)
+{
+    self->no_frames = v;
+}
+
+uint8_t shot_desc_get_preinfuse_frame_count(de1_shot_desc_t *self)
+{
+    return self->no_preinfuse_frames;
+}
+
+void shot_desc_set_preinfuse_frame_count(de1_shot_desc_t *self, uint8_t v)
+{
+    self->no_preinfuse_frames = v;
+}
+
+double shot_desc_get_min_pressure(de1_shot_desc_t *self)
+{
+    return self->min_pressure / 16;
+}
+
+void shot_desc_set_min_pressure(de1_shot_desc_t *self, double v)
+{
+    self->min_pressure = round(v * 16);
+}
+
+double shot_desc_get_max_flow(de1_shot_desc_t *self)
+{
+    return self->max_flow / 16;
+}
+
+void shot_desc_set_max_flow(de1_shot_desc_t *self, double v)
+{
+    self->max_flow = round(v * 16);
 }

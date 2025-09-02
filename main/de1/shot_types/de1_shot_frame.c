@@ -5,6 +5,7 @@
 #include "de1_numbers.h"
 #include "global_constants.h"
 #include <math.h>
+#include "lwip/def.h"
 
 static char *TAG = "de1_shot_frame";
 
@@ -184,10 +185,10 @@ void sf_set_trigger_val(de1_shot_frame_t *self, double v)
 
 uint16_t sf_get_max_vol(de1_shot_frame_t *self)
 {
-    return self->max_vol;
+    return ntohs(self->max_vol);
 }
 
 void sf_set_max_vol(de1_shot_frame_t *self, uint16_t v)
 {
-    self->max_vol = v;
+    self->max_vol = htons(v & 0x3ff); // bottom 10 bits. 0x3ff = 1023 dec
 }

@@ -225,18 +225,19 @@ void profile_send(profile_t *prof)
 
     de1_shot_settings_t shot_settings;
     de1_shot_settings_new(&shot_settings);
-    de1_send_shot_settings(&shot_settings);
+    de1_send_shot_settings(&shot_settings); // BLE 0xA00B
+    vTaskDelay(pdMS_TO_TICKS(100));
 
     // Make and send shot description header
-    de1_shot_desc_t shot_desc = {
-        .header_v = 1,
-        .no_frames = pc->step_count,
-        .no_preinfuse_frames = 1,
-        .max_flow = 6,
-        .min_pressure = 0,
-    };
+    de1_shot_desc_t shot_desc;
+    shot_desc_init(&shot_desc);
+    shot_desc_set_frame_count(&shot_desc, pc->step_count);
+    shot_desc_set_preinfuse_frame_count(&shot_desc, 1);
+    shot_desc_set_min_pressure(&shot_desc, 0);
+    shot_desc_set_max_flow(&shot_desc, 6);
+    de1_send_shot_desc(&shot_desc); // BLE 0xA00F
+    vTaskDelay(pdMS_TO_TICKS(100));
 
-    de1_send_shot_desc(&shot_desc);
 #if SIMULATE_SHOT_INFO
     sim_init();
     sim_set_shot_desc(pc->step_count);
@@ -248,15 +249,15 @@ void profile_send(profile_t *prof)
     {
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
-        de1_send_shot_frame(&frame);
-        // vTaskDelay(pdMS_TO_TICKS(1000));
+        de1_send_shot_frame(&frame); // BLE 0xA010
+        vTaskDelay(pdMS_TO_TICKS(100));
 #if SIMULATE_SHOT_INFO
         sim_add_frame(&frame, i);
 #endif
     }
-    // de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
-    // de1_send_shot_frame(&null_frame);
-    // vTaskDelay(pdMS_TO_TICKS(500));
+    de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
+    de1_send_shot_frame(&null_frame);
+    vTaskDelay(pdMS_TO_TICKS(100));
 
     heap_caps_free(pc);
 

@@ -3,6 +3,8 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "global_constants.h"
+#include "lwip/def.h"
+#include <math.h>
 
 static char *TAG = "de1_shot_settings";
 
@@ -16,8 +18,8 @@ void de1_shot_settings_new(de1_shot_settings_t *settings)
     settings->target_hot_water_temp = 80;
     settings->target_hot_water_vol = 50;
     settings->target_hot_water_length = 60;
-    settings->target_group_temp = 90;
-    // settings->target_group_temp = 90 * 256;
+    // settings->target_group_temp = 90;
+    shot_settings_set_target_group_temp(settings, 90);
     settings->target_espresso_vol = 200;
 }
 
@@ -53,7 +55,128 @@ char *de1_shot_settings_print(de1_shot_settings_t *settings)
              settings->target_hot_water_temp,
              settings->target_hot_water_vol,
              settings->target_hot_water_length,
-             settings->target_group_temp, (double)settings->target_group_temp / 256,
+             settings->target_group_temp, shot_settings_get_target_group_temp(settings),
              settings->target_espresso_vol);
     return buf;
+}
+
+// =============================================================================
+// GETTER FUNCTIONS
+// =============================================================================
+
+uint8_t shot_settings_get_steam_settings(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->steam_settings;
+}
+
+uint8_t shot_settings_get_target_steam_temp(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_steam_temp;
+}
+
+uint8_t shot_settings_get_target_steam_length(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_steam_length;
+}
+
+uint8_t shot_settings_get_target_hot_water_temp(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_hot_water_temp;
+}
+
+uint8_t shot_settings_get_target_hot_water_vol(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_hot_water_vol;
+}
+
+uint8_t shot_settings_get_target_hot_water_length(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_hot_water_length;
+}
+
+uint8_t shot_settings_get_target_espresso_vol(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return settings->target_espresso_vol;
+}
+
+double shot_settings_get_target_group_temp(const de1_shot_settings_t *settings)
+{
+    if (settings == NULL)
+        return 0;
+    return (double)ntohs(settings->target_group_temp) / 256;
+}
+
+// =============================================================================
+// SETTER FUNCTIONS
+// =============================================================================
+
+void shot_settings_set_steam_settings(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->steam_settings = value;
+}
+
+void shot_settings_set_target_steam_temp(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_steam_temp = value;
+}
+
+void shot_settings_set_target_steam_length(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_steam_length = value;
+}
+
+void shot_settings_set_target_hot_water_temp(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_hot_water_temp = value;
+}
+
+void shot_settings_set_target_hot_water_vol(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_hot_water_vol = value;
+}
+
+void shot_settings_set_target_hot_water_length(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_hot_water_length = value;
+}
+
+void shot_settings_set_target_espresso_vol(de1_shot_settings_t *settings, uint8_t value)
+{
+    if (settings == NULL)
+        return;
+    settings->target_espresso_vol = value;
+}
+
+void shot_settings_set_target_group_temp(de1_shot_settings_t *settings, double value)
+{
+    if (settings == NULL)
+        return;
+    uint16_t temp = round(value * 256);
+    settings->target_group_temp = htons(temp);
 }

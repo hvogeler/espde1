@@ -64,19 +64,19 @@ static char *TAG = "de1_ble";
 // The UUID of the set chatacteristic:                 000036f5-0000-1000-8000-00805f9b34fb
 // The UUID of the notify chatacteristic:              0000FFF3-0000-1000-8000-00805f9b34fb
 
-static esp_bt_uuid_t state_char_uuid = {
-    .len = ESP_UUID_LEN_16,
-    .uuid = {
-        .uuid16 = DE1_STATE_CHAR_UUID,
-    },
-};
+// static esp_bt_uuid_t state_char_uuid = {
+//     .len = ESP_UUID_LEN_16,
+//     .uuid = {
+//         .uuid16 = DE1_STATE_CHAR_UUID,
+//     },
+// };
 
-static esp_bt_uuid_t notify_char_uuid = {
-    .len = ESP_UUID_LEN_16,
-    .uuid = {
-        .uuid16 = NOTIFY_CHAR_UUID,
-    },
-};
+// static esp_bt_uuid_t notify_char_uuid = {
+//     .len = ESP_UUID_LEN_16,
+//     .uuid = {
+//         .uuid16 = NOTIFY_CHAR_UUID,
+//     },
+// };
 
 static esp_bt_uuid_t notify_descr_uuid = {
     .len = ESP_UUID_LEN_16,
@@ -133,6 +133,75 @@ esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t char
         }
     }
     return ESP_FAIL;
+}
+
+static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
+{
+    uint16_t count = 0;
+    uint16_t notify_en = 1;
+    esp_gatt_status_t ret_status = esp_ble_gattc_get_attr_count(gattc_if,
+                                                                gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+                                                                ESP_GATT_DB_DESCRIPTOR,
+                                                                gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
+                                                                gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
+                                                                gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle,
+                                                                &count);
+    if (ret_status != ESP_GATT_OK)
+    {
+        ESP_LOGE(TAG, "esp_ble_gattc_get_attr_count error");
+        return ret_status;
+    }
+    if (count > 0)
+    {
+        ESP_LOGI(TAG, "%d state_info attributes", count);
+        descr_elem_result = malloc(sizeof(esp_gattc_descr_elem_t) * count);
+        if (!descr_elem_result)
+        {
+            ESP_LOGE(TAG, "malloc error, gattc no mem");
+            return ESP_GATT_ERR_UNLIKELY;
+        }
+        else
+        {
+            ret_status = esp_ble_gattc_get_descr_by_char_handle(gattc_if,
+                                                                gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+                                                                p_data->reg_for_notify.handle,
+                                                                notify_descr_uuid,
+                                                                descr_elem_result,
+                                                                &count);
+            if (ret_status != ESP_GATT_OK)
+            {
+                ESP_LOGE(TAG, "esp_ble_gattc_get_descr_by_char_handle error");
+                free(descr_elem_result);
+                descr_elem_result = NULL;
+                return ret_status;
+            }
+            ESP_LOGI(TAG, "Found %d descriptors: %04X", count, descr_elem_result[0].uuid.uuid.uuid16);
+            /* Every char has only one descriptor in our 'ESP_GATTS_DEMO' demo, so we used first 'descr_elem_result' */
+            if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
+            {
+                ret_status = esp_ble_gattc_write_char_descr(gattc_if,
+                                                            gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+                                                            descr_elem_result[0].handle,
+                                                            sizeof(notify_en),
+                                                            (uint8_t *)&notify_en,
+                                                            ESP_GATT_WRITE_TYPE_RSP,
+                                                            ESP_GATT_AUTH_REQ_NONE);
+            }
+
+            if (ret_status != ESP_GATT_OK)
+            {
+                ESP_LOGE(TAG, "esp_ble_gattc_write_char_descr error");
+            }
+
+            /* free descr_elem_result */
+            free(descr_elem_result);
+        }
+    }
+    else
+    {
+        ESP_LOGE(TAG, "descr not found");
+    }
+    return ESP_GATT_OK;
 }
 
 // GATT Profile Specific Handler
@@ -355,69 +424,10 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         else
         {
             ESP_LOGI(TAG, "Notification register successfully");
-            uint16_t count = 0;
-            uint16_t notify_en = 1;
-            esp_gatt_status_t ret_status = esp_ble_gattc_get_attr_count(gattc_if,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].conn_id,
-                                                                        ESP_GATT_DB_DESCRIPTOR,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle,
-                                                                        &count);
-            if (ret_status != ESP_GATT_OK)
+            esp_gatt_status_t ret = write_CCC_desc(gattc_if, p_data);
+            if (ret != ESP_GATT_OK)
             {
-                ESP_LOGE(TAG, "esp_ble_gattc_get_attr_count error");
                 break;
-            }
-            if (count > 0)
-            {
-                ESP_LOGI(TAG, "%d state_info attributes", count);
-                descr_elem_result = malloc(sizeof(esp_gattc_descr_elem_t) * count);
-                if (!descr_elem_result)
-                {
-                    ESP_LOGE(TAG, "malloc error, gattc no mem");
-                    break;
-                }
-                else
-                {
-                    ret_status = esp_ble_gattc_get_descr_by_char_handle(gattc_if,
-                                                                        gl_profile_tab[PROFILE_A_APP_ID].conn_id,
-                                                                        p_data->reg_for_notify.handle,
-                                                                        notify_descr_uuid,
-                                                                        descr_elem_result,
-                                                                        &count);
-                    if (ret_status != ESP_GATT_OK)
-                    {
-                        ESP_LOGE(TAG, "esp_ble_gattc_get_descr_by_char_handle error");
-                        free(descr_elem_result);
-                        descr_elem_result = NULL;
-                        break;
-                    }
-                    ESP_LOGI(TAG, "Found %d descriptors: %04X", count, descr_elem_result[0].uuid.uuid.uuid16);
-                    /* Every char has only one descriptor in our 'ESP_GATTS_DEMO' demo, so we used first 'descr_elem_result' */
-                    if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
-                    {
-                        ret_status = esp_ble_gattc_write_char_descr(gattc_if,
-                                                                    gl_profile_tab[PROFILE_A_APP_ID].conn_id,
-                                                                    descr_elem_result[0].handle,
-                                                                    sizeof(notify_en),
-                                                                    (uint8_t *)&notify_en,
-                                                                    ESP_GATT_WRITE_TYPE_RSP,
-                                                                    ESP_GATT_AUTH_REQ_NONE);
-                    }
-
-                    if (ret_status != ESP_GATT_OK)
-                    {
-                        ESP_LOGE(TAG, "esp_ble_gattc_write_char_descr error");
-                    }
-
-                    /* free descr_elem_result */
-                    free(descr_elem_result);
-                }
-            }
-            else
-            {
-                ESP_LOGE(TAG, "decsr not found");
             }
         }
         break;
@@ -427,7 +437,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         // ESP_LOGI(TAG, "--> notification received");
         if (p_data->notify.handle == gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle)
         {
-            ESP_LOGI(TAG, "state_info notification received, value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            ESP_LOGI(TAG, "state_info notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
             {
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
@@ -457,14 +467,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             esp_err_t ret = get_machine_state(&state, &substate, "ble-2");
             if (ret == ESP_OK)
             {
-                ESP_LOGI(TAG, "state = %s/%s", de1_state_to_string(state), de1_substate_to_string(substate));
-                if (lvgl_port_lock(1000))
+                ESP_LOGI(TAG, "shot_info notification: state = %s/%s, handle = %d", de1_state_to_string(state), de1_substate_to_string(substate), p_data->notify.handle);
+                if (lvgl_port_lock(100))
                 {
-                    sp_set_timer_value(0);
+                    sp_set_timer_value(si_get_timer(shot_info));
                     sp_set_group_value(si_get_head_temp(shot_info));
-                    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_POURING)
+                    sp_set_mix_value(si_get_mix_temp(shot_info));
+                    if (state == DE1_STATE_ESPRESSO && substate == DE1_SUBSTATE_POURING)
                     {
-                        sp_set_mix_value(si_get_mix_temp(shot_info));
                         sp_set_flow_value(si_get_group_flow(shot_info));
                         sp_set_pressure_value(si_get_group_pressure(shot_info));
                         sp_set_weight_value(22.0);
@@ -516,6 +526,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             break;
         }
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
+
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         de1_set_connected(false);

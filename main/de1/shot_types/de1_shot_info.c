@@ -5,59 +5,60 @@
 #include "de1_numbers.h"
 #include "global_constants.h"
 #include <math.h>
+#include "lwip/def.h"
 
 static char *TAG = "de1_shot_info";
 
 double si_get_group_pressure(de1_shot_info_t *shot)
 {
-    return (double)shot->group_pressure / 4096;
+    return (double)ntohs(shot->group_pressure) / 4096;
 }
 
 void si_set_group_pressure(de1_shot_info_t *shot, double v)
 {
     double v1 = v < 0 ? 0 : v;
-    shot->group_pressure = round(v1 * 4096);
+    shot->group_pressure = htons(round(v1 * 4096));
 }
 
 double si_get_group_flow(de1_shot_info_t *shot)
 {
-    return (double)shot->group_flow / 4096;
+    return (double)ntohs(shot->group_flow) / 4096;
 }
 
 void si_set_group_flow(de1_shot_info_t *shot, double v)
 {
     double v1 = v < 0 ? 0 : v;
-    shot->group_flow = round(v1 * 4096);
+    shot->group_flow = htons(round(v1 * 4096));
 }
 
 double si_get_mix_temp(de1_shot_info_t *shot)
 {
-    return (double)shot->mix_temp / 256;
+    return (double)(ntohs(shot->mix_temp) / 256);
 }
 
 void si_set_mix_temp(de1_shot_info_t *shot, double v)
 {
-    shot->mix_temp = round(v * 256);
+    shot->mix_temp = htons(round(v * 256));
 }
 
 double si_get_set_mix_temp(de1_shot_info_t *shot)
 {
-    return (double)shot->set_mix_temp / 256;
+    return (double)ntohs(shot->set_mix_temp) / 256;
 }
 
 void si_set_set_mix_temp(de1_shot_info_t *shot, double v)
 {
-    shot->set_mix_temp = round(v * 256);
+    shot->set_mix_temp = htons(round(v * 256));
 }
 
 double si_get_set_head_temp(de1_shot_info_t *shot)
 {
-    return (double)shot->set_head_temp / 256;
+    return (double)ntohs(shot->set_head_temp) / 256;
 }
 
 void si_set_set_head_temp(de1_shot_info_t *shot, double v)
 {
-    shot->set_head_temp = round(v * 256);
+    shot->set_head_temp = htons(round(v * 256));
 }
 
 double si_get_set_group_pressure(de1_shot_info_t *shot)
@@ -104,7 +105,7 @@ void si_set_steam_temp(de1_shot_info_t *shot, uint8_t temp)
 // returns the timer value in seconds
 double si_get_timer(de1_shot_info_t *shot)
 {
-    uint16_t v = shot->timer;
+    uint16_t v = ntohs(shot->timer);
     double t = round(100 * (double)v / (HERZ * 2));
     return t;
 }
@@ -114,7 +115,7 @@ double si_get_timer(de1_shot_info_t *shot)
 void si_set_timer(de1_shot_info_t *shot, double v)
 {
     uint16_t t = v * HERZ * 2 / 100;
-    shot->timer = t;
+    shot->timer = htons(t);
 }
 
 // take shot->head_temp_1, shot->head_temp_2, shot->head_temp_3,
