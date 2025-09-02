@@ -87,7 +87,7 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
         sf_set_trigger_val(frame, step->exit->value);
     }
 
-    frame->max_vol = 0;
+    sf_set_max_vol(frame, 0);
     if (step->volume > 0)
     {
         sf_set_max_vol(frame, step->volume);
@@ -99,6 +99,10 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
     char *frame_log = de1_shot_frame_print(frame);
     ESP_LOGI(TAG, "Sending shot frame %s to DE1, char handle %d", frame_log, gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
     heap_caps_free(frame_log);
+
+    char buf[30] = {0};
+    de1_shot_frame_print_hex(frame, buf);
+    ESP_LOGI(TAG, "  HEX: %s", buf);
 
 #if ENABLE_BLE_CONNECT
     de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
@@ -126,6 +130,26 @@ char *de1_shot_frame_print(de1_shot_frame_t *frame)
              frame->trigger_val, sf_get_trigger_val(frame),
              frame->max_vol, sf_get_max_vol(frame));
     return buf;
+}
+
+/**
+ * @brief print hex string of bytes of message
+ * @param frame Pointer to de1_shot_frame_t structure
+ * @param buf Buffer with length of de1_shot_frame * 3 = 8 * 3 = 24 bytes
+ */
+void de1_shot_frame_print_hex(de1_shot_frame_t *frame, char *buf)
+{
+    char *bytes = (char *)frame;
+    char *template = "%02X %02X %02X %02X %02X %02X %02X %02X";
+    snprintf(buf, 250, template,
+             bytes[0],
+             bytes[1],
+             bytes[2],
+             bytes[3],
+             bytes[4],
+             bytes[5],
+             bytes[6],
+             bytes[7]);
 }
 
 uint8_t sf_get_frame_to_write(de1_shot_frame_t *self)
@@ -185,10 +209,10 @@ void sf_set_trigger_val(de1_shot_frame_t *self, double v)
 
 uint16_t sf_get_max_vol(de1_shot_frame_t *self)
 {
-    return ntohs(self->max_vol);
+    return ntohs(self->max_vol) & 1023; // bottom 10 bits. 0x3ff = 1023 dec
 }
 
 void sf_set_max_vol(de1_shot_frame_t *self, uint16_t v)
 {
-    self->max_vol = htons(v & 0x3ff); // bottom 10 bits. 0x3ff = 1023 dec
+    self->max_vol = htons(v | 0x400);
 }

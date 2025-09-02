@@ -33,13 +33,13 @@ void sim_init()
     }
     for (int i = 0; i < MAXFRAMES; i++)
     {
-        shot_frames[i].frame_flag = 0;
-        shot_frames[i].frame_len = 0;
-        shot_frames[i].frame_to_write = 0;
-        shot_frames[i].max_vol = 0;
-        shot_frames[i].set_val = 0;
-        shot_frames[i].temp = 0;
-        shot_frames[i].trigger_val = 0;
+        sf_set_frame_flag(&shot_frames[i], 0);
+        sf_set_frame_len(&shot_frames[i], 0);
+        sf_set_frame_to_write(&shot_frames[i], 0);
+        sf_set_max_vol(&shot_frames[i], 0);
+        sf_set_set_val(&shot_frames[i], 0);
+        sf_set_temp(&shot_frames[i], 0);
+        sf_set_trigger_val(&shot_frames[i], 0);
     }
     shot_desc.header_v = 0;
     shot_desc.no_frames = 0;
@@ -87,9 +87,9 @@ void sim_set_shot_desc(uint8_t number_of_frames)
 {
     if (sim_lock(1000))
     {
-        shot_desc.header_v = 1;
-        shot_desc.no_frames = number_of_frames;
-        shot_desc.no_preinfuse_frames = 1;
+        shot_desc_init(&shot_desc);
+        shot_desc_set_frame_count(&shot_desc, number_of_frames);
+        shot_desc_set_preinfuse_frame_count(&shot_desc, 1);
         xSemaphoreGive(sim_sem);
     }
 }
@@ -110,7 +110,7 @@ void sim_add_frame(de1_shot_frame_t *frame, int frame_no)
 
 static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *shot_info)
 {
-    si_set_frame_number(shot_info, frame->frame_to_write);
+    si_set_frame_number(shot_info, sf_get_frame_to_write(frame));
     si_set_group_flow(shot_info, 0);
     si_set_group_pressure(shot_info, 0);
     if (frame->frame_flag & FLAG_CTRLF)
@@ -121,7 +121,7 @@ static void make_shot_info_from_frame(de1_shot_frame_t *frame, de1_shot_info_t *
     {
         ESP_LOGI(TAG, "---- sf_get_set_val(frame) = %.4f", sf_get_set_val(frame));
         si_set_group_pressure(shot_info, sf_get_set_val(frame) - .3);
-        ESP_LOGI(TAG, "     shot_info->group_pressure = %d", shot_info->group_pressure);
+        ESP_LOGI(TAG, "     shot_info->group_pressure = %.1f", si_get_group_pressure(shot_info));
     }
     si_set_head_temp(shot_info, sf_get_temp(frame));
     si_set_mix_temp(shot_info, sf_get_temp(frame) + 1);

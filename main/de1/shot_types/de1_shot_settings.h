@@ -138,19 +138,3 @@ void shot_settings_set_target_espresso_vol(de1_shot_settings_t *settings, uint8_
  */
 void shot_settings_set_target_group_temp(de1_shot_settings_t *settings, double value);
 
-// =============================================================================
-// UTILITY FUNCTION DECLARATIONS
-// =============================================================================
-
-/**
- * @brief Initialize shot settings structure with default values (all zeros)
- * @param settings Pointer to de1_shot_settings_t structure to initialize
- */
-void shot_settings_init(de1_shot_settings_t *settings);
-
-/**
- * @brief Copy settings from source to destination structure
- * @param dest Pointer to destination de1_shot_settings_t structure
- * @param src Pointer to source de1_shot_settings_t structure
- */
-void shot_settings_copy(de1_shot_settings_t *dest, const de1_shot_settings_t *src);

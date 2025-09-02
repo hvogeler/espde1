@@ -27,6 +27,8 @@ typedef struct __attribute__((packed))
 void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_step_t *step);
 void de1_send_shot_frame(de1_shot_frame_t *frame);
 char *de1_shot_frame_print(de1_shot_frame_t *frame);
+void de1_shot_frame_print_hex(de1_shot_frame_t *frame, char *buf);
+
 de1_shot_frame_t makeNullFrame(uint8_t frame_number);
 uint8_t sf_get_frame_to_write(de1_shot_frame_t *self);
 void sf_set_frame_to_write(de1_shot_frame_t *self, uint8_t v);
