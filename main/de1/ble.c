@@ -470,15 +470,20 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 ESP_LOGI(TAG, "shot_info notification: state = %s/%s, handle = %d", de1_state_to_string(state), de1_substate_to_string(substate), p_data->notify.handle);
                 if (lvgl_port_lock(100))
                 {
-                    sp_set_timer_value(si_get_timer(shot_info));
+                    sp_set_timer_value(0);
                     sp_set_group_value(si_get_head_temp(shot_info));
                     sp_set_mix_value(si_get_mix_temp(shot_info));
+                    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_READY)
+                    {
+                        sp_set_timer_value(si_get_timer(shot_info) / 100);
+                    }
+
                     if (state == DE1_STATE_ESPRESSO && substate == DE1_SUBSTATE_POURING)
                     {
                         sp_set_flow_value(si_get_group_flow(shot_info));
                         sp_set_pressure_value(si_get_group_pressure(shot_info));
                         sp_set_weight_value(22.0);
-                        sp_set_timer_value(si_get_timer(shot_info));
+                        sp_set_timer_value(si_get_timer(shot_info) / 100);
 
                         data_record_t d = {
                             .group_temp = si_get_head_temp(shot_info) * 10,

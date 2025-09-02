@@ -4,6 +4,7 @@
 #include "../../de1/profile_content.h"
 #include "../../de1/de1_machine.h"
 #include "../components/view_field.h"
+#include <math.h>
 
 #include "../colors.h"
 
@@ -109,7 +110,8 @@ void sp_set_weight_value(double v)
 
 void sp_set_timer_value(double v)
 {
-    view_field_set_value(cfg_timer.value_child, NULL, &v, "s");
+    double tmp = round(v);
+    view_field_set_value(cfg_timer.value_child, NULL, &tmp, "s");
 }
 
 void sp_click_state_cb(lv_event_t *e)
