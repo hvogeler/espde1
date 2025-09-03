@@ -112,10 +112,10 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 
     // Configure Y-axis ranges
     lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 0, 1000); // For series_group_temp (20-100)
-    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);    // For series_group_flow and series_group_pressure (0-10)
+    lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 120);    // For series_group_flow and series_group_pressure (0-10)
 
     // Configure chart appearance
-    lv_chart_set_div_line_count(chart, 11, 10); // More divisions for better readability with dual scales
+    lv_chart_set_div_line_count(chart, 13, 10); // More divisions for better readability with dual scales
     lv_obj_set_style_width(chart, 0, LV_PART_INDICATOR);
     lv_obj_set_style_height(chart, 0, LV_PART_INDICATOR);
 
@@ -143,8 +143,8 @@ lv_obj_t *create_y_axis(lv_obj_t *parent, lv_obj_t *chart)
     yaxis = lv_scale_create(parent);
     lv_scale_set_mode(yaxis, LV_SCALE_MODE_VERTICAL_RIGHT);
     lv_scale_set_label_show(yaxis, true);
-    lv_scale_set_range(yaxis, 0, 10);
-    lv_scale_set_total_tick_count(yaxis, 11);
+    lv_scale_set_range(yaxis, 0, 12);
+    lv_scale_set_total_tick_count(yaxis, 13);
     lv_scale_set_major_tick_every(yaxis, 1);
     lv_obj_set_style_length(yaxis, 5, LV_PART_ITEMS);
     lv_obj_set_style_length(yaxis, 10, LV_PART_INDICATOR);

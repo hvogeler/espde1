@@ -5,6 +5,8 @@
 #include "../../de1/de1_machine.h"
 #include "../components/view_field.h"
 #include <math.h>
+// #include "../../shot_types/de1_shot_settings.h"
+#include "../../de1/shot_types/de1_shot_settings.h"
 
 #include "../colors.h"
 
@@ -124,6 +126,16 @@ void sp_click_state_cb(lv_event_t *e)
         {
             de1_machine_unlock();
             de1_machine_get_ready();
+            vTaskDelay(pdMS_TO_TICKS(1000));
+
+            de1_read_shot_settings();
+
+            de1_shot_settings_t shot_settings;
+            de1_shot_settings_new(&shot_settings);
+            de1_send_shot_settings(&shot_settings); // BLE 0xA00B
+
+            de1_read_shot_settings();
+
             return;
         }
         else

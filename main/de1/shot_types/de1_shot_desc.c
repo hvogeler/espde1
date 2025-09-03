@@ -12,12 +12,18 @@ extern struct gattc_profile_inst gl_profile_tab[];
 
 void de1_send_shot_desc(de1_shot_desc_t *desc)
 {
+    de1_charac_t *charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_DESC);
+    if (charac == NULL)
+    {
+        ESP_LOGE(TAG, "shot_desc characteristic not found");
+        return;
+    }
     char *log = de1_shot_desc_print(desc);
     ESP_LOGI(TAG, "Sending shot description %s to DE1", log);
     heap_caps_free(log);
 
 #if ENABLE_BLE_CONNECT
-    de1_ble_write_char((uint8_t *)&desc, sizeof(de1_shot_desc_t), gl_profile_tab[PROFILE_A_APP_ID].shot_desc_char_handle);
+    de1_ble_write_char((uint8_t *)desc, sizeof(de1_shot_desc_t), charac->handle);
 #endif
 }
 

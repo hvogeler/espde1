@@ -223,16 +223,18 @@ void profile_send(profile_t *prof)
     cJSON *pc_json = pc_json_from_str(prof->content);
     profile_content_t *pc = pc_from_json(pc_json);
 
+    de1_read_shot_settings();
     de1_shot_settings_t shot_settings;
     de1_shot_settings_new(&shot_settings);
     de1_send_shot_settings(&shot_settings); // BLE 0xA00B
-    vTaskDelay(pdMS_TO_TICKS(100));
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    de1_read_shot_settings();
 
     // Make and send shot description header
     de1_shot_desc_t shot_desc;
     shot_desc_init(&shot_desc);
     shot_desc_set_frame_count(&shot_desc, pc->step_count);
-    shot_desc_set_preinfuse_frame_count(&shot_desc, 1);
+    shot_desc_set_preinfuse_frame_count(&shot_desc, 0);
     shot_desc_set_min_pressure(&shot_desc, 0);
     shot_desc_set_max_flow(&shot_desc, 6);
     de1_send_shot_desc(&shot_desc); // BLE 0xA00F
@@ -250,7 +252,6 @@ void profile_send(profile_t *prof)
         de1_shot_frame_t frame;
         de1_shot_frame_new(&frame, i, pc->steps[i]);
         de1_send_shot_frame(&frame); // BLE 0xA010
-        vTaskDelay(pdMS_TO_TICKS(100));
 #if SIMULATE_SHOT_INFO
         sim_add_frame(&frame, i);
 #endif

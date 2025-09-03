@@ -11,9 +11,15 @@ extern struct gattc_profile_inst gl_profile_tab[];
 void de1_set_state(de1_state_t state)
 {
     ESP_LOGI(TAG, "Sending %04X to DE1", state);
+    de1_charac_t *charac = find_characteristic_by_uuid(DE1_CHARAC_STATE);
+    if (charac == NULL)
+    {
+        ESP_LOGE(TAG, "state characteristic not found");
+        return;
+    }
 
 #if ENABLE_BLE_CONNECT
-    de1_ble_write_char((uint8_t *)&state, 1, gl_profile_tab[PROFILE_A_APP_ID].state_char_handle);
+    de1_ble_write_char((uint8_t *)&state, 1, charac->handle);
 #endif
 }
 

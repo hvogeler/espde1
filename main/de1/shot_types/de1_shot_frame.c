@@ -96,8 +96,14 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 
 void de1_send_shot_frame(de1_shot_frame_t *frame)
 {
+    de1_charac_t *charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_FRAME);
+    if (charac == NULL)
+    {
+        ESP_LOGE(TAG, "shot_frame characteristic not found");
+        return;
+    }
     char *frame_log = de1_shot_frame_print(frame);
-    ESP_LOGI(TAG, "Sending shot frame %s to DE1, char handle %d", frame_log, gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
+    ESP_LOGI(TAG, "Sending shot frame %s to DE1, char handle %d", frame_log, charac->handle);
     heap_caps_free(frame_log);
 
     char buf[30] = {0};
@@ -105,7 +111,7 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
     ESP_LOGI(TAG, "  HEX: %s", buf);
 
 #if ENABLE_BLE_CONNECT
-    de1_ble_write_char((uint8_t *)&frame, sizeof(de1_shot_frame_t), gl_profile_tab[PROFILE_A_APP_ID].shot_frame_char_handle);
+    de1_ble_write_char((uint8_t *)frame, sizeof(de1_shot_frame_t), charac->handle);
 #endif
 }
 

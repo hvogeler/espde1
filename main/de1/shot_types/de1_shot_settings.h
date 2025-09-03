@@ -16,6 +16,7 @@ typedef struct __attribute__((packed))
 
 void de1_shot_settings_new(de1_shot_settings_t *settings);
 void de1_send_shot_settings(de1_shot_settings_t *settings);
+void de1_read_shot_settings();
 char *de1_shot_settings_print(de1_shot_settings_t *settings);
 
 // =============================================================================
@@ -137,4 +138,3 @@ void shot_settings_set_target_espresso_vol(de1_shot_settings_t *settings, uint8_
  * @param value Target group temperature to set
  */
 void shot_settings_set_target_group_temp(de1_shot_settings_t *settings, double value);
-
