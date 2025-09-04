@@ -227,7 +227,7 @@ void profile_send(profile_t *prof)
     de1_shot_settings_t shot_settings;
     de1_shot_settings_new(&shot_settings);
     de1_send_shot_settings(&shot_settings); // BLE 0xA00B
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    vTaskDelay(pdMS_TO_TICKS(100));
     de1_read_shot_settings();
 
     // Make and send shot description header

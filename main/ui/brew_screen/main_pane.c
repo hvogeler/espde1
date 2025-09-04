@@ -199,7 +199,9 @@ void make_profile_buttons(const int *profile_indexes, int len)
             lv_obj_set_width(lbl, lv_pct(95));
             lv_obj_set_style_bg_color(lbl, lv_color_hex(btn_color), LV_PART_MAIN);
             lv_obj_set_style_pad_all(lbl, 0, LV_PART_MAIN);
-            lv_label_set_text(lbl, prof->name);
+            char *prof_name = extract_filename(prof->name);
+            lv_label_set_text(lbl, prof_name);
+            free(prof_name);
             lv_label_set_long_mode(lbl, LV_LABEL_LONG_MODE_WRAP);
             lv_obj_center(lbl);
             profile_btns[++last_profile_btns_idx] = btn;
