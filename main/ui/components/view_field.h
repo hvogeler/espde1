@@ -15,4 +15,4 @@ typedef struct
 } view_field_config_t;
 
 void view_field_create(lv_obj_t *parent, view_field_config_t *);
-void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit);
+void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit, char *ptempl);

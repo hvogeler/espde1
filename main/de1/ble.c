@@ -58,6 +58,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 
 static char *TAG = "de1_ble";
 
+static de1_state_t previous_state = DE1_STATE_IDLE;
+
 // The UUID of the service containing characteristics: 0000a000-0000-1000-8000-00805f9b34fb
 
 // The UUID of the set chatacteristic:                 000036f5-0000-1000-8000-00805f9b34fb
@@ -419,82 +421,25 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 else
                 {
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_STATE);
-                    // uint16_t tmp_handle = 0;
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE, &tmp_handle));
-                    // de1_charac_t *tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_STATE);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set state charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_STATE_INFO);
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_STATE_INFO, &tmp_handle));
-                    // tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_STATE_INFO);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set stateinfo charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_INFO);
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_INFO, &tmp_handle));
-                    // tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_INFO);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set shot_char_handle charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_SETTINGS);
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_SETTINGS, &tmp_handle));
-                    // tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_SETTINGS);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set shot_settings_char_handle charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_FRAME);
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_FRAME, &tmp_handle));
-                    // tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_FRAME);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set shot_frame_char_handle charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
-
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_DESC);
-                    // ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, DE1_CHARAC_SHOT_DESC, &tmp_handle));
-                    // tmp_charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_DESC);
-                    // if (tmp_charac)
-                    // {
-                    //     tmp_charac->handle = tmp_handle;
-                    // }
-                    // ESP_LOGI(TAG, "set shot_desc_char_handle charac handle: %d, gattc_if: %d", tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     // Get Notification Characteristic (that sends the machine state)
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
                         find_characteristic_by_uuid(DE1_CHARAC_STATE_INFO)->handle);
-                    // gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle);
 
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
                         find_characteristic_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
-                    // ESP_LOGI(TAG, "notify charac handle: %d, gattc_if: %d", gl_profile_tab[PROFILE_A_APP_ID].notify_char_handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
 
                     init_de1();
-                    /*  Every service have only one char in our 'ESP_GATTS_DEMO' demo, so we used first 'char_elem_result' */
-                    // if (count > 0 && (char_elem_result[0].properties & ESP_GATT_CHAR_PROP_BIT_NOTIFY))
-                    // {
-                    //     gl_profile_tab[PROFILE_A_APP_ID].char_handle = char_elem_result[0].char_handle;
-                    //     esp_ble_gattc_register_for_notify(gattc_if, gl_profile_tab[PROFILE_A_APP_ID].remote_bda, char_elem_result[0].char_handle);
-                    // }
                 }
-                /* free char_elem_result */
                 free(char_elem_result);
             }
             else
@@ -531,7 +476,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
                 if (de1_machine_lock(1000, "ble-1"))
                 {
-                    de1_machine_set_state(buf[0]);
+                    de1_state_change_t chg = de1_machine_set_state(buf[0]);
                     de1_machine_set_substate(buf[1]);
                     de1_machine_unlock();
                 }
@@ -562,10 +507,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 
                     if (state == DE1_STATE_ESPRESSO)
                     {
+                        if (previous_state != state)
+                        {
+                            cleanup_realtime_chart();
+                        }
                         shot_info_dump(shot_info);
                         sp_set_flow_value(si_get_group_flow(shot_info));
                         sp_set_pressure_value(si_get_group_pressure(shot_info));
-                        sp_set_weight_value(22.0);
+                        sp_set_weight_value(1.0);
                         sp_set_timer_value(si_get_timer(shot_info) / 100);
 
                         data_record_t d = {
@@ -575,6 +524,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         };
                         update_chart_data(d);
                     }
+                    previous_state = state;
                     lvgl_port_unlock();
                 }
             }

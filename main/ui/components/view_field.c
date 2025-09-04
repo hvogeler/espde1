@@ -58,12 +58,13 @@ void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
     cfg->value_child = field_value;
 }
 
-void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit)
+void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit, char *ptempl)
 {
+    char *templ = ptempl ? ptempl : "%.1f";
     char buf[32];
     if (num_value)
     {
-        snprintf(buf, sizeof(buf), "%.1f", *num_value);
+        snprintf(buf, sizeof(buf), templ, *num_value);
         if (field)
         {
 

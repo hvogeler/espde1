@@ -138,9 +138,17 @@ de1_machine_t *de1_get_machine()
     return &de1_machine;
 }
 
-void de1_machine_set_state(de1_state_t state)
+de1_state_change_t de1_machine_set_state(de1_state_t new_state)
 {
-    de1_machine.state = state;
+    if (de1_machine.state != new_state)
+    {
+        de1_machine.state = new_state;
+        if (new_state == DE1_STATE_ESPRESSO)
+        {
+            return STATE_CHG_TO_ESPRESSO;
+        }
+    }
+    return STATE_CHG_NO_CHANGE;
 }
 
 void de1_machine_set_substate(de1_substate_t substate)

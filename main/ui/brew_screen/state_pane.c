@@ -95,33 +95,33 @@ static view_field_config_t cfg_timer = {
 
 void sp_set_group_value(double v)
 {
-    view_field_set_value(cfg_group.value_child, NULL, &v, "°");
+    view_field_set_value(cfg_group.value_child, NULL, &v, "°", "%.0f");
 }
 
 void sp_set_mix_value(double v)
 {
-    view_field_set_value(cfg_mix.value_child, NULL, &v, "°");
+    view_field_set_value(cfg_mix.value_child, NULL, &v, "°", "%.0f");
 }
 
 void sp_set_flow_value(double v)
 {
-    view_field_set_value(cfg_flow.value_child, NULL, &v, NULL);
+    view_field_set_value(cfg_flow.value_child, NULL, &v, NULL, NULL);
 }
 
 void sp_set_pressure_value(double v)
 {
-    view_field_set_value(cfg_pressure.value_child, NULL, &v, NULL);
+    view_field_set_value(cfg_pressure.value_child, NULL, &v, NULL, NULL);
 }
 
 void sp_set_weight_value(double v)
 {
-    view_field_set_value(cfg_weight.value_child, NULL, &v, "g");
+    view_field_set_value(cfg_weight.value_child, NULL, &v, "g", "%.0f");
 }
 
 void sp_set_timer_value(double v)
 {
     double tmp = round(v);
-    view_field_set_value(cfg_timer.value_child, NULL, &tmp, "s");
+    view_field_set_value(cfg_timer.value_child, NULL, &tmp, "s", "%.0f");
 }
 
 void sp_click_state_cb(lv_event_t *e)
@@ -173,22 +173,22 @@ void sp_make_state_pane(lv_obj_t *parent)
     lv_obj_set_style_radius(pane_state, 0, 0);
 
     view_field_create(pane_state, &cfg_mix);
-    view_field_set_value(cfg_mix.value_child, cfg_mix.str_value, cfg_mix.num_value, cfg_mix.unit);
+    view_field_set_value(cfg_mix.value_child, cfg_mix.str_value, cfg_mix.num_value, cfg_mix.unit, "%.0f");
 
     view_field_create(pane_state, &cfg_group);
-    view_field_set_value(cfg_group.value_child, cfg_group.str_value, cfg_group.num_value, cfg_group.unit);
+    view_field_set_value(cfg_group.value_child, cfg_group.str_value, cfg_group.num_value, cfg_group.unit, "%.0f");
 
     view_field_create(pane_state, &cfg_flow);
-    view_field_set_value(cfg_flow.value_child, cfg_flow.str_value, cfg_flow.num_value, cfg_flow.unit);
+    view_field_set_value(cfg_flow.value_child, cfg_flow.str_value, cfg_flow.num_value, cfg_flow.unit, "%.0f");
 
     view_field_create(pane_state, &cfg_pressure);
-    view_field_set_value(cfg_pressure.value_child, cfg_pressure.str_value, cfg_pressure.num_value, cfg_pressure.unit);
+    view_field_set_value(cfg_pressure.value_child, cfg_pressure.str_value, cfg_pressure.num_value, cfg_pressure.unit, "%.0f");
 
     view_field_create(pane_state, &cfg_weight);
-    view_field_set_value(cfg_weight.value_child, cfg_weight.str_value, cfg_weight.num_value, cfg_weight.unit);
+    view_field_set_value(cfg_weight.value_child, cfg_weight.str_value, cfg_weight.num_value, cfg_weight.unit, "%.0f");
 
     view_field_create(pane_state, &cfg_timer);
-    view_field_set_value(cfg_timer.value_child, cfg_timer.str_value, cfg_timer.num_value, cfg_timer.unit);
+    view_field_set_value(cfg_timer.value_child, cfg_timer.str_value, cfg_timer.num_value, cfg_timer.unit, "%.0f");
 
     // view_field_create(pane_state, &cfg_state);
     // view_field_set_value(cfg_state.value_child, cfg_state.str_value, cfg_state.num_value, cfg_state.unit);

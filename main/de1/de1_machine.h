@@ -13,13 +13,19 @@ typedef struct
     double hot_water_temp;
 } de1_machine_t;
 
+typedef enum
+{
+    STATE_CHG_NO_CHANGE,
+    STATE_CHG_TO_ESPRESSO,
+} de1_state_change_t;
+
 bool de1_machine_lock(int timeout_ms, char *);
 void de1_machine_unlock();
 de1_machine_t *de1_get_machine();
 void de1_set_flush_seconds(double seconds);
 void de1_set_hot_water_temp(double temp);
 void de1_set_steam_flow(double);
-void de1_machine_set_state(de1_state_t state);
+de1_state_change_t de1_machine_set_state(de1_state_t state);
 void de1_machine_set_substate(de1_substate_t substate);
 void de1_machine_set_head_temp(double temp);
 esp_err_t de1_machine_get_ready();
