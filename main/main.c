@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "display/wavesharelcd7/display_init.h"
+#include "ui/ui_actor.h"
 #include "ui/navi.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
@@ -64,7 +65,13 @@ static void monitor_de1_state_task(void *pv_params)
             {
                 if (is_ble_toggled)
                 {
-                    header_set_connected(is_ble_connected);
+                    uia_cmd_t cmd;
+                    uia_cmd_init(&cmd);
+                    cmd.caller = "main-1";
+                    cmd.data = &is_ble_connected;
+                    uia_send(&cmd);
+
+                    // header_set_connected(is_ble_connected);
                 }
                 if (de1_machine->state == DE1_STATE_IDLE)
                 {
@@ -95,6 +102,8 @@ void app_main(void)
 
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_worker_init());
+
+    ESP_ERROR_CHECK(uia_init());
 
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
@@ -144,6 +153,10 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(10000));
         // heap_trace_dump();
         ESP_LOGI(TAG, "Free heap: %lu bytes", esp_get_free_heap_size());
+        uia_cmd_t cmd;
+        uia_cmd_init(&cmd);
+        cmd.caller = "main";
+        uia_send(&cmd);
         // stack size dump
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));

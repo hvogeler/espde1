@@ -1,0 +1,176 @@
+#include "ui_actor.h"
+#include "esp_log.h"
+#include "esp_lvgl_port.h"
+#include "components/header.h"
+
+static const char *TAG = "uia";
+
+static TaskHandle_t uia_task_handle = NULL;
+static SemaphoreHandle_t uia_actor_sem = NULL;
+
+static QueueHandle_t uia_cmdq = NULL;
+
+uia_cmd_t *uia_cmd_new()
+{
+    uia_cmd_t *cmd;
+    cmd = heap_caps_malloc(sizeof(uia_cmd_t), MALLOC_CAP_SPIRAM);
+    cmd->operation = UIA_WRITE;
+    cmd->target = UIA_HEADER_CONNECTED;
+    cmd->data = NULL;
+    cmd->caller = NULL;
+    return cmd;
+}
+
+void uia_cmd_init(uia_cmd_t *cmd)
+{
+    cmd->operation = UIA_WRITE;
+    cmd->target = UIA_HEADER_CONNECTED;
+    cmd->data = NULL;
+    cmd->caller = NULL;
+}
+
+static void uia_actor_task(void *params);
+
+esp_err_t uia_init()
+{
+    if (uia_actor_sem)
+    {
+        ESP_LOGE(TAG, "uia_actor already initialized");
+        return ESP_FAIL;
+    }
+    uia_actor_sem = xSemaphoreCreateBinary();
+    uia_cmdq = xQueueCreate(10, sizeof(uia_cmd_t));
+    if (uia_cmdq == NULL)
+    {
+        ESP_LOGE(TAG, "Failed to create sd command queue");
+        goto except;
+    }
+
+    BaseType_t result = xTaskCreate(
+        uia_actor_task,
+        "uia_actor_task",
+        4 * 1024,
+        NULL,
+        5,
+        &uia_task_handle);
+
+    if (result != pdPASS)
+    {
+        ESP_LOGE(TAG, "Failed to start uia actor task");
+        goto except;
+    }
+    ESP_LOGI(TAG, "uia actor started");
+    return ESP_OK;
+except:
+    vSemaphoreDelete(uia_actor_sem);
+    vQueueDelete(uia_cmdq);
+    return ESP_FAIL;
+}
+
+void uia_cmd_delete(uia_cmd_t *cmd)
+{
+    if (cmd)
+    {
+        if (cmd->data)
+        {
+            heap_caps_free(cmd->data);
+        }
+        heap_caps_free(cmd);
+    }
+}
+
+esp_err_t uia_send(uia_cmd_t *cmd)
+{
+    if (!cmd)
+    {
+        ESP_LOGE(TAG, "uia_send - cmd is NULL");
+        return ESP_FAIL;
+    }
+    if (uia_cmdq)
+    {
+        char *log = uia_cmd_print(cmd);
+        ESP_LOGI(TAG, "Sending command %s", log);
+        free(log);
+        if (xQueueSend(uia_cmdq, cmd, pdMS_TO_TICKS(1000)) != pdTRUE)
+        {
+            ESP_LOGE(TAG, "Sending uia_cmd failed");
+            return ESP_FAIL;
+        }
+    }
+    else
+    {
+        ESP_LOGE(TAG, "cmdq not initialized");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
+static void uia_actor_task(void *params)
+{
+    uia_cmd_t cmd;
+    while (1)
+    {
+        ESP_LOGI(TAG, "Waiting for uia command...");
+        if (xQueueReceive(uia_cmdq, &cmd, portMAX_DELAY) == pdTRUE)
+        {
+            ESP_LOGI(TAG, "Received uia command %s from %s for %s", uia_op_to_string(cmd.operation), cmd.caller ? cmd.caller : "unknown", uia_target_to_string(cmd.target));
+            switch (cmd.target)
+            {
+            case UIA_HEADER_CONNECTED:
+                bool *is_ble_connected = (bool *)cmd.data;
+                header_set_connected(is_ble_connected);
+                break;
+            case UIA_PROFILE_PANE:
+                break;
+            }
+        }
+    }
+}
+
+// Return the uia operation name as a string. Must not be free'd
+char *uia_op_to_string(uia_op_t op)
+{
+    {
+        char *str = "Unknown";
+        switch (op)
+        {
+        case UIA_WRITE:
+            str = "WRITE";
+            break;
+        }
+        return str;
+    }
+}
+
+// Return the uia target name as a string. Must not be free'd
+char *uia_target_to_string(uia_target_t tgt)
+{
+    {
+        char *str = "Unknown";
+        switch (tgt)
+        {
+        case UIA_HEADER_CONNECTED:
+            str = "HEADER_CONNECTED";
+            break;
+        case UIA_PROFILE_PANE:
+            str = "PROFILE_PANE";
+            break;
+        }
+        return str;
+    }
+}
+
+char *uia_cmd_print(uia_cmd_t *cmd)
+{
+    char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
+    char *template = "{\n"
+                     "   operation : %s \n"
+                     "   target    : %s \n"
+                     "   caller    : %s \n"
+                     "}\n";
+    snprintf(buf, 250, template,
+             uia_op_to_string(cmd->operation),
+             uia_target_to_string(cmd->target),
+             cmd->caller ? cmd->caller : "unknown");
+    return buf;
+}

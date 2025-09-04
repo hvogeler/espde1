@@ -1,0 +1,31 @@
+#pragma once
+#include "esp_heap_caps.h"
+
+typedef enum
+{
+    UIA_WRITE,
+} uia_op_t;
+
+typedef enum
+{
+    UIA_HEADER_CONNECTED,
+    UIA_PROFILE_PANE,
+} uia_target_t;
+
+typedef struct
+{
+    uia_op_t operation;
+    uia_target_t target;
+    char *caller;
+    void *data;
+} uia_cmd_t;
+
+esp_err_t uia_init();
+char *uia_op_to_string(uia_op_t op);
+char *uia_target_to_string(uia_target_t tgt);
+char *uia_cmd_print(uia_cmd_t *cmd);
+
+void uia_cmd_init(uia_cmd_t *cmd);
+void uia_cmd_delete(uia_cmd_t *cmd);
+esp_err_t uia_send(uia_cmd_t *cmd);
+uia_cmd_t *uia_cmd_new();

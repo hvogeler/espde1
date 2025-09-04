@@ -3,6 +3,7 @@ idf_component_register(
         "main.c"
         "util.c"
         "display/wavesharelcd7/display_init.c"
+        "ui/ui_actor.c"
         "ui/navi.c"
         "ui/profile_selection.c"
         "ui/brew_screen/main_pane.c"
