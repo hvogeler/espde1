@@ -10,7 +10,7 @@
 static const char *TAG = "shot_chart";
 
 // Chart configuration
-#define MAX_DATA_POINTS 150
+#define MAX_DATA_POINTS 2000
 #define UPDATE_INTERVAL_MS 1000
 
 // Global variables
@@ -23,14 +23,18 @@ lv_coord_t validate_primary_axis_value(lv_coord_t value);
 lv_coord_t validate_secondary_axis_value(lv_coord_t value);
 
 // Data storage for each series
-static lv_coord_t group_temp_data[MAX_DATA_POINTS];
-static lv_coord_t group_pressure_data[MAX_DATA_POINTS];
-static lv_coord_t group_flow_data[MAX_DATA_POINTS];
+// static lv_coord_t group_temp_data[MAX_DATA_POINTS];
+// static lv_coord_t group_pressure_data[MAX_DATA_POINTS];
+// static lv_coord_t group_flow_data[MAX_DATA_POINTS];
+static lv_coord_t *group_temp_data = NULL;
+static lv_coord_t *group_pressure_data = NULL;
+static lv_coord_t *group_flow_data = NULL;
 
 // Function to update chart with new data
 void update_chart_data(data_record_t new_record)
 {
-    if (!chart) {
+    if (!chart)
+    {
         return;
     }
     if (data_count < MAX_DATA_POINTS)
@@ -77,6 +81,15 @@ void update_chart_data(data_record_t new_record)
 // Function to create and setup the chart
 lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 {
+    group_temp_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
+    group_pressure_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
+    group_flow_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
+    if (!group_temp_data || !group_pressure_data || !group_flow_data)
+    {
+        ESP_LOGE(TAG, "Can not allocate memory for chart data points - %d bytes", MAX_DATA_POINTS * sizeof(lv_coord_t) * 3);
+        return NULL;
+    }
+
     // Create the chart object
     chart = lv_chart_create(parent);
     if (!chart)
