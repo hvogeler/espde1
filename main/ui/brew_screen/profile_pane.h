@@ -2,7 +2,8 @@
 #include "lvgl.h"
 #include "../../de1/profile_content.h"
 
-typedef enum {
+typedef enum
+{
     FIELD_TGT_WEIGHT_MINUS,
     FIELD_TGT_WEIGHT_PLUS,
     FIELD_BREW_TEMP_MINUS,
@@ -15,6 +16,6 @@ typedef enum {
     FIELD_HOT_WATER_PLUS,
 } field_id_t;
 
-
 void display_active_profile(profile_content_t *pc);
 void make_profile_pane(lv_obj_t *parent);
+void pp_set_state_value(char *);

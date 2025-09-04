@@ -6,6 +6,7 @@
 #include "display/wavesharelcd7/display_init.h"
 #include "ui/navi.h"
 #include "ui/brew_screen/state_pane.h"
+#include "ui/brew_screen/profile_pane.h"
 #include "sdcard/util.h"
 #include "sdcard/worker.h"
 #include "de1/profile.h"
@@ -19,7 +20,9 @@
 #include "global_constants.h"
 #include "de1/shot_info_simulator.h"
 
+// TODO: centralize UI updates into an actor task using queues
 // TODO: Turn on the machine (into idle/ready state) when starting the program
+// TODO: "Not Connected" in header does not turn off if the machine is turned on later
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
 // TODO: send profile to machine
 // TODO: Only draw chart when machine is pouring, however modify shot_pane group and mix temp
@@ -64,11 +67,11 @@ static void monitor_de1_state_task(void *pv_params)
                 }
                 if (de1_machine->state == DE1_STATE_IDLE)
                 {
-                    sp_set_state_value(de1_substate_to_string(de1_machine->substate));
+                    pp_set_state_value(de1_substate_to_string(de1_machine->substate));
                 }
                 else
                 {
-                    sp_set_state_value(de1_state_to_string(de1_machine->state));
+                    pp_set_state_value(de1_state_to_string(de1_machine->state));
                 }
                 lvgl_port_unlock();
             }

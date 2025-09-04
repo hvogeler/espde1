@@ -1,9 +1,9 @@
 #include "shot_info_simulator.h"
 #include "shot_types/de1_shot_desc.h"
 #include "shot_types/de1_shot_info.h"
+#include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/state_pane.h"
 #include "freertos/FreeRTOS.h"
-// #include "freertos/task.h"
 #include "freertos/queue.h"
 #include "esp_lvgl_port.h"
 #include "../ui/components/shot_chart.h"
@@ -167,7 +167,7 @@ void sim_simulator_task(void *param)
 
                     if (lvgl_port_lock(1000))
                     {
-                        sp_set_state_value("READY");
+                        pp_set_state_value("READY");
                         sp_set_mix_value(si_get_mix_temp(&shot_info));
                         sp_set_group_value(si_get_head_temp(&shot_info));
                         sp_set_flow_value(si_get_group_flow(&shot_info));

@@ -5,10 +5,10 @@
 #include "../../de1/de1_machine.h"
 #include "../components/view_field.h"
 #include <math.h>
-// #include "../../shot_types/de1_shot_settings.h"
 #include "../../de1/shot_types/de1_shot_settings.h"
-
 #include "../colors.h"
+
+#define FIELD_WITH (35)
 
 static const char *TAG = "profile_pane";
 extern lv_obj_t *pane_state = NULL;
@@ -25,6 +25,7 @@ static view_field_config_t cfg_state = {
     .num_value = NULL,
     .col = 0,
     .row = 0,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_group = {
@@ -34,6 +35,7 @@ static view_field_config_t cfg_group = {
     .unit = "°",
     .col = 0,
     .row = 1,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_mix = {
@@ -43,6 +45,7 @@ static view_field_config_t cfg_mix = {
     .unit = "°",
     .col = 0,
     .row = 1,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_flow = {
@@ -52,6 +55,7 @@ static view_field_config_t cfg_flow = {
     // .unit = "mL/s",
     .col = 2,
     .row = 0,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_pressure = {
@@ -61,6 +65,7 @@ static view_field_config_t cfg_pressure = {
     // .unit = "bar",
     .col = 2,
     .row = 0,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_weight = {
@@ -70,6 +75,7 @@ static view_field_config_t cfg_weight = {
     .unit = "g",
     .col = 2,
     .row = 0,
+    .width_in_pixel = FIELD_WITH,
 };
 
 static view_field_config_t cfg_timer = {
@@ -79,11 +85,13 @@ static view_field_config_t cfg_timer = {
     .unit = "s",
     .col = 2,
     .row = 0,
+    .width_in_pixel = FIELD_WITH,
 };
-void sp_set_state_value(char *v)
-{
-    view_field_set_value(cfg_state.value_child, v, NULL, NULL);
-}
+
+// void sp_set_state_value(char *v)
+// {
+//     view_field_set_value(cfg_state.value_child, v, NULL, NULL);
+// }
 
 void sp_set_group_value(double v)
 {
@@ -150,6 +158,7 @@ void sp_click_state_cb(lv_event_t *e)
 void sp_make_state_pane(lv_obj_t *parent)
 {
     pane_state = lv_obj_create(parent);
+    lv_obj_set_scrollbar_mode(pane_state, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_flex_flow(pane_state, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(pane_state, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_ALIGN_CENTER);
     // lv_obj_set_style_flex_grow(pane_state, 1, LV_PART_MAIN);
@@ -181,8 +190,8 @@ void sp_make_state_pane(lv_obj_t *parent)
     view_field_create(pane_state, &cfg_timer);
     view_field_set_value(cfg_timer.value_child, cfg_timer.str_value, cfg_timer.num_value, cfg_timer.unit);
 
-    view_field_create(pane_state, &cfg_state);
-    view_field_set_value(cfg_state.value_child, cfg_state.str_value, cfg_state.num_value, cfg_state.unit);
-    lv_obj_add_event_cb(cfg_state.value_child, sp_click_state_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_add_flag(cfg_state.value_child, LV_OBJ_FLAG_CLICKABLE);
+    // view_field_create(pane_state, &cfg_state);
+    // view_field_set_value(cfg_state.value_child, cfg_state.str_value, cfg_state.num_value, cfg_state.unit);
+    // lv_obj_add_event_cb(cfg_state.value_child, sp_click_state_cb, LV_EVENT_CLICKED, NULL);
+    // lv_obj_add_flag(cfg_state.value_child, LV_OBJ_FLAG_CLICKABLE);
 }

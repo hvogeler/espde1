@@ -13,6 +13,7 @@ lv_obj_t *pane_shot = NULL;
 void shot_make_pane(lv_obj_t *parent)
 {
     pane_shot = lv_obj_create(parent);
+    lv_obj_set_scrollbar_mode(pane_shot, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_style_flex_grow(pane_shot, 1, LV_PART_MAIN);
     lv_obj_set_style_pad_all(pane_shot, 5, LV_PART_MAIN);
     lv_obj_set_width(pane_shot, LV_PCT(100));

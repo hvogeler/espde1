@@ -5,6 +5,7 @@
 #include "../../de1/de1_machine.h"
 #include "../components/editable_field.h"
 #include "../colors.h"
+#include "../../de1/shot_types/de1_shot_settings.h"
 
 static const char *TAG = "profile_pane";
 extern lv_obj_t *pane_profile;
@@ -14,6 +15,9 @@ static lv_obj_t *brew_temp_value = NULL;
 static lv_obj_t *steam_flow_value = NULL;
 static lv_obj_t *hot_water_temp = NULL;
 static lv_obj_t *flush_seconds = NULL;
+static lv_obj_t *lbl_state = NULL;
+
+void pp_click_state_cb(lv_event_t *e);
 
 void field_btn_cb(lv_event_t *e)
 {
@@ -221,6 +225,66 @@ void make_profile_pane(lv_obj_t *parent)
         //     .field_btn_cb = field_btn_cb,
         // };
         // hot_water_temp = editable_field_create(pane_profile, &fc_hot_water);
+
+        // create state button
+        lv_obj_t *state_pane = lv_obj_create(pane_profile);
+        lv_obj_set_style_bg_color(state_pane, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+        lv_obj_set_style_opa(state_pane, LV_OPA_100, LV_PART_MAIN);
+        // lv_obj_set_style_bg_opa(state_pane, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_width(state_pane, lv_pct(100));
+        lv_obj_add_event_cb(state_pane, pp_click_state_cb, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_flag(state_pane, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_border_width(state_pane, 2, LV_PART_MAIN);
+        lv_obj_set_style_radius(state_pane, 5, 0);
+        lv_obj_set_style_border_color(state_pane, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+        lv_obj_set_flex_grow(state_pane, 1); // Grow to fill remaining space
+
+        lbl_state = lv_label_create(state_pane);
+        lv_obj_set_style_text_color(lbl_state, lv_color_hex(CLR_STATE), LV_PART_MAIN);
+        lv_obj_set_height(lbl_state, LV_SIZE_CONTENT);
+        lv_obj_set_width(lbl_state, LV_SIZE_CONTENT);
+        lv_obj_set_style_text_font(lbl_state, &lv_font_montserrat_14, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(lbl_state, 0, LV_PART_MAIN);
+        // lv_obj_set_style_text_align(lbl_state, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN); // Horizontal centering
+        lv_label_set_text(lbl_state, "--");
+        lv_obj_center(lbl_state);
+
         de1_machine_unlock();
+    }
+}
+
+void pp_set_state_value(char *state)
+{
+    lv_label_set_text_fmt(lbl_state, state);
+}
+
+void pp_click_state_cb(lv_event_t *e)
+{
+    ESP_LOGI(TAG, "state pressed");
+    if (de1_machine_lock(1000, "profile_pane-9"))
+    {
+        de1_machine_t *de1 = de1_get_machine();
+        if (de1->state == DE1_STATE_SLEEP)
+        {
+            de1_machine_unlock();
+            de1_machine_get_ready();
+            vTaskDelay(pdMS_TO_TICKS(1000));
+
+            de1_read_shot_settings();
+
+            de1_shot_settings_t shot_settings;
+            de1_shot_settings_new(&shot_settings);
+            de1_send_shot_settings(&shot_settings); // BLE 0xA00B
+
+            de1_read_shot_settings();
+
+            return;
+        }
+        else
+        {
+            de1_machine_unlock();
+            de1_set_state(DE1_STATE_SLEEP);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
     }
 }

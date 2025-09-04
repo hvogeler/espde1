@@ -23,6 +23,7 @@ void de1_set_state(de1_state_t state)
 #endif
 }
 
+// Return the substate name as a string. Must not be free'd
 char *de1_substate_to_string(de1_substate_t substate)
 {
     char *state_str = "Unknown";
@@ -56,6 +57,7 @@ char *de1_substate_to_string(de1_substate_t substate)
     return state_str;
 }
 
+// Return the state name as a string. Must not be free'd
 char *de1_state_to_string(de1_state_t state)
 {
     char *state_str = "Unknown";

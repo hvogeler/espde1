@@ -11,6 +11,7 @@ typedef struct
     int32_t row;
     lv_obj_t *lbl_child;
     lv_obj_t *value_child;
+    int width_in_pixel;
 } view_field_config_t;
 
 void view_field_create(lv_obj_t *parent, view_field_config_t *);

@@ -10,7 +10,7 @@
 static const char *TAG = "shot_chart";
 
 // Chart configuration
-#define MAX_DATA_POINTS 50
+#define MAX_DATA_POINTS 150
 #define UPDATE_INTERVAL_MS 1000
 
 // Global variables

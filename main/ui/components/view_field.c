@@ -39,6 +39,8 @@ void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
     // value
     lv_obj_t *field_value = lv_label_create(view_field);
     lv_obj_set_style_pad_all(field_value, 0, LV_PART_MAIN);
+    lv_obj_set_width(field_value, cfg->width_in_pixel);
+    lv_label_set_long_mode(field_value, LV_LABEL_LONG_CLIP);
     // lv_obj_set_style_margin_right(field_value, 10, LV_PART_MAIN);
     // lv_obj_set_style_margin_left(field_value, 10, LV_PART_MAIN);
     // lv_obj_set_style_border_color(field_value, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);

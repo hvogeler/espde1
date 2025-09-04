@@ -48,7 +48,10 @@
     "display_init.h": "c",
     "freertos.h": "c",
     "esp_lvgl_port.h": "c",
-    "esp_gatt_defs.h": "c"
+    "esp_gatt_defs.h": "c",
+    "shot_chart.h": "c",
+    "queue.h": "c",
+    "state_pane.h": "c"
   },
   "idf.flashType": "JTAG"
 }
