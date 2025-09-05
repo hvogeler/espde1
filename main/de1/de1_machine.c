@@ -7,31 +7,61 @@
 #include "cJSON.h"
 #include "esp_lvgl_port.h"
 #include "ui/brew_screen/state_pane.h"
+#include "ui/ui_actor.h"
+#include "global_constants.h"
+#include "ui/brew_screen/profile_pane.h"
 
-de1_machine_t de1_machine = {
+static de1_machine_t de1_machine = {
     .state = DE1_STATE_SLEEP,
     .substate = DE1_SUBSTATE_READY,
     .flush_seconds = 3,
     .hot_water_temp = 61,
     .steam_flow = 0.9,
+    .is_ble_connected = false,
 };
 
 static char *TAG = "de1_machine";
 static char *MACHINE_DATA_FILE = MOUNT_POINT "/machine.dat";
 
 static void de1_machine_load(de1_machine_t *self);
-bool de1_machine_lock(int timeout_ms, char *);
-void de1_machine_unlock();
+static void de1_monitor_state_task(void *pv_params);
 
 static SemaphoreHandle_t de1_machine_mutex = NULL;
 
-void de1_init()
+void de1_machine_init()
 {
     if (de1_machine_mutex == NULL)
     {
         de1_machine_mutex = xSemaphoreCreateMutex();
     }
     de1_machine_load(&de1_machine);
+#if ENABLE_BLE_CONNECT
+    BaseType_t task_created = xTaskCreate(
+        de1_monitor_state_task,   // Task function
+        "monitor_de1_state_task", // Task name
+        4096,                     // Stack size
+        NULL,                     // Parameters
+        5,                        // Priority
+        NULL                      // Task handle
+    );
+#endif
+}
+
+bool de1_machine_lock(int timeout_ms, char *loc)
+{
+    if (de1_machine_mutex == NULL)
+    {
+        de1_machine_init();
+    }
+    if (xSemaphoreTake(de1_machine_mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE)
+    {
+        return true;
+    }
+    else
+    {
+        ESP_LOGW(TAG, "lock refused at source_id: %s", loc);
+        return false;
+    }
 }
 
 esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc)
@@ -65,23 +95,6 @@ esp_err_t de1_machine_get_ready()
     }
 
     return ESP_OK;
-}
-
-bool de1_machine_lock(int timeout_ms, char *loc)
-{
-    if (de1_machine_mutex == NULL)
-    {
-        de1_init();
-    }
-    if (xSemaphoreTake(de1_machine_mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE)
-    {
-        return true;
-    }
-    else
-    {
-        ESP_LOGW(TAG, "lock refused at source_id: %s", loc);
-        return false;
-    }
 }
 
 void de1_machine_save(de1_machine_t *self)
@@ -173,7 +186,47 @@ void de1_set_steam_flow(double flow)
     de1_machine_save(&de1_machine);
 }
 
-// void de1_machine_set_head_temp(double temp)
-// {
-//     de1_machine.head_temp = temp;
-// }
+void de1_set_is_ble_connected(bool v)
+{
+    de1_machine.is_ble_connected = v;
+}
+
+bool de1_get_is_ble_connected()
+{
+    return de1_machine.is_ble_connected;
+}
+
+void de1_machine_sleep()
+{
+    de1_set_state(DE1_STATE_SLEEP);
+}
+
+static void de1_monitor_state_task(void *pv_params)
+{
+    ESP_LOGI(TAG, "Starting BLE monitoring task");
+    while (1)
+    {
+        if (de1_machine_lock(1000, "main-1"))
+        {
+            uia_cmd_t cmd;
+            uia_cmd_init(&cmd);
+            cmd.caller = "main-1";
+            cmd.data = &de1_machine.is_ble_connected;
+            uia_send(&cmd);
+            if (lvgl_port_lock(1000))
+            {
+                if (de1_machine.state == DE1_STATE_IDLE)
+                {
+                    pp_set_state_value(de1_substate_to_string(de1_machine.substate));
+                }
+                else
+                {
+                    pp_set_state_value(de1_state_to_string(de1_machine.state));
+                }
+                lvgl_port_unlock();
+            }
+            de1_machine_unlock();
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}

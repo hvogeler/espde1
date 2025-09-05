@@ -16,58 +16,23 @@ static char *TAG = "header";
 static char current_title[64] = {0};
 static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next, *lbl_state;
 
-// static void swipe_event_handler(lv_event_t *e)
-// {
-//     lv_event_code_t code = lv_event_get_code(e);
-//     lv_obj_t *obj = lv_event_get_target(e);
-
-//     if (code == LV_EVENT_GESTURE)
-//     {
-//         lv_dir_t gesture_dir = lv_indev_get_gesture_dir(lv_indev_get_act());
-
-//         switch (gesture_dir)
-//         {
-//         case LV_DIR_LEFT:
-//             ESP_LOGI(TAG, "Swipe LEFT detected");
-//             navi_previous_screen();
-//             break;
-
-//         case LV_DIR_RIGHT:
-//             ESP_LOGI(TAG, "Swipe RIGHT detected");
-//             navi_next_screen();
-//             break;
-
-//         case LV_DIR_TOP:
-//             ESP_LOGI(TAG, "Swipe UP detected");
-//             break;
-
-//         case LV_DIR_BOTTOM:
-//             ESP_LOGI(TAG, "Swipe DOWN detected");
-//             break;
-
-//         default:
-//             break;
-//         }
-//     }
-// }
-
 void click_title_handler(lv_event_t *e)
 {
     if (de1_machine_lock(1000, "header-1"))
     {
-        if (!de1_is_connected())
+        if (!de1_get_is_ble_connected())
         {
-            de1_connect();
+            ble_de1_connect();
         }
         de1_set_state(DE1_STATE_SLEEP);
         de1_machine_unlock();
     }
 }
 
-void header_set_connected(bool)
+void header_set_connected(bool is_connected)
 {
     char title_connected[64] = {0};
-    if (de1_is_connected())
+    if (is_connected)
     {
         lv_snprintf(title_connected, 64, "%s", current_title);
     }
@@ -124,14 +89,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lv_obj_set_style_text_font(lbl_back, &lv_font_montserrat_14, LV_PART_MAIN);
 
     char title_connected[64] = {0};
-    if (de1_is_connected())
-    {
-        lv_snprintf(title_connected, 64, "%s", title);
-    }
-    else
-    {
-        lv_snprintf(title_connected, 64, "%s - %s", title, "Not Connected");
-    }
+    lv_snprintf(title_connected, 64, "%s - %s", title, "Not Connected");
 
     lbl_title = lv_label_create(pane_header);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);

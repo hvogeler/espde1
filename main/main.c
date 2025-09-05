@@ -39,56 +39,6 @@ static heap_trace_record_t trace_record[NUM_RECORDS];
 
 static esp_err_t tests();
 
-static void monitor_de1_state_task(void *pv_params)
-{
-    ESP_LOGI(TAG, "Starting BLE monitoring task");
-    bool is_ble_connected = false;
-    while (1)
-    {
-        if (de1_machine_lock(1000, "main-1"))
-        {
-            bool is_ble_toggled = false;
-            if (de1_is_connected() && !is_ble_connected)
-            {
-                is_ble_connected = true;
-                is_ble_toggled = true;
-            }
-            if (!de1_is_connected() && is_ble_connected)
-            {
-                is_ble_connected = false;
-                is_ble_toggled = true;
-            }
-
-            de1_machine_t *de1_machine = de1_get_machine();
-
-            if (lvgl_port_lock(10000))
-            {
-                if (is_ble_toggled)
-                {
-                    uia_cmd_t cmd;
-                    uia_cmd_init(&cmd);
-                    cmd.caller = "main-1";
-                    cmd.data = &is_ble_connected;
-                    uia_send(&cmd);
-
-                    // header_set_connected(is_ble_connected);
-                }
-                if (de1_machine->state == DE1_STATE_IDLE)
-                {
-                    pp_set_state_value(de1_substate_to_string(de1_machine->substate));
-                }
-                else
-                {
-                    pp_set_state_value(de1_state_to_string(de1_machine->state));
-                }
-                lvgl_port_unlock();
-            }
-            de1_machine_unlock();
-        }
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-}
-
 void app_main(void)
 {
     ESP_ERROR_CHECK(heap_trace_init_standalone(trace_record, NUM_RECORDS));
@@ -107,15 +57,16 @@ void app_main(void)
 
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
+    de1_machine_init();
     if (de1_machine_lock(1000, "main-2"))
     {
-        if (!de1_is_connected())
+        if (!de1_get_is_ble_connected())
         {
-            de1_connect();
+            ble_de1_connect();
         }
         de1_machine_unlock();
     }
-    vTaskDelay(pdMS_TO_TICKS(3000));
+    vTaskDelay(pdMS_TO_TICKS(1000));
 #else
     ESP_LOGW(TAG, "BLE Connection disabled");
 #endif
@@ -135,17 +86,6 @@ void app_main(void)
 #if SIMULATE_SHOT_INFO
     sim_init();
     sim_simulator_task(NULL);
-#endif
-
-#if ENABLE_BLE_CONNECT
-    BaseType_t task_created = xTaskCreate(
-        monitor_de1_state_task,   // Task function
-        "monitor_de1_state_task", // Task name
-        4096,                     // Stack size
-        NULL,                     // Parameters
-        5,                        // Priority
-        NULL                      // Task handle
-    );
 #endif
 
     while (1)

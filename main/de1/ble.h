@@ -67,23 +67,10 @@ struct gattc_profile_inst
 #define ESP_GATT_CHAR_PROP_BIT_AUTH (1 << 6)      /* 0x40 - Authenticated Signed Writes */
 #define ESP_GATT_CHAR_PROP_BIT_EXT_PROP (1 << 7)  /* 0x80 - Extended Properties */
 
-void de1_connect(void);
-void de1_disconnect(void);
+void ble_de1_connect(void);
+void ble_de1_disconnect(void);
 
-// void scale_tare();
-// void scale_led_on_gram();
-// void scale_led_on_ounce();
-// void scale_led_off();
-// void scale_power_off();
-// void scale_timer_on();
-// void scale_timer_off();
-// void scale_timer_reset();
-// int16_t get_weight10();
-// void set_unit(enum unit_t unit);
-
-void de1_set_connected(bool isConnected);
-bool de1_is_connected(void);
-void de1_ble_write_char(uint8_t write_data[], int len, uint16_t char_handle);
-void de1_ble_read_char(de1_charac_t *charac);
-de1_charac_t *find_characteristic_by_uuid(uint16_t uuid);
-de1_charac_t *find_characteristic_by_handle(uint16_t handle);
+void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle);
+void ble_de1_read_char(de1_charac_t *charac);
+de1_charac_t *ble_find_charac_by_uuid(uint16_t uuid);
+de1_charac_t *ble_find_charac_by_handle(uint16_t handle);

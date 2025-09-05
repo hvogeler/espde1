@@ -96,7 +96,7 @@ void de1_shot_frame_new(de1_shot_frame_t *frame, uint8_t frame_number, profile_s
 
 void de1_send_shot_frame(de1_shot_frame_t *frame)
 {
-    de1_charac_t *charac = find_characteristic_by_uuid(DE1_CHARAC_SHOT_FRAME);
+    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_SHOT_FRAME);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "shot_frame characteristic not found");
@@ -111,7 +111,7 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
     ESP_LOGI(TAG, "  HEX: %s", buf);
 
 #if ENABLE_BLE_CONNECT
-    de1_ble_write_char((uint8_t *)frame, sizeof(de1_shot_frame_t), charac->handle);
+    ble_de1_write_char((uint8_t *)frame, sizeof(de1_shot_frame_t), charac->handle);
 #endif
 }
 
