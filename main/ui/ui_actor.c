@@ -2,6 +2,8 @@
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "components/header.h"
+#include "lvgl.h"
+#include "navi.h"
 
 static const char *TAG = "uia";
 
@@ -19,6 +21,11 @@ uia_cmd_t *uia_cmd_new()
     cmd->data = NULL;
     cmd->caller = NULL;
     return cmd;
+}
+
+bool uia_is_ready()
+{
+    return (uia_actor_sem != NULL) && (uia_cmdq != NULL);
 }
 
 void uia_cmd_init(uia_cmd_t *cmd)
@@ -42,7 +49,7 @@ esp_err_t uia_init()
     uia_cmdq = xQueueCreate(10, sizeof(uia_cmd_t));
     if (uia_cmdq == NULL)
     {
-        ESP_LOGE(TAG, "Failed to create sd command queue");
+        ESP_LOGE(TAG, "Failed to create uia_actor command queue");
         goto except;
     }
 
@@ -118,13 +125,21 @@ static void uia_actor_task(void *params)
             {
             case UIA_HEADER_CONNECTED:
                 bool *is_ble_connected = (bool *)cmd.data;
-                header_set_connected(is_ble_connected);
+                if (lvgl_port_lock(1000))
+                {
+                    ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
+                    lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
+                    header_set_connected(screen_header_labels[BREW], "Espresso", *is_ble_connected);
+                    header_set_connected(screen_header_labels[PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
+                    lvgl_port_unlock();
+                }
                 break;
             case UIA_PROFILE_PANE:
                 break;
             }
         }
     }
+    ESP_LOGW(TAG, "Ending uia_actor_task");
 }
 
 // Return the uia operation name as a string. Must not be free'd

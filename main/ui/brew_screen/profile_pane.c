@@ -243,7 +243,7 @@ void make_profile_pane(lv_obj_t *parent)
         lv_obj_set_style_text_color(lbl_state, lv_color_hex(CLR_STATE), LV_PART_MAIN);
         lv_obj_set_height(lbl_state, LV_SIZE_CONTENT);
         lv_obj_set_width(lbl_state, LV_SIZE_CONTENT);
-        lv_obj_set_style_text_font(lbl_state, &lv_font_montserrat_14, LV_PART_MAIN);
+        lv_obj_set_style_text_font(lbl_state, &lv_font_montserrat_20, LV_PART_MAIN);
         lv_obj_set_style_pad_all(lbl_state, 0, LV_PART_MAIN);
         // lv_obj_set_style_text_align(lbl_state, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN); // Horizontal centering
         lv_label_set_text(lbl_state, "--");
@@ -255,7 +255,10 @@ void make_profile_pane(lv_obj_t *parent)
 
 void pp_set_state_value(char *state)
 {
-    lv_label_set_text_fmt(lbl_state, state);
+    if (lbl_state && state)
+    {
+        lv_label_set_text_fmt(lbl_state, state);
+    }
 }
 
 void pp_click_state_cb(lv_event_t *e)

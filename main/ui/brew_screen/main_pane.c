@@ -24,6 +24,7 @@ static const char *TAG = "main_pane";
 static char *TITLE = "Brew";
 static lv_obj_t *pane_main, *pane_profile_buttons;
 static lv_obj_t *pane_brew = NULL;
+static lv_obj_t *lbl_header = NULL;
 static lv_obj_t *pane_state_shot = NULL;
 lv_obj_t *pane_profile = NULL;
 static lv_obj_t *profile_btns[10];
@@ -66,7 +67,7 @@ void make_pane_brew()
     lv_obj_set_style_border_color(pane_brew, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
 }
 
-void make_brew_screen(lv_obj_t *screen)
+lv_obj_t *make_brew_screen(lv_obj_t *screen)
 {
     lv_obj_add_event_cb(screen, brew_screen_loading, LV_EVENT_SCREEN_LOAD_START, NULL);
     lv_obj_set_style_bg_color(screen, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
@@ -77,7 +78,7 @@ void make_brew_screen(lv_obj_t *screen)
 
     // lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
 
-    header_create(screen, TITLE);
+    lbl_header = header_create(screen, TITLE);
     // lv_obj_t *header = header_create(screen, TITLE);
     // lv_obj_set_style_height(header, 20, LV_PART_MAIN);
 
@@ -129,6 +130,7 @@ void make_brew_screen(lv_obj_t *screen)
     lv_obj_set_style_border_width(pane_state_shot, 0, LV_PART_MAIN);
     sp_make_state_pane(pane_state_shot);
     shot_make_pane(pane_state_shot);
+    return lbl_header;
 }
 
 static void profile_button_click_handler(lv_event_t *e)

@@ -573,8 +573,10 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     case ESP_GATTC_DISCONNECT_EVT:
         de1_set_is_ble_connected(false);
         get_server = false;
+        esp_ble_gattc_close(gattc_if, p_data->disconnect.conn_id);
         ESP_LOGI(TAG, "Disconnected, remote " ESP_BD_ADDR_STR ", reason 0x%02x",
                  ESP_BD_ADDR_HEX(p_data->disconnect.remote_bda), p_data->disconnect.reason);
+
         break;
     default:
         break;

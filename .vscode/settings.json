@@ -51,7 +51,9 @@
     "esp_gatt_defs.h": "c",
     "shot_chart.h": "c",
     "queue.h": "c",
-    "state_pane.h": "c"
+    "state_pane.h": "c",
+    "profile_pane.h": "c",
+    "lvgl.h": "c"
   },
   "idf.flashType": "JTAG"
 }

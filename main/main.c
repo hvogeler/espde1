@@ -53,8 +53,6 @@ void app_main(void)
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_worker_init());
 
-    ESP_ERROR_CHECK(uia_init());
-
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
     de1_machine_init();
@@ -72,6 +70,8 @@ void app_main(void)
 #endif
 
     navi_init();
+    ESP_ERROR_CHECK(uia_init());
+
     ESP_ERROR_CHECK(profiles_init());
     if (profiles_lock(1000))
     {
@@ -79,7 +79,7 @@ void app_main(void)
         profiles_unlock();
     }
     // ESP_ERROR_CHECK(close_sdcard());
-    navi_next_screen();
+    navi_brew_screen();
 
     lcd_bl_on();
 
@@ -93,10 +93,6 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(10000));
         // heap_trace_dump();
         ESP_LOGI(TAG, "Free heap: %lu bytes", esp_get_free_heap_size());
-        uia_cmd_t cmd;
-        uia_cmd_init(&cmd);
-        cmd.caller = "main";
-        uia_send(&cmd);
         // stack size dump
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));

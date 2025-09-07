@@ -17,8 +17,13 @@ static char *TITLE = "Profile Selection";
 #define PROFILE_IDX_PROP ()
 
 static lv_obj_t *pane_main = NULL;
+static lv_obj_t *lbl_header = NULL;
 
-void make_profile_selection_screen(lv_obj_t *screen)
+void profile_selection_get_header()
+{
+}
+
+lv_obj_t *make_profile_selection_screen(lv_obj_t *screen)
 {
     if (pane_main != NULL)
     {
@@ -33,7 +38,7 @@ void make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_style_text_color(screen, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
     // lv_obj_t *header = header_create(screen, TITLE);
-    header_create(screen, TITLE);
+    lbl_header = header_create(screen, TITLE);
 
     pane_main = lv_obj_create(screen);
     lv_obj_set_width(pane_main, lv_pct(100));
@@ -47,6 +52,7 @@ void make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_flex_align(pane_main, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_text_color(pane_main, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_obj_set_style_border_width(pane_main, 0, LV_PART_MAIN);
+    return lbl_header;
 }
 
 static void file_btn_cb(lv_event_t *e)

@@ -2,5 +2,5 @@
 #include "lvgl.h"
 #include "../de1/profile.h"
 
-void make_profile_selection_screen(lv_obj_t *screen);
+lv_obj_t *make_profile_selection_screen(lv_obj_t *screen);
 void add_profile_item(int);

@@ -206,11 +206,13 @@ static void de1_monitor_state_task(void *pv_params)
     ESP_LOGI(TAG, "Starting BLE monitoring task");
     while (1)
     {
-        if (de1_machine_lock(1000, "main-1"))
+        if (de1_machine_lock(1000, "de1_machine-1"))
         {
             uia_cmd_t cmd;
             uia_cmd_init(&cmd);
-            cmd.caller = "main-1";
+            cmd.operation = UIA_WRITE;
+            cmd.target = UIA_HEADER_CONNECTED;
+            cmd.caller = "de1_machine-1";
             cmd.data = &de1_machine.is_ble_connected;
             uia_send(&cmd);
             if (lvgl_port_lock(1000))

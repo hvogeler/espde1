@@ -14,7 +14,11 @@
 static char *TAG = "header";
 
 static char current_title[64] = {0};
-static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next, *lbl_state;
+static lv_obj_t *pane_header = NULL,
+                *lbl_title = NULL,
+                *lbl_back = NULL,
+                *lbl_next = NULL,
+                *lbl_state = NULL;
 
 void click_title_handler(lv_event_t *e)
 {
@@ -29,20 +33,28 @@ void click_title_handler(lv_event_t *e)
     }
 }
 
-void header_set_connected(bool is_connected)
+void header_set_connected(lv_obj_t *p_lbl_title, char *p_current_title, bool is_connected)
 {
+    if (!p_lbl_title)
+    {
+        ESP_LOGE(TAG, "UI not ready");
+        return;
+    }
+
     char title_connected[64] = {0};
     if (is_connected)
     {
-        lv_snprintf(title_connected, 64, "%s", current_title);
+        lv_snprintf(title_connected, 64, "%s", p_current_title);
     }
     else
     {
-        lv_snprintf(title_connected, 64, "%s - %s", current_title, "Not Connected");
+        lv_snprintf(title_connected, 64, "%s - %s", p_current_title, "Not Connected");
     }
-    lv_label_set_text(lbl_title, title_connected);
+    ESP_LOGI(TAG, "Setting header to: %s", title_connected);
+    lv_label_set_text(p_lbl_title, title_connected);
 }
 
+// Create view header and return pointer to title label
 lv_obj_t *header_create(lv_obj_t *screen, const char *title)
 {
     if (strlen(title) < 50)
@@ -115,5 +127,5 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     // lv_obj_set_style_margin_all(lbl_title, 1, LV_PART_MAIN);
     // lv_obj_set_style_text_font(lbl_title, &roboto_regular_16, LV_PART_MAIN);
 
-    return pane_header;
+    return lbl_title;
 }
