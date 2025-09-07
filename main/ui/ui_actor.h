@@ -10,6 +10,7 @@ typedef enum
 {
     UIA_HEADER_CONNECTED,
     UIA_PROFILE_PANE,
+    UIA_MACHINE_STATE,
 } uia_target_t;
 
 typedef struct

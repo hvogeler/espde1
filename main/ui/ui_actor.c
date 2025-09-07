@@ -134,6 +134,9 @@ static void uia_actor_task(void *params)
                     lvgl_port_unlock();
                 }
                 break;
+            case UIA_MACHINE_STATE:
+
+                break;
             case UIA_PROFILE_PANE:
                 break;
             }
@@ -169,6 +172,9 @@ char *uia_target_to_string(uia_target_t tgt)
             break;
         case UIA_PROFILE_PANE:
             str = "PROFILE_PANE";
+            break;
+        case UIA_MACHINE_STATE:
+            str = "MACHINE_STATE";
             break;
         }
         return str;

@@ -21,6 +21,7 @@
 #include "global_constants.h"
 #include "de1/shot_info_simulator.h"
 
+// TODO: Only update UI on state change on de1_machine
 // TODO: Timer should only show seconds since start ESPRESSO, start STEAM, start FLUSH, start WATER
 // TODO: centralize UI updates into an actor task using queues
 // TODO: Remove data model from widgets (e.g. chart widget) into a controller that drives the widget

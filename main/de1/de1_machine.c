@@ -18,6 +18,7 @@ static de1_machine_t de1_machine = {
     .hot_water_temp = 61,
     .steam_flow = 0.9,
     .is_ble_connected = false,
+    .ble_connected_state_changed = false,
 };
 
 static char *TAG = "de1_machine";
@@ -204,17 +205,25 @@ void de1_machine_sleep()
 static void de1_monitor_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");
+    int count = 0;
     while (1)
     {
         if (de1_machine_lock(1000, "de1_machine-1"))
         {
-            uia_cmd_t cmd;
-            uia_cmd_init(&cmd);
-            cmd.operation = UIA_WRITE;
-            cmd.target = UIA_HEADER_CONNECTED;
-            cmd.caller = "de1_machine-1";
-            cmd.data = &de1_machine.is_ble_connected;
-            uia_send(&cmd);
+            if (count % 10 == 0)
+            {
+                uia_cmd_t cmd;
+                uia_cmd_init(&cmd);
+                cmd.operation = UIA_WRITE;
+                cmd.target = UIA_HEADER_CONNECTED;
+                cmd.caller = "de1_machine-1";
+                cmd.data = &de1_machine.is_ble_connected;
+                uia_send(&cmd);
+            }
+            if (count++ > 10000)
+            {
+                count = 0;
+            }
             if (lvgl_port_lock(1000))
             {
                 if (de1_machine.state == DE1_STATE_IDLE)
