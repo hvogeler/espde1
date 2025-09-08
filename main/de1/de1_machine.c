@@ -7,6 +7,8 @@
 #include "cJSON.h"
 #include "ui/ui_actor.h"
 #include "global_constants.h"
+#include "ble.h"
+#include <math.h>
 
 static de1_machine_t de1_machine = {
     .state = DE1_STATE_SLEEP,
@@ -23,6 +25,8 @@ static char *MACHINE_DATA_FILE = MOUNT_POINT "/machine.dat";
 
 static void de1_machine_load(de1_machine_t *self);
 static void de1_monitor_state_task(void *pv_params);
+static void de1_write_memory(uint16_t mem_pos, uint8_t value);
+static void de1_read_memory(uint16_t mem_pos);
 
 static SemaphoreHandle_t de1_machine_mutex = NULL;
 
@@ -171,6 +175,12 @@ void de1_set_flush_seconds(double seconds)
 {
     de1_machine.flush_seconds = seconds;
     de1_machine_save(&de1_machine);
+    // Test de1 memory read
+    if (de1_machine.is_ble_connected)
+    {
+        de1_write_memory(0x3848, round(seconds * 10));
+        de1_read_memory(0x3848);
+    }
 }
 
 void de1_set_hot_water_temp(double temp)
@@ -199,6 +209,52 @@ void de1_machine_sleep()
     de1_set_state(DE1_STATE_SLEEP);
 }
 
+static void de1_read_memory(uint16_t mem_pos)
+{
+    ESP_LOGI(TAG, "Sending memory position %04X to DE1", mem_pos);
+    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_MEMORY_READ);
+    if (charac == NULL)
+    {
+        ESP_LOGE(TAG, "memory_read characteristic not found");
+        return;
+    }
+    // TODO: use information from parameter mem_pos!!! This is just a test
+    // uint8_t mem_cmd[] = {0x00, 0x80, 0x00, 0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t mem_cmd[] = {0x00, 0x80, 0x38, 0x48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    // memcpy(mem_cmd + 2, &mem_pos, 2);
+
+#if ENABLE_BLE_CONNECT
+    ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    ble_de1_read_char(charac);
+#endif
+}
+
+static void de1_write_memory(uint16_t mem_pos, uint8_t value)
+{
+    ESP_LOGI(TAG, "Sending memory position %04X to DE1", mem_pos);
+    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_MEMORY_WRITE);
+    if (charac == NULL)
+    {
+        ESP_LOGE(TAG, "memory_read characteristic not found");
+        return;
+    }
+
+    // TODO: use information from parameter mem_pos!!! This is just a test
+    // WriteToMMR 0x04 0x80 3848 payload: 32 00 ... 00 (16 bytes)
+    // set flush to 3 seconds
+    uint8_t mem_cmd[] = {0x04, 0x80, 0x38, 0x48, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    // *(mem_cmd + 0) = 0x04;
+    // *(mem_cmd + 1) = 0x80;
+    // memcpy(mem_cmd + 2, &mem_pos, 2);
+    // memcpy(mem_cmd + 4, &value, 1);
+    mem_cmd[4] = value;
+
+#if ENABLE_BLE_CONNECT
+    ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
+#endif
+}
+
 static void de1_monitor_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");
@@ -207,6 +263,13 @@ static void de1_monitor_state_task(void *pv_params)
     {
         if (de1_machine_lock(1000, "de1_machine-1"))
         {
+            // Test de1 memory read
+            // if (de1_machine.is_ble_connected)
+            // {
+            //     de1_read_memory(0x3848);
+            //     de1_write_memory(0x3848, 40);
+            // }
+
             if (count % 10 == 0)
             {
                 uia_cmd_t cmd;

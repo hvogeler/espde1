@@ -29,7 +29,7 @@
  *        17 0x0080 3834      4  : RW Nominal Heater Voltage (120V or 230V)
  *        18 0x0080 3838      4  : RW HeaterUp Phase 2 Timeout * 10
  *        22 0x0080 383C      4  : RW Flow Estimation Calibration * 1,000,000. Valid range is 0.5 to 2.0
- *
+ *           0x0480 3848      4  : RW Flush timeout in seconds * 10
  */
 ```
 

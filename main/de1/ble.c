@@ -407,6 +407,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_SETTINGS);
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_FRAME);
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_DESC);
+                    store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_MEMORY_READ);
+                    store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_MEMORY_WRITE);
 
                     // Get Notification Characteristic (that sends the machine state)
                     status = esp_ble_gattc_register_for_notify(
@@ -552,6 +554,16 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             {
                 ESP_LOGE(TAG, "Shot Settings value len %d is incorrect", p_data->read.value_len);
             }
+        }
+
+        if (charac->uuid == DE1_CHARAC_MEMORY_READ)
+        {
+            ESP_LOGI(TAG, "+++++ +++++ Memory Read len: %d", p_data->read.value_len);
+            ESP_LOGI(TAG, "+++++ +++++ Memory Read value: %02x %02x %02x %02x",
+                     p_data->read.value[04],
+                     p_data->read.value[05],
+                     p_data->read.value[06],
+                     p_data->read.value[07]);
         }
         break;
     case ESP_GATTC_SRVC_CHG_EVT:

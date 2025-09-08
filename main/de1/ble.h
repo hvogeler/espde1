@@ -5,6 +5,8 @@
 #define PROFILE_A_APP_ID 0
 
 #define DE1_CHARAC_STATE 0xA002
+#define DE1_CHARAC_MEMORY_READ 0xA005
+#define DE1_CHARAC_MEMORY_WRITE 0xA006
 #define DE1_CHARAC_SHOT_INFO 0xA00D
 #define DE1_CHARAC_SHOT_FRAME 0xA010
 #define DE1_CHARAC_SHOT_DESC 0xA00F
@@ -21,7 +23,8 @@ typedef struct
 static de1_charac_t de1_characs[] = {
     {0xa001, 0, "versions"},
     {DE1_CHARAC_STATE, 0, "state"},
-    {0xa006, 0, "write_to_memory"},
+    {DE1_CHARAC_MEMORY_READ, 0, "read_from_memory"},
+    {DE1_CHARAC_MEMORY_WRITE, 0, "write_to_memory"},
     {0xa009, 0, "fw_map_request"},
     {DE1_CHARAC_SHOT_SETTINGS, 0, "shot_settings"},
     {DE1_CHARAC_SHOT_INFO, 0, "shot_info"},
@@ -46,12 +49,6 @@ struct gattc_profile_inst
     uint16_t conn_id;
     uint16_t service_start_handle;
     uint16_t service_end_handle;
-    // uint16_t state_char_handle;
-    // uint16_t state_info_char_handle;
-    // uint16_t shot_info_char_handle;
-    // uint16_t shot_settings_char_handle;
-    // uint16_t shot_frame_char_handle;
-    // uint16_t shot_desc_char_handle;
     de1_charac_t *characs;
     esp_bd_addr_t remote_bda;
 };
