@@ -5,11 +5,8 @@
 #include "../sdcard/worker.h"
 #include "sdcard/util.h"
 #include "cJSON.h"
-#include "esp_lvgl_port.h"
-#include "ui/brew_screen/state_pane.h"
 #include "ui/ui_actor.h"
 #include "global_constants.h"
-#include "ui/brew_screen/profile_pane.h"
 
 static de1_machine_t de1_machine = {
     .state = DE1_STATE_SLEEP,
@@ -115,7 +112,7 @@ void de1_machine_save(de1_machine_t *self)
     free(json);
 }
 
-void de1_machine_load(de1_machine_t *self)
+static void de1_machine_load(de1_machine_t *self)
 {
     sd_response_t sd_resp;
     esp_err_t ret = worker_read(MACHINE_DATA_FILE, &sd_resp);

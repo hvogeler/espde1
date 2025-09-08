@@ -138,10 +138,12 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
         sd_resp->response_type = ERRORMESSAGE;
         sd_resp->data = "Response from file op timed out";
         sd_resp->data_len = strlen(sd_resp->data);
+        xSemaphoreGive(sd_worker_sem);
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
     ESP_LOGI(TAG, "Received sd response type %d", sd_resp->response_type);
+    xSemaphoreGive(sd_worker_sem);
     vSemaphoreDelete(sd_worker_sem);
     return ESP_OK;
 }
@@ -229,15 +231,12 @@ static void sd_worker_task(void *params)
         {
         case READ:
             sd_read_helper(sd_cmd.params);
-            xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case WRITE:
             sd_write_helper(sd_cmd.params);
-            xSemaphoreGive(sd_cmd.completion_sem);
             break;
         case LISTDIR:
             sd_list_dir_helper(sd_cmd.params);
-            xSemaphoreGive(sd_cmd.completion_sem);
             break;
         default:
             ESP_LOGE(TAG, "invalid sd worker command");
