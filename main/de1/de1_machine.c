@@ -213,29 +213,24 @@ static void de1_monitor_state_task(void *pv_params)
             if (count % 10 == 0)
             {
                 uia_cmd_t cmd;
-                uia_cmd_init(&cmd);
-                cmd.operation = UIA_WRITE;
-                cmd.target = UIA_HEADER_CONNECTED;
-                cmd.caller = "de1_machine-1";
-                cmd.data = &de1_machine.is_ble_connected;
+                uia_cmd_init(&cmd, UIA_WRITE, UIA_HEADER_CONNECTED, &de1_machine.is_ble_connected, "de1_machine-1");
                 uia_send(&cmd);
             }
             if (count++ > 10000)
             {
                 count = 0;
             }
-            if (lvgl_port_lock(1000))
+
+            uia_cmd_t cmd;
+            if (de1_machine.state == DE1_STATE_IDLE)
             {
-                if (de1_machine.state == DE1_STATE_IDLE)
-                {
-                    pp_set_state_value(de1_substate_to_string(de1_machine.substate));
-                }
-                else
-                {
-                    pp_set_state_value(de1_state_to_string(de1_machine.state));
-                }
-                lvgl_port_unlock();
+                uia_cmd_init(&cmd, UIA_WRITE, UIA_MACHINE_STATE, de1_substate_to_string(de1_machine.substate), "de1_machine-2");
             }
+            else
+            {
+                uia_cmd_init(&cmd, UIA_WRITE, UIA_MACHINE_STATE, de1_state_to_string(de1_machine.state), "de1_machine-2");
+            }
+            uia_send(&cmd);
             de1_machine_unlock();
         }
         vTaskDelay(pdMS_TO_TICKS(1000));

@@ -26,7 +26,7 @@ char *uia_op_to_string(uia_op_t op);
 char *uia_target_to_string(uia_target_t tgt);
 char *uia_cmd_print(uia_cmd_t *cmd);
 
-void uia_cmd_init(uia_cmd_t *cmd);
+void uia_cmd_init(uia_cmd_t *cmd, uia_op_t operation, uia_target_t target, void *data, char *caller);
 void uia_cmd_delete(uia_cmd_t *cmd);
 esp_err_t uia_send(uia_cmd_t *cmd);
 uia_cmd_t *uia_cmd_new();

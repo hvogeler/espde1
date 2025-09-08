@@ -4,6 +4,8 @@
 #include "components/header.h"
 #include "lvgl.h"
 #include "navi.h"
+#include "ui/brew_screen/state_pane.h"
+#include "ui/brew_screen/profile_pane.h"
 
 static const char *TAG = "uia";
 
@@ -28,12 +30,12 @@ bool uia_is_ready()
     return (uia_actor_sem != NULL) && (uia_cmdq != NULL);
 }
 
-void uia_cmd_init(uia_cmd_t *cmd)
+void uia_cmd_init(uia_cmd_t *cmd, uia_op_t operation, uia_target_t target, void *data, char *caller)
 {
-    cmd->operation = UIA_WRITE;
-    cmd->target = UIA_HEADER_CONNECTED;
-    cmd->data = NULL;
-    cmd->caller = NULL;
+    cmd->operation = operation;
+    cmd->target = target;
+    cmd->data = data;
+    cmd->caller = caller;
 }
 
 static void uia_actor_task(void *params);
@@ -121,24 +123,26 @@ static void uia_actor_task(void *params)
         if (xQueueReceive(uia_cmdq, &cmd, portMAX_DELAY) == pdTRUE)
         {
             ESP_LOGI(TAG, "Received uia command %s from %s for %s", uia_op_to_string(cmd.operation), cmd.caller ? cmd.caller : "unknown", uia_target_to_string(cmd.target));
-            switch (cmd.target)
+            if (lvgl_port_lock(1000))
             {
-            case UIA_HEADER_CONNECTED:
-                bool *is_ble_connected = (bool *)cmd.data;
-                if (lvgl_port_lock(1000))
+                switch (cmd.target)
                 {
+                case UIA_HEADER_CONNECTED:
+                    bool *is_ble_connected = (bool *)cmd.data;
                     ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
                     lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
                     header_set_connected(screen_header_labels[BREW], "Espresso", *is_ble_connected);
                     header_set_connected(screen_header_labels[PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
-                    lvgl_port_unlock();
+                    break;
+                case UIA_MACHINE_STATE:
+                    char *state_str = (char *)cmd.data;
+                    ESP_LOGI(TAG, "pp_set_state_value(%s)", state_str);
+                    pp_set_state_value(state_str);
+                    break;
+                case UIA_PROFILE_PANE:
+                    break;
                 }
-                break;
-            case UIA_MACHINE_STATE:
-
-                break;
-            case UIA_PROFILE_PANE:
-                break;
+                lvgl_port_unlock();
             }
         }
     }
