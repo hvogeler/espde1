@@ -1,5 +1,4 @@
 #include "profile_selection.h"
-#include "../de1/profile.h"
 #include "../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"

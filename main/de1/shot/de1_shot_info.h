@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-#include "../profile_content.h"
+#include "../profile/profile_content.h"
 
 /**
  * @brief DE1 shot information structure for real-time brewing data

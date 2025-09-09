@@ -15,14 +15,13 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "ble.h"
-#include "de1_state.h"
-#include "de1_machine.h"
+#include "machine/de1_state.h"
+#include "machine/de1_machine.h"
 #include "esp_lvgl_port.h"
-#include "shot_types/de1_shot_info.h"
-#include "shot_types/de1_shot_settings.h"
+#include "shot/de1_shot_info.h"
+#include "shot/de1_shot_settings.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/components/shot_chart.h"
-#include "de1_machine.h"
 #include "global_constants.h"
 
 #define DE1_SERVICE_UUID 0xA000

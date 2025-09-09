@@ -1,11 +1,10 @@
 #include "state_pane.h"
 #include "esp_log.h"
-#include "../../de1/profile.h"
-#include "../../de1/profile_content.h"
-#include "../../de1/de1_machine.h"
+#include "freertos/FreeRTOS.h"
+#include "../../de1/machine/de1_machine.h"
 #include "../components/view_field.h"
 #include <math.h>
-#include "../../de1/shot_types/de1_shot_settings.h"
+#include "../../de1/shot/de1_shot_settings.h"
 #include "../colors.h"
 
 #define FIELD_WITH (35)

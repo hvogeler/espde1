@@ -1,6 +1,6 @@
 #pragma once
 #include "lvgl.h"
-#include "../../de1/profile_content.h"
+#include "../../de1/profile/profile_content.h"
 
 typedef enum
 {

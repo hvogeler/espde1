@@ -1,11 +1,11 @@
 #include "profile_pane.h"
 #include "esp_log.h"
-#include "../../de1/profile.h"
-#include "../../de1/profile_content.h"
-#include "../../de1/de1_machine.h"
+#include "../../de1/profile/profile.h"
+#include "../../de1/profile/profile_content.h"
+#include "../../de1/machine/de1_machine.h"
 #include "../components/editable_field.h"
 #include "../colors.h"
-#include "../../de1/shot_types/de1_shot_settings.h"
+#include "../../de1/shot/de1_shot_settings.h"
 
 static const char *TAG = "profile_pane";
 extern lv_obj_t *pane_profile;

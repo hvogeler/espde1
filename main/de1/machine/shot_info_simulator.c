@@ -1,12 +1,12 @@
 #include "shot_info_simulator.h"
-#include "shot_types/de1_shot_desc.h"
-#include "shot_types/de1_shot_info.h"
+#include "../shot/de1_shot_desc.h"
+#include "../shot/de1_shot_info.h"
 #include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/state_pane.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "esp_lvgl_port.h"
-#include "../ui/components/shot_chart.h"
+#include "../../ui/components/shot_chart.h"
 
 static char *TAG = "shot_info_simulator";
 static SemaphoreHandle_t sim_sem = NULL;

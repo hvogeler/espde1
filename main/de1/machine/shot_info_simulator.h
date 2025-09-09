@@ -1,5 +1,5 @@
 #pragma once
-#include "shot_types/de1_shot_frame.h"
+#include "../shot/de1_shot_frame.h"
 #include "esp_log.h"
 #include "esp_err.h"
 

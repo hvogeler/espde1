@@ -2,12 +2,12 @@
 #include "de1_machine.h"
 #include "freertos/FreeRTOS.h"
 #include "esp_log.h"
-#include "../sdcard/worker.h"
+#include "../../sdcard/worker.h"
 #include "sdcard/util.h"
 #include "cJSON.h"
 #include "ui/ui_actor.h"
 #include "global_constants.h"
-#include "ble.h"
+#include "../ble.h"
 #include <math.h>
 
 static de1_machine_t de1_machine = {

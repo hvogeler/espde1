@@ -1,5 +1,5 @@
 #include "de1_state.h"
-#include "ble.h"
+#include "../ble.h"
 #include "esp_gattc_api.h"
 #include "esp_log.h"
 #include "global_constants.h"

@@ -10,16 +10,16 @@
 #include "ui/brew_screen/profile_pane.h"
 #include "sdcard/util.h"
 #include "sdcard/worker.h"
-#include "de1/profile.h"
+#include "de1/profile/profile.h"
 #include "esp_heap_trace.h"
-#include "de1/de1_machine.h"
+#include "de1/machine/de1_machine.h"
 #include "de1/ble.h"
-#include "de1/de1_state.h"
-#include "de1/shot_types/de1_numbers.h"
+#include "de1/machine/de1_state.h"
+#include "de1/shot/de1_numbers.h"
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
 #include "global_constants.h"
-#include "de1/shot_info_simulator.h"
+#include "de1/machine/shot_info_simulator.h"
 
 // TODO: Only update UI on state change on de1_machine
 // TODO: Timer should only show seconds since start ESPRESSO, start STEAM, start FLUSH, start WATER

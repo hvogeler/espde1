@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-#include "../profile_content.h"
+#include "../profile/profile_content.h"
 
 typedef struct __attribute__((packed))
 {

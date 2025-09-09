@@ -7,8 +7,8 @@
 #include "../navi.h"
 #include "../colors.h"
 #include "../../de1/ble.h"
-#include "../../de1/de1_state.h"
-#include "../../de1/de1_machine.h"
+#include "../../de1/machine/de1_state.h"
+#include "../../de1/machine/de1_machine.h"
 #include "freertos/FreeRTOS.h"
 
 static char *TAG = "header";
