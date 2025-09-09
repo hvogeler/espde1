@@ -427,6 +427,11 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         mp_activate_active_profile(0);
                         lvgl_port_unlock();
                     }
+                    if (de1_machine_lock(1000, "ble-4"))
+                    {
+                        de1_set_is_ble_connected(true);
+                        de1_machine_unlock();
+                    }
                 }
                 free(char_elem_result);
             }
@@ -563,12 +568,17 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 
         if (charac->uuid == DE1_CHARAC_MEMORY_READ)
         {
-            ESP_LOGI(TAG, "+++++ +++++ Memory Read len: %d", p_data->read.value_len);
-            ESP_LOGI(TAG, "+++++ +++++ Memory Read value: %02x %02x %02x %02x",
-                     p_data->read.value[04],
-                     p_data->read.value[05],
-                     p_data->read.value[06],
-                     p_data->read.value[07]);
+            ESP_LOGI(TAG, "Memory Read len: %d", p_data->read.value_len);
+            ESP_LOGI(TAG, "Memory Read value: %02x %02x %02x %02x %02x %02x %02x %02x %02x",
+                     p_data->read.value[0],
+                     p_data->read.value[1],
+                     p_data->read.value[2],
+                     p_data->read.value[3],
+                     p_data->read.value[4],
+                     p_data->read.value[5],
+                     p_data->read.value[6],
+                     p_data->read.value[7],
+                     p_data->read.value[8]);
         }
         break;
     case ESP_GATTC_SRVC_CHG_EVT:
@@ -585,7 +595,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             break;
         }
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
-
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         de1_set_is_ble_connected(false);
@@ -659,7 +668,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                         if (!de1_get_is_ble_connected())
                         {
                             ESP_LOGI(TAG, "Device found %s", remote_device_name);
-                            de1_set_is_ble_connected(true);
+                            // de1_set_is_ble_connected(true);
                             ESP_LOGI(TAG, "Connect to the remote device");
                             esp_ble_gap_stop_scanning();
                             esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};

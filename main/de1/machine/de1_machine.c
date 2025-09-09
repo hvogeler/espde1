@@ -18,6 +18,7 @@ static de1_machine_t de1_machine = {
     .hot_water_temp = 61,
     .steam_flow = 0.9,
     .tank_treshold = 0,
+    .fan_temp_treshold = 0,
     .is_ble_connected = false,
     .ble_connected_state_changed = false,
 };
@@ -106,6 +107,7 @@ void de1_machine_save(de1_machine_t *self)
     cJSON_AddNumberToObject(pc_json, "steam_flow", self->steam_flow);
     cJSON_AddNumberToObject(pc_json, "flush_seconds", self->flush_seconds);
     cJSON_AddNumberToObject(pc_json, "tank_treshold", self->tank_treshold);
+    cJSON_AddNumberToObject(pc_json, "fan_temp_treshold", self->fan_temp_treshold);
     json = cJSON_Print(pc_json);
     sd_response_t sd_resp;
     esp_err_t ret = worker_write(MACHINE_DATA_FILE, json, strlen(json), &sd_resp);
@@ -145,6 +147,12 @@ static void de1_machine_load(de1_machine_t *self)
     {
         double tank_treshold = cJSON_GetNumberValue(tank_treshold_cjson);
         self->tank_treshold = tank_treshold;
+    }
+    cJSON *fan_temp_treshold_cjson = cJSON_GetObjectItem(machine_json, "fan_temp_treshold");
+    if (fan_temp_treshold_cjson)
+    {
+        double fan_temp_treshold = cJSON_GetNumberValue(fan_temp_treshold_cjson);
+        self->fan_temp_treshold = fan_temp_treshold;
     }
 
     cJSON_Delete(machine_json);
@@ -212,12 +220,17 @@ void de1_set_machine_params()
 {
     if (de1_machine.is_ble_connected)
     {
-        de1_write_memory(MRS_FLUSH_TIMEOUT, de1_machine.flush_seconds);
+        ESP_LOGI(TAG, "Sending machine params to DE1 initially");
+        de1_write_memory(MRS_FLUSH_TIMEOUT, round(de1_machine.flush_seconds * 10));
         de1_read_memory(MRS_FLUSH_TIMEOUT);
 
         uint8_t value = round(de1_machine.steam_flow * 100);
         de1_write_memory(MRS_STEAM_FLOW, value);
         de1_read_memory(MRS_STEAM_FLOW);
+
+        uint8_t value1 = 62; // round(de1_machine.fan_temp_treshold);
+        de1_write_memory(MRS_FAN_TEMP_THRESHOLD, value1);
+        de1_read_memory(MRS_FAN_TEMP_THRESHOLD);
     }
 }
 
@@ -240,17 +253,19 @@ static void de1_monitor_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");
     int count = 0;
+    bool is_machine_initialized = false;
     while (1)
     {
         if (de1_machine_lock(1000, "de1_machine-1"))
         {
-            // Test de1 memory read
-            // if (de1_machine.is_ble_connected)
-            // {
-            //     de1_read_memory(0x3848);
-            //     de1_write_memory(0x3848, 40);
-            // }
-
+            if (!is_machine_initialized)
+            {
+                if (de1_get_is_ble_connected())
+                {
+                    de1_set_machine_params();
+                    is_machine_initialized = true;
+                }
+            }
             if (count % 10 == 0)
             {
                 uia_cmd_t cmd;

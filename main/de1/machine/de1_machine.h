@@ -12,6 +12,7 @@ typedef struct
     double flush_seconds;
     double hot_water_temp;
     double tank_treshold;
+    double fan_temp_treshold;
     bool is_ble_connected;
     bool ble_connected_state_changed;
 } de1_machine_t;
