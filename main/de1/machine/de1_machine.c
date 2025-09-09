@@ -228,7 +228,7 @@ void de1_set_machine_params()
         de1_write_memory(MRS_STEAM_FLOW, value);
         de1_read_memory(MRS_STEAM_FLOW);
 
-        uint8_t value1 = 62; // round(de1_machine.fan_temp_treshold);
+        uint8_t value1 = round(de1_machine.fan_temp_treshold);
         de1_write_memory(MRS_FAN_TEMP_THRESHOLD, value1);
         de1_read_memory(MRS_FAN_TEMP_THRESHOLD);
     }
