@@ -118,14 +118,14 @@ void display_active_profile(profile_content_t *pc)
         if (brew_temp_value)
         {
             double temp = pc_get_brew_temp(pc);
-            field_set_field_value(brew_temp_value, NULL, &temp, NULL, " C");
+            field_set_field_value(brew_temp_value, NULL, &temp, NULL, " °C");
         }
         if (de1_machine_lock(1000, "profile_pane-7"))
         {
             de1_machine_t *de1 = de1_get_machine();
             if (steam_flow_value)
             {
-                field_set_field_value(steam_flow_value, NULL, &de1->steam_flow, "%.1f", " ");
+                field_set_field_value(steam_flow_value, NULL, &de1->steam_flow, "%.1f", " ml/s");
             }
             if (flush_seconds)
             {
@@ -186,7 +186,7 @@ void make_profile_pane(lv_obj_t *parent)
         .lbl = "Brew Temp",
         .str_value = NULL,
         .num_value = &n,
-        .unit = " C",
+        .unit = " °C",
         .field_btn_cb = field_btn_cb,
     };
     brew_temp_value = editable_field_create(pane_profile, &fc_brew_temp);
@@ -200,7 +200,7 @@ void make_profile_pane(lv_obj_t *parent)
             .lbl = "Steam Flow",
             .str_value = NULL,
             .num_value = &n,
-            .unit = " ",
+            .unit = " ml/s",
             .field_btn_cb = field_btn_cb,
         };
         steam_flow_value = editable_field_create(pane_profile, &fc_steam);

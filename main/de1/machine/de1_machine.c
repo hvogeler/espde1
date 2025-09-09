@@ -174,7 +174,7 @@ void de1_set_flush_seconds(double seconds)
 {
     de1_machine.flush_seconds = seconds;
     de1_machine_save(&de1_machine);
-    // Test de1 memory read
+
     if (de1_machine.is_ble_connected)
     {
         de1_write_memory(MRS_FLUSH_TIMEOUT, round(seconds * 10));
@@ -191,6 +191,13 @@ void de1_set_steam_flow(double flow)
 {
     de1_machine.steam_flow = flow;
     de1_machine_save(&de1_machine);
+
+    if (de1_machine.is_ble_connected)
+    {
+        uint8_t value = round(flow * 100);
+        de1_write_memory(MRS_STEAM_FLOW, value);
+        de1_read_memory(MRS_STEAM_FLOW);
+    }
 }
 
 void de1_set_is_ble_connected(bool v)
