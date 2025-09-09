@@ -106,7 +106,7 @@ lv_obj_t *editable_field_create(lv_obj_t *parent, field_config_t *params)
     char buf[32];
     if (num_value)
     {
-        snprintf(buf, sizeof(buf), "%.1f", *num_value);
+        snprintf(buf, sizeof(buf), "%.0f", *num_value);
         if (field_value)
         {
             lv_label_set_text_fmt(field_value, "%s%s", buf, unit != NULL ? unit : "");
@@ -126,12 +126,20 @@ finally:
     return field_value;
 }
 
-void field_set_field_value(lv_obj_t *field, char *str_value, double *num_value, char *unit)
+void field_set_field_value(lv_obj_t *field, char *str_value, double *num_value, char *pfmt, char *unit)
 {
     char buf[32];
     if (num_value)
     {
-        snprintf(buf, sizeof(buf), "%.1f", *num_value);
+        if (pfmt)
+        {
+            snprintf(buf, sizeof(buf), pfmt, *num_value);
+        }
+        else
+        {
+            snprintf(buf, sizeof(buf), "%.0f", *num_value);
+        }
+
         if (field)
         {
 
@@ -146,7 +154,7 @@ void field_set_field_value(lv_obj_t *field, char *str_value, double *num_value, 
             lv_label_set_text_fmt(field, "%s%s", str_value, unit != NULL ? unit : "");
         }
         goto finally;
-        }
-    finally:
-        return;
     }
+finally:
+    return;
+}

@@ -113,27 +113,27 @@ void display_active_profile(profile_content_t *pc)
     {
         if (tgt_weight_value)
         {
-            field_set_field_value(tgt_weight_value, NULL, &pc->target_weight, " g");
+            field_set_field_value(tgt_weight_value, NULL, &pc->target_weight, NULL, " g");
         }
         if (brew_temp_value)
         {
             double temp = pc_get_brew_temp(pc);
-            field_set_field_value(brew_temp_value, NULL, &temp, " C");
+            field_set_field_value(brew_temp_value, NULL, &temp, NULL, " C");
         }
         if (de1_machine_lock(1000, "profile_pane-7"))
         {
             de1_machine_t *de1 = de1_get_machine();
             if (steam_flow_value)
             {
-                field_set_field_value(steam_flow_value, NULL, &de1->steam_flow, " ");
+                field_set_field_value(steam_flow_value, NULL, &de1->steam_flow, "%.1f", " ");
             }
             if (flush_seconds)
             {
-                field_set_field_value(flush_seconds, NULL, &de1->flush_seconds, " s");
+                field_set_field_value(flush_seconds, NULL, &de1->flush_seconds, NULL, " s");
             }
             if (hot_water_temp)
             {
-                field_set_field_value(hot_water_temp, NULL, &de1->hot_water_temp, " C");
+                field_set_field_value(hot_water_temp, NULL, &de1->hot_water_temp, NULL, " C");
             }
             de1_machine_unlock();
         }
