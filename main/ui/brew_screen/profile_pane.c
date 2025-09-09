@@ -98,7 +98,7 @@ void field_btn_cb(lv_event_t *e)
         heap_caps_free(active_profile->content);
         active_profile->content = heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
         strcpy(active_profile->content, tmp);
-        ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
+        // ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
         free(tmp);
         cJSON_Delete(pc_json);
 

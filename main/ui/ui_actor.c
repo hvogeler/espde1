@@ -98,7 +98,7 @@ esp_err_t uia_send(uia_cmd_t *cmd)
     if (uia_cmdq)
     {
         char *log = uia_cmd_print(cmd);
-        ESP_LOGI(TAG, "Sending command %s", log);
+        // ESP_LOGI(TAG, "Sending command %s", log);
         free(log);
         if (xQueueSend(uia_cmdq, cmd, pdMS_TO_TICKS(1000)) != pdTRUE)
         {

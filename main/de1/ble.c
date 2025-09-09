@@ -476,7 +476,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             esp_err_t ret = get_machine_state(&state, &substate, "ble-2");
             if (ret == ESP_OK)
             {
-                ESP_LOGI(TAG, "shot_info notification: state = %s/%s, handle = %d", de1_state_to_string(state), de1_substate_to_string(substate), p_data->notify.handle);
+                // ESP_LOGI(TAG, "shot_info notification: state = %s/%s, handle = %d", de1_state_to_string(state), de1_substate_to_string(substate), p_data->notify.handle);
                 if (lvgl_port_lock(100))
                 {
                     sp_set_timer_value(0);

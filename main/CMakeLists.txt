@@ -24,6 +24,7 @@ idf_component_register(
         "de1/profile/profile.c"
         "de1/profile/profile_content.c"
         "de1/machine/de1_machine.c"
+        "de1/machine/de1_memory_registers.c"
         "de1/machine/de1_state.c"
         "de1/machine/shot_info_simulator.c"
         "de1/ble.c"
