@@ -23,6 +23,8 @@
 #include "ui/brew_screen/state_pane.h"
 #include "ui/components/shot_chart.h"
 #include "global_constants.h"
+#include "ui/brew_screen/main_pane.h"
+#include "ui/ui_actor.h"
 
 #define DE1_SERVICE_UUID 0xA000
 
@@ -272,7 +274,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         {
             ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
         }
-
         break;
     }
     case ESP_GATTC_OPEN_EVT:
@@ -421,6 +422,11 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
 
                     de1_machine_sleep();
+                    if (lvgl_port_lock(1000))
+                    {
+                        mp_activate_active_profile(0);
+                        lvgl_port_unlock();
+                    }
                 }
                 free(char_elem_result);
             }

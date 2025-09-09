@@ -6,6 +6,7 @@
 #include "navi.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
+#include "ui/brew_screen/main_pane.h"
 
 static const char *TAG = "uia";
 
@@ -139,6 +140,15 @@ static void uia_actor_task(void *params)
                     ESP_LOGI(TAG, "pp_set_state_value(%s)", state_str);
                     pp_set_state_value(state_str);
                     break;
+                case UIA_MACHINE_PARAMETERS:
+                    uia_machine_parameters_t *params = (uia_machine_parameters_t *)cmd.data;
+                    ESP_LOGI(TAG, "Tank Treshold: 0x%02X", params->tank_treshold);
+
+                    break;
+                case UIA_ACTIVATE_DEFAULT_PROFILE:
+                    int *profile_idx = (int *)cmd.data;
+                    mp_activate_active_profile(*profile_idx);
+                    break;
                 case UIA_PROFILE_PANE:
                     break;
                 }
@@ -179,6 +189,12 @@ char *uia_target_to_string(uia_target_t tgt)
             break;
         case UIA_MACHINE_STATE:
             str = "MACHINE_STATE";
+            break;
+        case UIA_MACHINE_PARAMETERS:
+            str = "MACHINE_PARAMETERS";
+            break;
+        case UIA_ACTIVATE_DEFAULT_PROFILE:
+            str = "ACTIVATE_DEFAULT_PROFILE";
             break;
         }
         return str;

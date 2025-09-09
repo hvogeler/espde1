@@ -8,6 +8,7 @@
 #include "ui/navi.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
+#include "ui/brew_screen/main_pane.h"
 #include "sdcard/util.h"
 #include "sdcard/worker.h"
 #include "de1/profile/profile.h"
@@ -63,9 +64,11 @@ void app_main(void)
         {
             ble_de1_connect();
         }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        // de1_set_machine_params();
+
         de1_machine_unlock();
     }
-    vTaskDelay(pdMS_TO_TICKS(1000));
 #else
     ESP_LOGW(TAG, "BLE Connection disabled");
 #endif

@@ -17,6 +17,7 @@ static de1_machine_t de1_machine = {
     .flush_seconds = 3,
     .hot_water_temp = 61,
     .steam_flow = 0.9,
+    .tank_treshold = 0,
     .is_ble_connected = false,
     .ble_connected_state_changed = false,
 };
@@ -104,6 +105,7 @@ void de1_machine_save(de1_machine_t *self)
     cJSON *pc_json = cJSON_CreateObject();
     cJSON_AddNumberToObject(pc_json, "steam_flow", self->steam_flow);
     cJSON_AddNumberToObject(pc_json, "flush_seconds", self->flush_seconds);
+    cJSON_AddNumberToObject(pc_json, "tank_treshold", self->tank_treshold);
     json = cJSON_Print(pc_json);
     sd_response_t sd_resp;
     esp_err_t ret = worker_write(MACHINE_DATA_FILE, json, strlen(json), &sd_resp);
@@ -137,6 +139,12 @@ static void de1_machine_load(de1_machine_t *self)
     {
         double flush_seconds = cJSON_GetNumberValue(flush_seconds_cjson);
         self->flush_seconds = flush_seconds;
+    }
+    cJSON *tank_treshold_cjson = cJSON_GetObjectItem(machine_json, "tank_treshold");
+    if (tank_treshold_cjson)
+    {
+        double tank_treshold = cJSON_GetNumberValue(tank_treshold_cjson);
+        self->tank_treshold = tank_treshold;
     }
 
     cJSON_Delete(machine_json);
@@ -195,6 +203,19 @@ void de1_set_steam_flow(double flow)
     if (de1_machine.is_ble_connected)
     {
         uint8_t value = round(flow * 100);
+        de1_write_memory(MRS_STEAM_FLOW, value);
+        de1_read_memory(MRS_STEAM_FLOW);
+    }
+}
+
+void de1_set_machine_params()
+{
+    if (de1_machine.is_ble_connected)
+    {
+        de1_write_memory(MRS_FLUSH_TIMEOUT, de1_machine.flush_seconds);
+        de1_read_memory(MRS_FLUSH_TIMEOUT);
+
+        uint8_t value = round(de1_machine.steam_flow * 100);
         de1_write_memory(MRS_STEAM_FLOW, value);
         de1_read_memory(MRS_STEAM_FLOW);
     }

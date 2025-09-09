@@ -11,6 +11,7 @@ typedef struct
     double steam_flow;
     double flush_seconds;
     double hot_water_temp;
+    double tank_treshold;
     bool is_ble_connected;
     bool ble_connected_state_changed;
 } de1_machine_t;
@@ -35,4 +36,4 @@ void de1_machine_set_substate(de1_substate_t substate);
 esp_err_t de1_machine_get_ready();
 esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc);
 void de1_machine_sleep();
-bool de1_is_ble_connected_state_changed();
+void de1_set_machine_params();

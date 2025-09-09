@@ -134,8 +134,29 @@ lv_obj_t *make_brew_screen(lv_obj_t *screen)
     return lbl_header;
 }
 
+void mp_activate_active_profile(int profile_id)
+{
+    profiles_set_active_profile(profile_id);
+    display_active_profile(profiles_get_active_profile_content());
+    int count = 0;
+    int *profile_idxs = profiles_get_selected(&count);
+    if (profile_idxs)
+    {
+        make_profile_buttons(profile_idxs, count);
+        heap_caps_free(profile_idxs);
+    }
+    profiles_unlock();
+
+    if (de1_machine_lock(1000, "main_pane-1"))
+    {
+        de1_set_state(DE1_STATE_IDLE);
+        de1_machine_unlock();
+    }
+}
+
 static void profile_button_click_handler(lv_event_t *e)
 {
+    ESP_LOGI(TAG, "******************* profile_button_click_handler() *****************");
     lv_obj_t *profile_btn = lv_event_get_target(e);
     int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_btn);
     if (profiles_lock(1000))
@@ -146,25 +167,9 @@ static void profile_button_click_handler(lv_event_t *e)
             return;
         }
 
-        profiles_set_active_profile(profile_id);
-        display_active_profile(profiles_get_active_profile_content());
-        int count = 0;
-        int *profile_idxs = profiles_get_selected(&count);
-        if (profile_idxs)
-        {
-            make_profile_buttons(profile_idxs, count);
-            heap_caps_free(profile_idxs);
-        }
-        profiles_unlock();
-
-        if (de1_machine_lock(1000, "main-_pane-1"))
-        {
-            de1_set_state(DE1_STATE_IDLE);
-            de1_machine_unlock();
-        }
+        mp_activate_active_profile(profile_id);
     }
 }
-
 
 void make_profile_buttons(const int *profile_indexes, int len)
 {

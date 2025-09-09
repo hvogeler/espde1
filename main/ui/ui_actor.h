@@ -11,6 +11,8 @@ typedef enum
     UIA_HEADER_CONNECTED,
     UIA_PROFILE_PANE,
     UIA_MACHINE_STATE,
+    UIA_MACHINE_PARAMETERS,
+    UIA_ACTIVATE_DEFAULT_PROFILE,
 } uia_target_t;
 
 typedef struct
@@ -20,6 +22,11 @@ typedef struct
     char *caller;
     void *data;
 } uia_cmd_t;
+
+typedef struct
+{
+    uint8_t tank_treshold;
+} uia_machine_parameters_t;
 
 esp_err_t uia_init();
 char *uia_op_to_string(uia_op_t op);
