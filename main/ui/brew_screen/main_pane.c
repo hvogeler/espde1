@@ -9,6 +9,7 @@
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/components/header.h"
+#include "ui/components/button_style.h"
 #include "esp_heap_trace.h"
 #include "../colors.h"
 #include "cJSON.h"
@@ -101,7 +102,7 @@ lv_obj_t *make_brew_screen(lv_obj_t *screen)
     lv_obj_set_width(pane_profile_buttons, lv_pct(100));
     lv_obj_set_height(pane_profile_buttons, lv_pct(15));
     lv_obj_set_style_pad_all(pane_profile_buttons, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_bottom(pane_profile_buttons, 5, LV_PART_MAIN);
+    // lv_obj_set_style_pad_bottom(pane_profile_buttons, 2, LV_PART_MAIN);
     lv_obj_set_style_bg_color(pane_profile_buttons, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
     lv_obj_set_layout(pane_profile_buttons, LV_LAYOUT_FLEX);
     lv_obj_set_style_flex_grow(pane_profile_buttons, 0, LV_PART_MAIN);
@@ -164,6 +165,7 @@ static void profile_button_click_handler(lv_event_t *e)
     }
 }
 
+
 void make_profile_buttons(const int *profile_indexes, int len)
 {
     for (int i = 0; i <= last_profile_btns_idx; i++)
@@ -183,7 +185,7 @@ void make_profile_buttons(const int *profile_indexes, int len)
         profile_t *prof = profiles_get_profile(profile_indexes[i]);
         if (prof != NULL)
         {
-            uint32_t btn_color = CLR_BUTTON_INACTIVE;
+            uint32_t btn_color = CLR_DEFAULT_BG;
             if (prof->isActive)
             {
                 btn_color = CLR_BUTTON_ACTIVE;
@@ -191,6 +193,13 @@ void make_profile_buttons(const int *profile_indexes, int len)
 
             // ESP_LOGI(TAG, "%d", i);
             lv_obj_t *btn = lv_button_create(pane_profile_buttons);
+            static lv_style_t default_style, pressed_style;
+            make_default_style(&default_style);
+            make_pressed_style(&pressed_style);
+            lv_obj_remove_style_all(btn);
+            lv_obj_add_style(btn, &default_style, LV_STATE_DEFAULT);
+            lv_obj_add_style(btn, &pressed_style, LV_STATE_PRESSED);
+
             lv_obj_set_width(btn, lv_pct((100 / len) - 1));
             lv_obj_set_height(btn, lv_pct(100));
             lv_obj_set_style_bg_color(btn, lv_color_hex(btn_color), LV_PART_MAIN);
@@ -199,8 +208,8 @@ void make_profile_buttons(const int *profile_indexes, int len)
 
             lv_obj_t *lbl = lv_label_create(btn);
             lv_obj_set_width(lbl, lv_pct(95));
-            lv_obj_set_style_bg_color(lbl, lv_color_hex(btn_color), LV_PART_MAIN);
-            lv_obj_set_style_pad_all(lbl, 0, LV_PART_MAIN);
+            // lv_obj_set_style_bg_color(lbl, lv_color_hex(btn_color), LV_PART_MAIN);
+            // lv_obj_set_style_pad_all(lbl, 0, LV_PART_MAIN);
             char *prof_name = extract_filename(prof->name);
             lv_label_set_text(lbl, prof_name);
             free(prof_name);

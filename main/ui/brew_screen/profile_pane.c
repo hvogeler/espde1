@@ -4,6 +4,7 @@
 #include "../../de1/profile/profile_content.h"
 #include "../../de1/machine/de1_machine.h"
 #include "../components/editable_field.h"
+#include "../components/button_style.h"
 #include "../colors.h"
 #include "../../de1/shot/de1_shot_settings.h"
 
@@ -160,7 +161,7 @@ void make_profile_pane(lv_obj_t *parent)
     lv_obj_set_style_border_width(pane_profile, CLR_SEPERATOR_WIDTH, LV_PART_MAIN);
     lv_obj_set_style_border_side(pane_profile, LV_BORDER_SIDE_RIGHT, LV_PART_MAIN);
     lv_obj_set_style_border_color(pane_profile, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
-
+    lv_obj_set_scrollbar_mode(pane_profile, LV_SCROLLBAR_MODE_OFF);
     // lv_obj_set_style_margin_top(pane_profile, 15, LV_PART_MAIN);
     lv_obj_set_style_radius(pane_profile, 0, 0);
     // lv_obj_set_flex_grow(file_list, 1);
@@ -227,19 +228,26 @@ void make_profile_pane(lv_obj_t *parent)
         // hot_water_temp = editable_field_create(pane_profile, &fc_hot_water);
 
         // create state button
-        lv_obj_t *state_pane = lv_obj_create(pane_profile);
-        lv_obj_set_style_bg_color(state_pane, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
-        lv_obj_set_style_opa(state_pane, LV_OPA_100, LV_PART_MAIN);
-        // lv_obj_set_style_bg_opa(state_pane, LV_OPA_COVER, LV_PART_MAIN);
-        lv_obj_set_width(state_pane, lv_pct(100));
-        lv_obj_add_event_cb(state_pane, pp_click_state_cb, LV_EVENT_CLICKED, NULL);
-        lv_obj_add_flag(state_pane, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_style_border_width(state_pane, 2, LV_PART_MAIN);
-        lv_obj_set_style_radius(state_pane, 5, 0);
-        lv_obj_set_style_border_color(state_pane, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
-        lv_obj_set_flex_grow(state_pane, 1); // Grow to fill remaining space
+        lv_obj_t *btn_state = lv_button_create(pane_profile);
+        static lv_style_t default_style, pressed_style;
+        make_default_style(&default_style);
+        make_pressed_style(&pressed_style);
+        lv_obj_remove_style_all(btn_state);
+        lv_obj_add_style(btn_state, &default_style, LV_STATE_DEFAULT);
+        lv_obj_add_style(btn_state, &pressed_style, LV_STATE_PRESSED);
 
-        lbl_state = lv_label_create(state_pane);
+        // lv_obj_set_style_bg_color(btn_state, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);
+        // lv_obj_set_style_opa(btn_state, LV_OPA_100, LV_PART_MAIN);
+        // lv_obj_set_style_bg_opa(state_pane, LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_width(btn_state, lv_pct(100));
+        lv_obj_add_event_cb(btn_state, pp_click_state_cb, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_flag(btn_state, LV_OBJ_FLAG_CLICKABLE);
+        // lv_obj_set_style_border_width(btn_state, 2, LV_PART_MAIN);
+        // lv_obj_set_style_radius(btn_state, 5, 0);
+        // lv_obj_set_style_border_color(btn_state, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
+        lv_obj_set_flex_grow(btn_state, 1); // Grow to fill remaining space
+
+        lbl_state = lv_label_create(btn_state);
         lv_obj_set_style_text_color(lbl_state, lv_color_hex(CLR_STATE), LV_PART_MAIN);
         lv_obj_set_height(lbl_state, LV_SIZE_CONTENT);
         lv_obj_set_width(lbl_state, LV_SIZE_CONTENT);
@@ -247,6 +255,7 @@ void make_profile_pane(lv_obj_t *parent)
         lv_obj_set_style_pad_all(lbl_state, 0, LV_PART_MAIN);
         // lv_obj_set_style_text_align(lbl_state, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN); // Horizontal centering
         lv_label_set_text(lbl_state, "--");
+        lv_label_set_long_mode(lbl_state, LV_LABEL_LONG_CLIP);
         lv_obj_center(lbl_state);
 
         de1_machine_unlock();

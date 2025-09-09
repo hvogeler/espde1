@@ -14,6 +14,7 @@ idf_component_register(
         "ui/components/editable_field.c"
         "ui/components/view_field.c"
         "ui/components/shot_chart.c"
+        "ui/components/button_style.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
         "ui/fonts/roboto_regular_16.c"   
