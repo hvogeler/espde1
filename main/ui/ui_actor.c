@@ -255,8 +255,8 @@ static void uia_actor_task(void *params)
                     bool *is_ble_connected = (bool *)cmd.data;
                     ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
                     lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
-                    header_set_connected(screen_header_labels[BREW], "Espresso", *is_ble_connected);
-                    header_set_connected(screen_header_labels[PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
+                    header_set_connected(screen_header_labels[SCREEN_BREW], "Espresso", *is_ble_connected);
+                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
                     break;
                 case UIA_MACHINE_STATE:
                     char *state_str = (char *)cmd.data;

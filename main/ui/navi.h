@@ -3,9 +3,9 @@
 
 enum Screen
 {
-    BREW = 0,
-    PROFILE_SELECTION = 1,
-    MAX_SCREENS = 2
+    SCREEN_BREW = 0,
+    SCREEN_PROFILE_SELECTION = 1,
+    SCREEN_MAX_SCREENS = 2
 };
 
 void navi_init();
