@@ -54,7 +54,8 @@
     "state_pane.h": "c",
     "profile_pane.h": "c",
     "lvgl.h": "c",
-    "shot_info_simulator.h": "c"
+    "shot_info_simulator.h": "c",
+    "global_constants.h": "c"
   },
   "idf.flashType": "JTAG"
 }

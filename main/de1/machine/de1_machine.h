@@ -17,6 +17,7 @@ typedef struct
     bool ble_connected_state_changed;
 } de1_machine_t;
 
+
 typedef enum
 {
     STATE_CHG_NO_CHANGE,

@@ -1,7 +1,5 @@
 #include "shot_chart.h"
 #include "esp_log.h"
-// #include "../../de1/profile.h"
-// #include "../../de1/profile_content.h"
 #include "esp_heap_caps.h"
 #include "../../de1/machine/de1_machine.h"
 #include "../components/view_field.h"

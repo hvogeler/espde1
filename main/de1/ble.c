@@ -14,6 +14,7 @@
 #include "esp_log.h"
 #include "machine/de1_state.h"
 #include "machine/de1_machine.h"
+#include "machine/de1_water_level.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
 #include "global_constants.h"
@@ -438,6 +439,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_SHOT_DESC);
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_MEMORY_READ);
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_MEMORY_WRITE);
+                    store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_WATER_LEVEL);
 
                     // Get Notification Characteristic (that sends the machine state)
                     status = esp_ble_gattc_register_for_notify(
@@ -597,6 +599,19 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                      p_data->read.value[6],
                      p_data->read.value[7],
                      p_data->read.value[8]);
+        }
+
+        if (charac->uuid == DE1_CHARAC_WATER_LEVEL)
+        {
+            if (p_data->read.value_len == sizeof(de1_water_level_t))
+            {
+                de1_water_level_t *water_level = (de1_water_level_t *)p_data->read.value;
+                ESP_LOGI(TAG, "Water Level: %.1f, refill at: %.1f", wl_get_current_water_level(water_level), wl_get_refill_water_level(water_level));
+            }
+            else
+            {
+                ESP_LOGE(TAG, "Water Level value len %d is incorrect", p_data->read.value_len);
+            }
         }
         break;
     case ESP_GATTC_SRVC_CHG_EVT:

@@ -22,10 +22,9 @@
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
 
+// TODO: Memory leak switching profiles
 // TODO: Only update UI on state change on de1_machine
-// TODO: Timer should only show seconds since start ESPRESSO, start STEAM, start FLUSH, start WATER
 // TODO: Remove data model from widgets (e.g. chart widget) into a controller that drives the widget
-// TODO: Turn on the machine (into idle/ready state) when starting the program
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
 // TODO: add scale ble code to read weight and stop at weight
 static char *TAG = "de1";
@@ -96,6 +95,9 @@ void app_main(void)
         // stack size dump
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));
+
+        de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_WATER_LEVEL);
+        ble_de1_read_char(charac);
     }
 }
 

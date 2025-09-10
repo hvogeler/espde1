@@ -12,6 +12,7 @@
 #define DE1_CHARAC_SHOT_DESC 0xA00F
 #define DE1_CHARAC_SHOT_SETTINGS 0xA00B
 #define DE1_CHARAC_STATE_INFO 0xA00E
+#define DE1_CHARAC_WATER_LEVEL 0xA011
 
 typedef struct
 {
@@ -31,7 +32,7 @@ static de1_charac_t de1_characs[] = {
     {DE1_CHARAC_STATE_INFO, 0, "state_info"},
     {DE1_CHARAC_SHOT_DESC, 0, "shot_descr"},
     {DE1_CHARAC_SHOT_FRAME, 0, "shot_frame"},
-    {0xa011, 0, "water_level"},
+    {DE1_CHARAC_WATER_LEVEL, 0, "water_level"},
     {0xa012, 0, "calibration"},
 };
 
