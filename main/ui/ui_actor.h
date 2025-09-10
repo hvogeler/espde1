@@ -1,5 +1,9 @@
 #pragma once
 #include "esp_heap_caps.h"
+#include "../de1/shot/de1_shot_info.h"
+#include "../de1/machine/de1_state.h"
+#include "ui/components/shot_chart.h"
+
 
 typedef enum
 {
@@ -13,6 +17,7 @@ typedef enum
     UIA_MACHINE_STATE,
     UIA_MACHINE_PARAMETERS,
     UIA_ACTIVATE_DEFAULT_PROFILE,
+    UIA_SHOT_INFO,
 } uia_target_t;
 
 typedef struct
@@ -27,6 +32,14 @@ typedef struct
 {
     uint8_t tank_treshold;
 } uia_machine_parameters_t;
+
+typedef struct
+{
+    bool is_start_new_espresso;
+    de1_state_t state;
+    de1_substate_t substate;
+    de1_shot_info_t *shot_info;
+} uia_shot_info_t;
 
 esp_err_t uia_init();
 char *uia_op_to_string(uia_op_t op);

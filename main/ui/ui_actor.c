@@ -115,6 +115,41 @@ esp_err_t uia_send(uia_cmd_t *cmd)
     return ESP_OK;
 }
 
+static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_substate_t substate, de1_shot_info_t *shot_info)
+{
+    if (!shot_info)
+    {
+        ESP_LOGE(TAG, "shot_info is NULL");
+        return;
+    }
+    sp_set_timer_value(0);
+    sp_set_group_value(si_get_head_temp(shot_info));
+    sp_set_mix_value(si_get_mix_temp(shot_info));
+    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_READY)
+    {
+        sp_set_timer_value(si_get_timer(shot_info) / 100);
+    }
+
+    if (state == DE1_STATE_ESPRESSO)
+    {
+        if (is_start_new_espresso)
+        {
+            cleanup_realtime_chart();
+        }
+        sp_set_flow_value(si_get_group_flow(shot_info));
+        sp_set_pressure_value(si_get_group_pressure(shot_info));
+        sp_set_weight_value(1.0);
+        sp_set_timer_value(si_get_timer(shot_info) / 100);
+
+        data_record_t d = {
+            .group_temp = si_get_head_temp(shot_info) * 10,
+            .group_pressure = si_get_group_pressure(shot_info) * 10,
+            .group_flow = si_get_group_flow(shot_info) * 10,
+        };
+        update_chart_data(d);
+    }
+}
+
 static void uia_actor_task(void *params)
 {
     uia_cmd_t cmd;
@@ -141,13 +176,24 @@ static void uia_actor_task(void *params)
                     pp_set_state_value(state_str);
                     break;
                 case UIA_MACHINE_PARAMETERS:
-                    uia_machine_parameters_t *params = (uia_machine_parameters_t *)cmd.data;
-                    ESP_LOGI(TAG, "Tank Treshold: 0x%02X", params->tank_treshold);
+                    uia_machine_parameters_t *m_params = (uia_machine_parameters_t *)cmd.data;
+                    ESP_LOGI(TAG, "Tank Treshold: 0x%02X", m_params->tank_treshold);
 
                     break;
                 case UIA_ACTIVATE_DEFAULT_PROFILE:
                     int *profile_idx = (int *)cmd.data;
                     mp_activate_active_profile(*profile_idx);
+                    break;
+                case UIA_SHOT_INFO:
+                    uia_shot_info_t *si_params = (uia_shot_info_t *)cmd.data;
+                    ESP_LOGI(TAG, "New Espresso: %d, state: %s/%s, GroupTemp: %d",
+                             si_params->is_start_new_espresso,
+                             de1_state_to_string(si_params->state),
+                             de1_substate_to_string(si_params->substate),
+                             si_params->shot_info->head_temp_1);
+                    update_shot_info(si_params->is_start_new_espresso, si_params->state, si_params->substate, si_params->shot_info);
+                    heap_caps_free(si_params->shot_info);
+                    heap_caps_free(si_params);
                     break;
                 case UIA_PROFILE_PANE:
                     break;
@@ -195,6 +241,9 @@ char *uia_target_to_string(uia_target_t tgt)
             break;
         case UIA_ACTIVATE_DEFAULT_PROFILE:
             str = "ACTIVATE_DEFAULT_PROFILE";
+            break;
+        case UIA_SHOT_INFO:
+            str = "SHOT_INFO";
             break;
         }
         return str;

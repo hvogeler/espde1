@@ -22,10 +22,7 @@ void navi_init()
 
         screens[PROFILE_SELECTION] = lv_obj_create(NULL);
         screen_header_labels[PROFILE_SELECTION] = make_profile_selection_screen(screens[PROFILE_SELECTION]);
-        lvgl_port_unlock();
-    }
-    if (lvgl_port_lock(10000))
-    {
+
         lv_screen_load(screens[current_screen]);
         lvgl_port_unlock();
     }

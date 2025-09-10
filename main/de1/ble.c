@@ -3,27 +3,22 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include "ble.h"
 #include "nvs.h"
 #include "nvs_flash.h"
-
 #include "esp_bt.h"
 #include "esp_gap_ble_api.h"
-
 #include "esp_gatt_defs.h"
 #include "esp_bt_main.h"
 #include "esp_gatt_common_api.h"
 #include "esp_log.h"
-#include "freertos/FreeRTOS.h"
-#include "ble.h"
+// #include "freertos/FreeRTOS.h"
 #include "machine/de1_state.h"
 #include "machine/de1_machine.h"
-#include "esp_lvgl_port.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
-#include "ui/brew_screen/state_pane.h"
-#include "ui/components/shot_chart.h"
 #include "global_constants.h"
-#include "ui/brew_screen/main_pane.h"
+// #include "ui/brew_screen/main_pane.h"
 #include "ui/ui_actor.h"
 
 #define DE1_SERVICE_UUID 0xA000
@@ -48,25 +43,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 static char *TAG = "de1_ble";
 
 static de1_state_t previous_state = DE1_STATE_IDLE;
-
-// The UUID of the service containing characteristics: 0000a000-0000-1000-8000-00805f9b34fb
-
-// The UUID of the set chatacteristic:                 000036f5-0000-1000-8000-00805f9b34fb
-// The UUID of the notify chatacteristic:              0000FFF3-0000-1000-8000-00805f9b34fb
-
-// static esp_bt_uuid_t state_char_uuid = {
-//     .len = ESP_UUID_LEN_16,
-//     .uuid = {
-//         .uuid16 = DE1_STATE_CHAR_UUID,
-//     },
-// };
-
-// static esp_bt_uuid_t notify_char_uuid = {
-//     .len = ESP_UUID_LEN_16,
-//     .uuid = {
-//         .uuid16 = NOTIFY_CHAR_UUID,
-//     },
-// };
 
 static esp_bt_uuid_t notify_descr_uuid = {
     .len = ESP_UUID_LEN_16,
@@ -422,12 +398,13 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
 
                     de1_machine_sleep();
-                    if (lvgl_port_lock(1000))
-                    {
-                        mp_activate_active_profile(0);
-                        lvgl_port_unlock();
-                    }
-                    if (de1_machine_lock(1000, "ble-4"))
+
+                    // Activate default profile 0 in the UI via uia actor
+                    static int default_profile_idx = 0;
+                    uia_cmd_t cmd;
+                    uia_cmd_init(&cmd, UIA_WRITE, UIA_ACTIVATE_DEFAULT_PROFILE, &default_profile_idx, "ble-7");
+                    uia_send(&cmd);
+                    if (de1_machine_lock(1000, "ble-1"))
                     {
                         de1_set_is_ble_connected(true);
                         de1_machine_unlock();
@@ -460,14 +437,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     }
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
-        // ESP_LOGI(TAG, "--> notification received");
+        // Process machine state
         if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle)
         {
             ESP_LOGI(TAG, "state_info notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
             {
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
-                if (de1_machine_lock(1000, "ble-1"))
+                if (de1_machine_lock(1000, "ble-2"))
                 {
                     de1_state_change_t chg = de1_machine_set_state(buf[0]);
                     de1_machine_set_substate(buf[1]);
@@ -476,7 +453,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             }
         }
 
-        // TODO: Continue working on processing shot info data
+        // Process shot_info data
         if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle)
         {
             de1_shot_info_t *shot_info = (de1_shot_info_t *)buf;
@@ -484,42 +461,32 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             de1_state_t state = DE1_STATE_SLEEP;
             de1_substate_t substate = DE1_SUBSTATE_HEATING;
 
-            esp_err_t ret = get_machine_state(&state, &substate, "ble-2");
+            esp_err_t ret = get_machine_state(&state, &substate, "ble-3");
             if (ret == ESP_OK)
             {
-                // ESP_LOGI(TAG, "shot_info notification: state = %s/%s, handle = %d", de1_state_to_string(state), de1_substate_to_string(substate), p_data->notify.handle);
-                if (lvgl_port_lock(100))
+                // Send shot info to UI via uia_actor
+                uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
+                uia_params->is_start_new_espresso = (previous_state != state);
+                uia_params->state = state;
+                uia_params->substate = substate;
+                uia_params->shot_info = heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM);
+                memcpy(uia_params->shot_info, shot_info, sizeof(de1_shot_info_t));
+
+                uia_cmd_t cmd;
+                uia_cmd_init(&cmd, UIA_WRITE, UIA_SHOT_INFO, uia_params, "ble-4");
+                esp_err_t ret = uia_send(&cmd);
+                if (ret != ESP_OK)
                 {
-                    sp_set_timer_value(0);
-                    sp_set_group_value(si_get_head_temp(shot_info));
-                    sp_set_mix_value(si_get_mix_temp(shot_info));
-                    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_READY)
-                    {
-                        sp_set_timer_value(si_get_timer(shot_info) / 100);
-                    }
-
-                    if (state == DE1_STATE_ESPRESSO)
-                    {
-                        if (previous_state != state)
-                        {
-                            cleanup_realtime_chart();
-                        }
-                        shot_info_dump(shot_info);
-                        sp_set_flow_value(si_get_group_flow(shot_info));
-                        sp_set_pressure_value(si_get_group_pressure(shot_info));
-                        sp_set_weight_value(1.0);
-                        sp_set_timer_value(si_get_timer(shot_info) / 100);
-
-                        data_record_t d = {
-                            .group_temp = si_get_head_temp(shot_info) * 10,
-                            .group_pressure = si_get_group_pressure(shot_info) * 10,
-                            .group_flow = si_get_group_flow(shot_info) * 10,
-                        };
-                        update_chart_data(d);
-                    }
-                    previous_state = state;
-                    lvgl_port_unlock();
+                    heap_caps_free(uia_params->shot_info);
+                    heap_caps_free(uia_params);
                 }
+
+                if (previous_state != state)
+                {
+                    shot_info_dump(shot_info);
+                }
+
+                previous_state = state;
             }
         }
         break;
@@ -663,7 +630,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
-                    if (de1_machine_lock(1000, "ble-3"))
+                    if (de1_machine_lock(1000, "ble-5"))
                     {
                         if (!de1_get_is_ble_connected())
                         {
@@ -880,7 +847,7 @@ void ble_de1_connect(void)
 
 void ble_de1_disconnect(void)
 {
-    if (de1_machine_lock(1000, "ble-4"))
+    if (de1_machine_lock(1000, "ble-6"))
     {
         if (de1_get_is_ble_connected())
         {

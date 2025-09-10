@@ -55,9 +55,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Call sd_card_init()");
     ESP_ERROR_CHECK(sd_worker_init());
 
+    de1_machine_init();
+
+    navi_init();
+    ESP_ERROR_CHECK(uia_init());
+
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
-    de1_machine_init();
     if (de1_machine_lock(1000, "main-2"))
     {
         if (!de1_get_is_ble_connected())
@@ -72,9 +76,6 @@ void app_main(void)
 #else
     ESP_LOGW(TAG, "BLE Connection disabled");
 #endif
-
-    navi_init();
-    ESP_ERROR_CHECK(uia_init());
 
     ESP_ERROR_CHECK(profiles_init());
     if (profiles_lock(1000))
