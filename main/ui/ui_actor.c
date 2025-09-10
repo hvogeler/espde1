@@ -229,11 +229,13 @@ static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_
         sp_set_weight_value(1.0);
         sp_set_timer_value(si_get_timer(shot_info) / 100);
 
+        // multiply by 10 to get 1 digit precision in chart
         data_record_t d = {
             .group_temp = si_get_head_temp(shot_info) * 10,
             .group_pressure = si_get_group_pressure(shot_info) * 10,
             .group_flow = si_get_group_flow(shot_info) * 10,
         };
+        ESP_LOGI(TAG, "---------> group_temp = %d", d.group_temp);
         update_chart_data(d);
     }
 }

@@ -24,14 +24,9 @@
 
 // TODO: Only update UI on state change on de1_machine
 // TODO: Timer should only show seconds since start ESPRESSO, start STEAM, start FLUSH, start WATER
-// TODO: centralize UI updates into an actor task using queues
 // TODO: Remove data model from widgets (e.g. chart widget) into a controller that drives the widget
 // TODO: Turn on the machine (into idle/ready state) when starting the program
-// TODO: "Not Connected" in header does not turn off if the machine is turned on later
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
-// TODO: send profile to machine
-// TODO: send steam flow to machine (memory set)
-// TODO: send flush duration to machine
 // TODO: add scale ble code to read weight and stop at weight
 static char *TAG = "de1";
 

@@ -4,7 +4,7 @@
 // Function to simulate getting new data (replace with your actual data source)
 typedef struct
 {
-    lv_coord_t group_pressure;
+    lv_coord_t group_pressure; // degrees Celsius * 10. 88C => 880C
     lv_coord_t group_flow;
     lv_coord_t group_temp;
 } data_record_t;

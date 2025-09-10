@@ -125,7 +125,7 @@ lv_obj_t *create_realtime_chart(lv_obj_t *parent)
     lv_chart_set_point_count(chart, 1); // Start with 1 point, will increase dynamically
 
     // Configure Y-axis ranges
-    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 0, 1000); // For series_group_temp (20-100)
+    lv_chart_set_range(chart, LV_CHART_AXIS_SECONDARY_Y, 0, 1200); // For series_group_temp (20-100)
     lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, 0, 120);    // For series_group_flow and series_group_pressure (0-10)
 
     // Configure chart appearance
