@@ -7,6 +7,9 @@
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/main_pane.h"
+#include "esp_timer.h"
+
+#define LOG_UIA 0
 
 static const char *TAG = "uia";
 
@@ -205,29 +208,40 @@ esp_err_t uia_send(uia_cmd_t *cmd)
 
 static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_substate_t substate, de1_shot_info_t *shot_info)
 {
+    static uint64_t timer_start = 0;
+    static uint64_t a_million = 1000 * 1000;
+
     if (!shot_info)
     {
         ESP_LOGE(TAG, "shot_info is NULL");
         return;
     }
-    sp_set_timer_value(0);
     sp_set_group_value(si_get_head_temp(shot_info));
     sp_set_mix_value(si_get_mix_temp(shot_info));
-    if (state == DE1_STATE_IDLE && substate == DE1_SUBSTATE_READY)
+
+    if (state == DE1_STATE_HOT_WATER_RINSE || state == DE1_STATE_STEAM || state == DE1_STATE_HOT_WATER)
     {
-        sp_set_timer_value(si_get_timer(shot_info) / 100);
+        if (is_start_new_espresso)
+        {
+            timer_start = esp_timer_get_time();
+            ESP_LOGI(TAG, "Reset timer for state %s", de1_state_to_string(state));
+        }
+        sp_set_timer_value((esp_timer_get_time() - timer_start) / a_million);
+        return;
     }
 
-    if (state == DE1_STATE_ESPRESSO)
+    if (state == DE1_STATE_ESPRESSO && (substate == DE1_SUBSTATE_POURING || substate == DE1_SUBSTATE_PREINFUSION))
     {
         if (is_start_new_espresso)
         {
             cleanup_realtime_chart();
+            timer_start = esp_timer_get_time();
+            ESP_LOGI(TAG, "Reset timer for state %s", de1_state_to_string(state));
         }
         sp_set_flow_value(si_get_group_flow(shot_info));
         sp_set_pressure_value(si_get_group_pressure(shot_info));
         sp_set_weight_value(1.0);
-        sp_set_timer_value(si_get_timer(shot_info) / 100);
+        sp_set_timer_value((esp_timer_get_time() - timer_start) / a_million);
 
         // multiply by 10 to get 1 digit precision in chart
         data_record_t d = {
@@ -245,24 +259,32 @@ static void uia_actor_task(void *params)
     uia_cmd_t cmd;
     while (1)
     {
+#if LOG_UIA
         ESP_LOGI(TAG, "Waiting for uia command...");
+#endif
         if (xQueueReceive(uia_cmdq, &cmd, portMAX_DELAY) == pdTRUE)
         {
+#if LOG_UIA
             ESP_LOGI(TAG, "Received uia command %s from %s for %s", uia_op_to_string(cmd.operation), cmd.caller ? cmd.caller : "unknown", uia_target_to_string(cmd.target));
+#endif
             if (lvgl_port_lock(1000))
             {
                 switch (cmd.target)
                 {
                 case UIA_HEADER_CONNECTED:
                     bool *is_ble_connected = (bool *)cmd.data;
+#if LOG_UIA
                     ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
+#endif
                     lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
                     header_set_connected(screen_header_labels[SCREEN_BREW], "Espresso", *is_ble_connected);
                     header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
                     break;
                 case UIA_MACHINE_STATE:
                     char *state_str = (char *)cmd.data;
+#if LOG_UIA
                     ESP_LOGI(TAG, "pp_set_state_value(%s)", state_str);
+#endif
                     pp_set_state_value(state_str);
                     break;
                 case UIA_MACHINE_PARAMETERS:
@@ -276,11 +298,13 @@ static void uia_actor_task(void *params)
                     break;
                 case UIA_SHOT_INFO:
                     uia_shot_info_t *si_params = (uia_shot_info_t *)cmd.data;
+#if LOG_UIA
                     ESP_LOGI(TAG, "New Espresso: %d, state: %s/%s, GroupTemp: %d",
                              si_params->is_start_new_espresso,
                              de1_state_to_string(si_params->state),
                              de1_substate_to_string(si_params->substate),
                              si_params->shot_info->head_temp_1);
+#endif
                     update_shot_info(si_params->is_start_new_espresso, si_params->state, si_params->substate, si_params->shot_info);
                     heap_caps_free(si_params->shot_info);
                     heap_caps_free(si_params);

@@ -13,6 +13,8 @@
 
 static char *TAG = "header";
 
+#define LOG_VERBOSE 0
+
 static char current_title[64] = {0};
 static lv_obj_t *pane_header = NULL,
                 *lbl_title = NULL,
@@ -50,7 +52,6 @@ void header_set_connected(lv_obj_t *p_lbl_title, char *p_current_title, bool is_
     {
         lv_snprintf(title_connected, 64, "%s - %s", p_current_title, "Not Connected");
     }
-    ESP_LOGI(TAG, "Setting header to: %s", title_connected);
     lv_label_set_text(p_lbl_title, title_connected);
 }
 

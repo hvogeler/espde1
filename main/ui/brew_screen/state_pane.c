@@ -120,7 +120,7 @@ void sp_set_weight_value(double v)
 void sp_set_timer_value(double v)
 {
     double tmp = round(v);
-    view_field_set_value(cfg_timer.value_child, NULL, &tmp, "s", "%.0f");
+    view_field_set_value(cfg_timer.value_child, NULL, &tmp, "s", "%2.0f");
 }
 
 void sp_click_state_cb(lv_event_t *e)

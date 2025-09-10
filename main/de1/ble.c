@@ -19,8 +19,9 @@
 #include "global_constants.h"
 #include "ui/ui_actor.h"
 
-#define DE1_SERVICE_UUID 0xA000
+#define LOG_VERBOSE 0
 
+#define DE1_SERVICE_UUID 0xA000
 #define NOTIFY_CHAR_UUID 0xFFF4
 #define PROFILE_NUM 1
 #define INVALID_HANDLE 0
@@ -41,6 +42,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 static char *TAG = "de1_ble";
 
 static de1_state_t previous_state = DE1_STATE_IDLE;
+static de1_substate_t previous_substate = DE1_SUBSTATE_REFILL;
 
 static esp_bt_uuid_t notify_descr_uuid = {
     .len = ESP_UUID_LEN_16,
@@ -220,6 +222,59 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
         tmp_charac->handle = tmp_handle;
     }
     ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+}
+
+/// @brief detect state change like when changing to espresso pouring.
+/// Proplem is that state changes are complex sometimes involving the substate
+/// Only consider the following states:
+///   - DE1_STATE_ESPRESSO
+///   - DE1_STATE_HOT_WATER
+///   - DE1_STATE_HOT_WATER_RINSE
+///   - DE1_STATE_STEAM
+/// For states DE1_STATE_HOT_WATER, DE1_STATE_HOT_WATER_RINSE and DE1_STATE_STEAM consider only a state change of
+///   major state. This is easy.
+/// For DE1_STATE_ESPRESSO only consider a change from DE1_STATE_ESPRESS/any_substate to
+///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_PREINFUSION or
+///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_POURING
+/// to be state changes.
+/// @param state
+/// @param substate
+/// @return
+static bool is_state_change(de1_state_t new_state, de1_substate_t new_substate)
+{
+    if (new_state != DE1_STATE_ESPRESSO &&
+        new_state != DE1_STATE_HOT_WATER &&
+        new_state != DE1_STATE_HOT_WATER_RINSE &&
+        new_state != DE1_STATE_STEAM)
+    {
+        previous_state = new_state;
+        previous_substate = DE1_SUBSTATE_REFILL;
+        return false;
+    }
+
+    if (new_state == DE1_STATE_HOT_WATER || new_state == DE1_STATE_HOT_WATER_RINSE || new_state == DE1_STATE_STEAM)
+    {
+        if (previous_state != new_state)
+        {
+            previous_state = new_state;
+            previous_substate = DE1_SUBSTATE_REFILL;
+            return true;
+        }
+    }
+
+    if (new_state == DE1_STATE_ESPRESSO)
+    {
+        if (new_substate == DE1_SUBSTATE_POURING || new_substate == DE1_SUBSTATE_PREINFUSION)
+        {
+            if (previous_state != new_state && (previous_substate != DE1_SUBSTATE_POURING || previous_substate != DE1_SUBSTATE_PREINFUSION))
+            {
+                previous_state = new_state;
+                previous_substate = new_substate;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // GATT Profile Specific Handler
@@ -464,7 +519,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             {
                 // Send shot info to UI via uia_actor
                 uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
-                uia_params->is_start_new_espresso = (previous_state != state);
+                uia_params->is_start_new_espresso = is_state_change(state, substate);
                 uia_params->state = state;
                 uia_params->substate = substate;
                 uia_params->shot_info = heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM);
@@ -483,8 +538,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 {
                     shot_info_dump(shot_info);
                 }
-
-                previous_state = state;
             }
         }
         break;
@@ -605,8 +658,10 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                                                         scan_result->scan_rst.adv_data_len + scan_result->scan_rst.scan_rsp_len,
                                                         ESP_BLE_AD_TYPE_NAME_CMPL,
                                                         &adv_name_len);
+#if LOG_VERBOSE
             ESP_LOGI(TAG, "Scan result, device " ESP_BD_ADDR_STR ", name len %u", ESP_BD_ADDR_HEX(scan_result->scan_rst.bda), adv_name_len);
             ESP_LOG_BUFFER_CHAR(TAG, adv_name, adv_name_len);
+#endif
 
 #if CONFIG_EXAMPLE_DUMP_ADV_DATA_AND_SCAN_RESP
             if (scan_result->scan_rst.adv_data_len > 0)
