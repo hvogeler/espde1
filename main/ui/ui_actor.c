@@ -31,6 +31,40 @@ bool uia_is_ready()
     return (uia_actor_sem != NULL) && (uia_cmdq != NULL);
 }
 
+/**
+ * @brief Initialize a UIA command structure
+ *
+ * This function initializes all fields of a UIA (User Interface Action) command
+ * structure with the provided parameters. The command structure is used to
+ * encapsulate operation requests with their associated data and metadata.
+ *
+ * @param[out] cmd       Pointer to the UIA command structure to initialize.
+ *                       Must not be NULL.
+ * @param[in]  operation The operation type to be performed
+ * @param[in]  target    The target object/component for the operation
+ * @param[in]  data      Pointer to operation-specific data. Can be NULL if
+ *                       no additional data is required for the operation.
+ * @param[in]  caller    String identifier of the calling function/module.
+ *                       Used for debugging and logging purposes. Can be NULL.
+ *
+ * @pre cmd must point to a valid uia_cmd_t structure
+ * @pre The cmd parameter must not be NULL
+ *
+ * @post All fields of the cmd structure are initialized with provided values
+ * @post The command is ready to be processed by the UIA system
+ *
+ * @note This function performs a shallow copy of pointers. The caller is
+ *       responsible for ensuring that the data and caller pointers remain
+ *       valid for the lifetime of the command structure.
+ *
+ * @warning No validation is performed on the input parameters. Ensure that
+ *          the cmd pointer is valid before calling this function.
+ *
+ * @see uia_cmd_execute()
+ * @see uia_cmd_cleanup()
+ *
+ * @since Version 1.0
+ */
 void uia_cmd_init(uia_cmd_t *cmd, uia_op_t operation, uia_target_t target, void *data, char *caller)
 {
     cmd->operation = operation;
@@ -41,6 +75,57 @@ void uia_cmd_init(uia_cmd_t *cmd, uia_op_t operation, uia_target_t target, void 
 
 static void uia_actor_task(void *params);
 
+/**
+ * @brief Initialize the UIA (User Interface Action) actor system
+ *
+ * This function sets up the complete UIA actor system by creating the necessary
+ * synchronization primitives and starting the actor task. The system uses a
+ * command queue pattern to handle UI operations asynchronously.
+ *
+ * The initialization process includes:
+ * - Creating a binary semaphore for synchronization
+ * - Creating a command queue with capacity for 10 commands
+ * - Starting the UIA actor task with 4KB stack size and priority 5
+ *
+ * @return esp_err_t Result of the initialization
+ * @retval ESP_OK        Initialization successful, UIA system is ready
+ * @retval ESP_FAIL      Initialization failed due to:
+ *                       - System already initialized
+ *                       - Queue creation failure
+ *                       - Task creation failure
+ *
+ * @pre FreeRTOS must be running
+ * @pre Sufficient heap memory must be available for queue and task creation
+ *
+ * @post On success: UIA actor task is running and ready to process commands
+ * @post On failure: All partially created resources are cleaned up
+ *
+ * @note This function must be called only once during system initialization.
+ *       Subsequent calls will return ESP_FAIL.
+ *
+ * @note The actor task runs with priority 5 and 4KB stack size. Adjust
+ *       these values if needed for your system requirements.
+ *
+ * @warning This function is not thread-safe. Call only from main thread
+ *          during system startup.
+ *
+ * @see uia_deinit()
+ * @see uia_cmd_init()
+ * @see uia_actor_task()
+ *
+ * @example
+ * @code
+ * // Initialize UIA system during app startup
+ * esp_err_t ret = uia_init();
+ * if (ret != ESP_OK) {
+ *     ESP_LOGE(TAG, "Failed to initialize UIA system");
+ *     return ret;
+ * }
+ * ESP_LOGI(TAG, "UIA system ready");
+ * @endcode
+ *
+ * @since Version 1.0
+ */
 esp_err_t uia_init()
 {
     if (uia_actor_sem)
@@ -89,6 +174,9 @@ void uia_cmd_delete(uia_cmd_t *cmd)
     }
 }
 
+/// @brief Send a command to the ui actor
+/// @param cmd
+/// @return ESP_FAIL if command could not be sent on queue
 esp_err_t uia_send(uia_cmd_t *cmd)
 {
     if (!cmd)
@@ -101,7 +189,7 @@ esp_err_t uia_send(uia_cmd_t *cmd)
         char *log = uia_cmd_print(cmd);
         // ESP_LOGI(TAG, "Sending command %s", log);
         free(log);
-        if (xQueueSend(uia_cmdq, cmd, pdMS_TO_TICKS(1000)) != pdTRUE)
+        if (xQueueSend(uia_cmdq, cmd, pdMS_TO_TICKS(3000)) != pdTRUE)
         {
             ESP_LOGE(TAG, "Sending uia_cmd failed");
             return ESP_FAIL;

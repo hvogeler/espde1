@@ -4,7 +4,6 @@
 #include "../de1/machine/de1_state.h"
 #include "ui/components/shot_chart.h"
 
-
 typedef enum
 {
     UIA_WRITE,

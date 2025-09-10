@@ -12,13 +12,11 @@
 #include "esp_bt_main.h"
 #include "esp_gatt_common_api.h"
 #include "esp_log.h"
-// #include "freertos/FreeRTOS.h"
 #include "machine/de1_state.h"
 #include "machine/de1_machine.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
 #include "global_constants.h"
-// #include "ui/brew_screen/main_pane.h"
 #include "ui/ui_actor.h"
 
 #define DE1_SERVICE_UUID 0xA000
@@ -397,7 +395,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
                         ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
 
-                    de1_machine_sleep();
+                    // de1_machine_sleep();
 
                     // Activate default profile 0 in the UI via uia actor
                     static int default_profile_idx = 0;

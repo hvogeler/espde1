@@ -13,6 +13,7 @@ static lv_obj_t *screens[MAX_SCREENS] = {0};
 static lv_obj_t *screen_header_labels[MAX_SCREENS] = {0};
 static enum Screen current_screen = PROFILE_SELECTION;
 
+/// @brief Create all screens
 void navi_init()
 {
     if (lvgl_port_lock(10000))

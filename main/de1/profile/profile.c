@@ -506,8 +506,13 @@ static void sort_profiles()
 
 static void add_profiles_to_ui()
 {
-    for (int i = 0; i < last_profile_idx; i++)
+    if (lvgl_port_lock(1000))
     {
-        add_profile_item(i);
+        for (int i = 0; i < last_profile_idx; i++)
+        {
+            profile_t *profile = profiles_get_profile(i);
+            add_profile_item(i, profile);
+        }
     }
+    lvgl_port_unlock();
 }
