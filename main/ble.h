@@ -2,17 +2,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "esp_gattc_api.h"
-#define PROFILE_A_APP_ID 0
+#include "esp_bt.h"
+#include "esp_gap_ble_api.h"
+#include "esp_gatt_defs.h"
+#include "esp_bt_main.h"
+#include "esp_gatt_common_api.h"
+#include "esp_log.h"
 
-#define DE1_CHARAC_STATE 0xA002
-#define DE1_CHARAC_MEMORY_READ 0xA005
-#define DE1_CHARAC_MEMORY_WRITE 0xA006
-#define DE1_CHARAC_SHOT_INFO 0xA00D
-#define DE1_CHARAC_SHOT_FRAME 0xA010
-#define DE1_CHARAC_SHOT_DESC 0xA00F
-#define DE1_CHARAC_SHOT_SETTINGS 0xA00B
-#define DE1_CHARAC_STATE_INFO 0xA00E
-#define DE1_CHARAC_WATER_LEVEL 0xA011
+#define PROFILE_DE1_APP_ID (0)
+#define PROFILE_DECENT_SCALE_APP_ID (1)
+#define PROFILE_NUM (2)
 
 typedef struct
 {
@@ -20,27 +19,6 @@ typedef struct
     uint16_t handle;
     char *name;
 } de1_charac_t;
-
-static de1_charac_t de1_characs[] = {
-    {0xa001, 0, "versions"},
-    {DE1_CHARAC_STATE, 0, "state"},
-    {DE1_CHARAC_MEMORY_READ, 0, "read_from_memory"},
-    {DE1_CHARAC_MEMORY_WRITE, 0, "write_to_memory"},
-    {0xa009, 0, "fw_map_request"},
-    {DE1_CHARAC_SHOT_SETTINGS, 0, "shot_settings"},
-    {DE1_CHARAC_SHOT_INFO, 0, "shot_info"},
-    {DE1_CHARAC_STATE_INFO, 0, "state_info"},
-    {DE1_CHARAC_SHOT_DESC, 0, "shot_descr"},
-    {DE1_CHARAC_SHOT_FRAME, 0, "shot_frame"},
-    {DE1_CHARAC_WATER_LEVEL, 0, "water_level"},
-    {0xa012, 0, "calibration"},
-};
-
-enum unit_t
-{
-    GRAM,
-    OUNCE,
-};
 
 struct gattc_profile_inst
 {
@@ -54,6 +32,15 @@ struct gattc_profile_inst
     esp_bd_addr_t remote_bda;
 };
 
+/* One gatt-based profile one app_id and one gattc_if, this array will store the gattc_if returned by ESP_GATTS_REG_EVT */
+extern struct gattc_profile_inst gl_profile_tab[PROFILE_NUM];
+
+enum unit_t
+{
+    GRAM,
+    OUNCE,
+};
+
 // Property bits fuer esp_gattc_char_elem_t.properties
 // They define the charachteristic's properties
 #define ESP_GATT_CHAR_PROP_BIT_BROADCAST (1 << 0) /* 0x01 - Broadcast */
@@ -65,12 +52,15 @@ struct gattc_profile_inst
 #define ESP_GATT_CHAR_PROP_BIT_AUTH (1 << 6)      /* 0x40 - Authenticated Signed Writes */
 #define ESP_GATT_CHAR_PROP_BIT_EXT_PROP (1 << 7)  /* 0x80 - Extended Properties */
 
+static char *BLE_TAG = "ble";
+
 void ble_de1_connect(void);
 void ble_de1_disconnect(void);
 
 void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle);
 void ble_de1_read_char(de1_charac_t *charac);
-de1_charac_t *ble_find_charac_by_uuid(uint16_t uuid);
-de1_charac_t *ble_find_charac_by_handle(uint16_t handle);
+de1_charac_t *ble_find_charac_by_uuid(de1_charac_t *characs, int characs_len, uint16_t uuid);
+de1_charac_t *ble_find_charac_by_handle(de1_charac_t *characs, int characs_len, uint16_t handle);
+void de1_ble_init();
 bool ble_lock(int timeout_ms, char *loc);
 void ble_unlock();

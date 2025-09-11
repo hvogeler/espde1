@@ -6,7 +6,7 @@
 #include "ui/fonts/roboto_bold_40.h"
 #include "../navi.h"
 #include "../colors.h"
-#include "../../de1/ble.h"
+#include "../../ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
 #include "freertos/FreeRTOS.h"

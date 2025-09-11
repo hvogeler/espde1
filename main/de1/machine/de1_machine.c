@@ -7,7 +7,7 @@
 #include "cJSON.h"
 #include "ui/ui_actor.h"
 #include "global_constants.h"
-#include "../ble.h"
+#include "../../ble.h"
 #include <math.h>
 #include "de1_memory_registers.h"
 

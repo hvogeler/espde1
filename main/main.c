@@ -14,7 +14,7 @@
 #include "de1/profile/profile.h"
 #include "esp_heap_trace.h"
 #include "de1/machine/de1_machine.h"
-#include "de1/ble.h"
+#include "ble.h"
 #include "de1/machine/de1_state.h"
 #include "de1/shot/de1_numbers.h"
 #include "ui/components/header.h"
@@ -63,6 +63,7 @@ void app_main(void)
         {
             if (ble_lock(10000, "main-1"))
             {
+                de1_ble_init();
                 ble_de1_connect();
                 ble_unlock();
             }

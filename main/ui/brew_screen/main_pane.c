@@ -13,7 +13,7 @@
 #include "esp_heap_trace.h"
 #include "../colors.h"
 #include "cJSON.h"
-#include "../../de1/ble.h"
+#include "../../ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
 

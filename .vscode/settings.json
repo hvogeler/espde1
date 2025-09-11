@@ -56,7 +56,9 @@
     "lvgl.h": "c",
     "shot_info_simulator.h": "c",
     "global_constants.h": "c",
-    "de1_water_level.h": "c"
+    "de1_water_level.h": "c",
+    "decent_scale_ble.h": "c",
+    "ble.h": "c"
   },
   "idf.flashType": "JTAG"
 }
