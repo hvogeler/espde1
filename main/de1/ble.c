@@ -35,6 +35,8 @@ static bool get_server = false;
 static esp_gattc_char_elem_t *char_elem_result = NULL;
 static esp_gattc_descr_elem_t *descr_elem_result = NULL;
 
+static SemaphoreHandle_t ble_mutex = NULL;
+
 /* Declare static functions */
 static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
 static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
@@ -801,6 +803,33 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
             }
         }
     } while (0);
+}
+
+bool ble_lock(int timeout_ms, char *loc)
+{
+    if (ble_mutex == NULL)
+    {
+        ble_mutex = xSemaphoreCreateMutex();
+    }
+    if (xSemaphoreTake(ble_mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE)
+    {
+        return true;
+    }
+    else
+    {
+        ESP_LOGW(TAG, "BLE lock refused at source_id: %s", loc);
+        return false;
+    }
+}
+
+void ble_unlock()
+{
+    if (!ble_mutex)
+    {
+        ESP_LOGE(TAG, "Unlocking of uninitialized mutex failed. Call ble_lock() first");
+        return;
+    }
+    xSemaphoreGive(ble_mutex);
 }
 
 void ble_de1_connect(void)

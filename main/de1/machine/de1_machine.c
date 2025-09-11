@@ -160,6 +160,11 @@ static void de1_machine_load(de1_machine_t *self)
 
 void de1_machine_unlock()
 {
+    if (!de1_machine_mutex)
+    {
+        ESP_LOGE(TAG, "Unlocking of uninitialized mutex failed. Call de1_machine_lock() first");
+        return;
+    }
     xSemaphoreGive(de1_machine_mutex);
 }
 

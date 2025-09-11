@@ -19,7 +19,12 @@ void de1_set_state(de1_state_t state)
     }
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)&state, 1, charac->handle);
+    if (ble_lock(1000, "de1_state-1"))
+    {
+        ble_de1_write_char((uint8_t *)&state, 1, charac->handle);
+        ble_unlock();
+    }
+
 #endif
 }
 

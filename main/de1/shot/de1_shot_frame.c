@@ -111,7 +111,12 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
     ESP_LOGI(TAG, "  HEX: %s", buf);
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)frame, sizeof(de1_shot_frame_t), charac->handle);
+    if (ble_lock(1000, "de1_shot_frame-1"))
+    {
+        ble_de1_write_char((uint8_t *)frame, sizeof(de1_shot_frame_t), charac->handle);
+        ble_unlock();
+    }
+
 #endif
 }
 

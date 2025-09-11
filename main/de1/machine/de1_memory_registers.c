@@ -55,9 +55,13 @@ void de1_read_memory(uint8_t *p_mem_cmd)
     ESP_LOGI(TAG, "   %s", buf);
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
-    vTaskDelay(pdMS_TO_TICKS(100));
-    ble_de1_read_char(charac);
+    if (ble_lock(1000, "de1_memory_registers-1"))
+    {
+        ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
+        vTaskDelay(pdMS_TO_TICKS(100));
+        ble_de1_read_char(charac);
+        ble_unlock();
+    }
 #endif
 }
 
@@ -95,6 +99,11 @@ void de1_write_memory(uint8_t *p_mem_cmd, uint8_t value)
     ESP_LOGI(TAG, "   %s", buf);
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
+    if (ble_lock(1000, "de1_memory_registers-2"))
+    {
+        ble_de1_write_char((uint8_t *)mem_cmd, 20, charac->handle);
+        ble_unlock();
+    }
+
 #endif
 }

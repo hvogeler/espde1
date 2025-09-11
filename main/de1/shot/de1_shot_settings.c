@@ -38,14 +38,22 @@ void de1_send_shot_settings(de1_shot_settings_t *settings)
     heap_caps_free(settings_log);
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)settings, sizeof(de1_shot_settings_t), charac->handle);
+    if (ble_lock(1000, "de1_shot_settings-1"))
+    {
+        ble_de1_write_char((uint8_t *)settings, sizeof(de1_shot_settings_t), charac->handle);
+        ble_unlock();
+    }
 #endif
 }
 
 void de1_read_shot_settings()
 {
     de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_SHOT_SETTINGS);
-    ble_de1_read_char(charac);
+    if (ble_lock(1000, "de1_shot_settings-1"))
+    {
+        ble_de1_read_char(charac);
+        ble_unlock();
+    }
 }
 
 char *de1_shot_settings_print(de1_shot_settings_t *settings)

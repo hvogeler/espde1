@@ -21,6 +21,7 @@
 #include "esp_lvgl_port.h"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
+#include "de1/machine/de1_water_level.h"
 
 // TODO: Memory leak switching profiles
 // TODO: Only update UI on state change on de1_machine
@@ -56,11 +57,15 @@ void app_main(void)
 
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
-    if (de1_machine_lock(1000, "main-2"))
+    if (de1_machine_lock(10000, "main-2"))
     {
         if (!de1_get_is_ble_connected())
         {
-            ble_de1_connect();
+            if (ble_lock(10000, "main-1"))
+            {
+                ble_de1_connect();
+                ble_unlock();
+            }
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
         // de1_set_machine_params();
@@ -96,8 +101,7 @@ void app_main(void)
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));
 
-        de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_WATER_LEVEL);
-        ble_de1_read_char(charac);
+        esp_err_t ret = wl_read_from_de1();
     }
 }
 

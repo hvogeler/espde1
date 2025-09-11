@@ -55,7 +55,8 @@
     "profile_pane.h": "c",
     "lvgl.h": "c",
     "shot_info_simulator.h": "c",
-    "global_constants.h": "c"
+    "global_constants.h": "c",
+    "de1_water_level.h": "c"
   },
   "idf.flashType": "JTAG"
 }
