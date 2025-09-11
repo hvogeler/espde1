@@ -1,52 +1,72 @@
 #include "header.h"
+#include <string.h>
 #include "esp_log.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/fonts/roboto_regular_20.h"
 #include "ui/fonts/roboto_bold_40.h"
 #include "../navi.h"
 #include "../colors.h"
+#include "../../de1/ble.h"
+#include "../../de1/machine/de1_state.h"
+#include "../../de1/machine/de1_machine.h"
+#include "freertos/FreeRTOS.h"
 
 static char *TAG = "header";
 
-static lv_obj_t *pane_header, *lbl_title, *lbl_back, *lbl_next;
+#define LOG_VERBOSE 0
 
-// static void swipe_event_handler(lv_event_t *e)
-// {
-//     lv_event_code_t code = lv_event_get_code(e);
-//     lv_obj_t *obj = lv_event_get_target(e);
+static char current_title[64] = {0};
+static lv_obj_t *pane_header = NULL,
+                *lbl_title = NULL,
+                *lbl_back = NULL,
+                *lbl_next = NULL,
+                *lbl_state = NULL;
 
-//     if (code == LV_EVENT_GESTURE)
-//     {
-//         lv_dir_t gesture_dir = lv_indev_get_gesture_dir(lv_indev_get_act());
+void click_title_handler(lv_event_t *e)
+{
+    if (de1_machine_lock(1000, "header-1"))
+    {
+        if (!de1_get_is_ble_connected())
+        {
+            ble_de1_connect();
+        }
+        de1_set_state(DE1_STATE_SLEEP);
+        de1_machine_unlock();
+    }
+}
 
-//         switch (gesture_dir)
-//         {
-//         case LV_DIR_LEFT:
-//             ESP_LOGI(TAG, "Swipe LEFT detected");
-//             navi_previous_screen();
-//             break;
+void header_set_connected(lv_obj_t *p_lbl_title, char *p_current_title, bool is_connected)
+{
+    if (!p_lbl_title)
+    {
+        ESP_LOGE(TAG, "UI not ready");
+        return;
+    }
 
-//         case LV_DIR_RIGHT:
-//             ESP_LOGI(TAG, "Swipe RIGHT detected");
-//             navi_next_screen();
-//             break;
+    char title_connected[64] = {0};
+    if (is_connected)
+    {
+        lv_snprintf(title_connected, 64, "%s", p_current_title);
+    }
+    else
+    {
+        lv_snprintf(title_connected, 64, "%s - %s", p_current_title, "Not Connected");
+    }
+    lv_label_set_text(p_lbl_title, title_connected);
+}
 
-//         case LV_DIR_TOP:
-//             ESP_LOGI(TAG, "Swipe UP detected");
-//             break;
-
-//         case LV_DIR_BOTTOM:
-//             ESP_LOGI(TAG, "Swipe DOWN detected");
-//             break;
-
-//         default:
-//             break;
-//         }
-//     }
-// }
-
+// Create view header and return pointer to title label
 lv_obj_t *header_create(lv_obj_t *screen, const char *title)
 {
+    if (strlen(title) < 50)
+    {
+        strcpy(current_title, title);
+    }
+    else
+    {
+        strcpy(current_title, "title too long");
+    }
+
     pane_header = lv_obj_create(screen);
     lv_obj_set_height(pane_header, LV_SIZE_CONTENT);
     lv_obj_set_width(pane_header, lv_pct(100));
@@ -81,10 +101,15 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     // lv_obj_set_style_bg_color(lbl_back, lv_color_hex(0x555555), LV_PART_MAIN);
     lv_obj_set_style_text_font(lbl_back, &lv_font_montserrat_14, LV_PART_MAIN);
 
+    char title_connected[64] = {0};
+    lv_snprintf(title_connected, 64, "%s - %s", title, "Not Connected");
+
     lbl_title = lv_label_create(pane_header);
     lv_obj_set_style_text_color(lbl_title, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
-    lv_label_set_text(lbl_title, title);
-    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_label_set_text(lbl_title, title_connected);
+    lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_14, LV_PART_MAIN);
+    lv_obj_add_flag(lbl_title, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(lbl_title, click_title_handler, LV_EVENT_CLICKED, NULL);
 
     // btn_next = lv_btn_create(pane_header);
 
@@ -103,5 +128,5 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     // lv_obj_set_style_margin_all(lbl_title, 1, LV_PART_MAIN);
     // lv_obj_set_style_text_font(lbl_title, &roboto_regular_16, LV_PART_MAIN);
 
-    return pane_header;
+    return lbl_title;
 }

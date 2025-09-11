@@ -1,8 +1,9 @@
 #pragma once
 #include "lvgl.h"
-#include "../de1/profile.h"
+#include "../../de1/profile/profile_content.h"
 
-typedef enum {
+typedef enum
+{
     FIELD_TGT_WEIGHT_MINUS,
     FIELD_TGT_WEIGHT_PLUS,
     FIELD_BREW_TEMP_MINUS,
@@ -15,6 +16,6 @@ typedef enum {
     FIELD_HOT_WATER_PLUS,
 } field_id_t;
 
-void make_brew_screen(lv_obj_t *screen);
-void make_profile_buttons(const int *profile_indexes, int len);
 void display_active_profile(profile_content_t *pc);
+void make_profile_pane(lv_obj_t *parent);
+void pp_set_state_value(char *);

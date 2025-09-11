@@ -1,8 +1,8 @@
-#include "field.h"
+#include "editable_field.h"
 #include <stdio.h>
 #include "../colors.h"
 
-lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
+lv_obj_t *editable_field_create(lv_obj_t *parent, field_config_t *params)
 {
     char *lbl = params->lbl;
     char *str_value = params->str_value;
@@ -45,7 +45,7 @@ lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
     lv_obj_set_style_pad_all(value_widget, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_ver(value_widget, 5, LV_PART_MAIN);
     lv_obj_set_style_pad_hor(value_widget, 5, LV_PART_MAIN);
-    lv_obj_set_style_margin_right(value_widget, 10, LV_PART_MAIN);
+    // lv_obj_set_style_margin_right(value_widget, 10, LV_PART_MAIN);
     lv_obj_set_width(value_widget, lv_pct(100));
     lv_obj_set_height(value_widget, LV_SIZE_CONTENT);
 
@@ -106,16 +106,55 @@ lv_obj_t *field_create(lv_obj_t *parent, field_config_t *params)
     char buf[32];
     if (num_value)
     {
-        snprintf(buf, sizeof(buf), "%.1f", *num_value);
-        lv_label_set_text_fmt(field_value, "%s%s", buf, unit != NULL ? unit : "");
+        snprintf(buf, sizeof(buf), "%.0f", *num_value);
+        if (field_value)
+        {
+            lv_label_set_text_fmt(field_value, "%s%s", buf, unit != NULL ? unit : "");
+        }
         goto finally;
     }
     if (str_value)
     {
-        lv_label_set_text_fmt(field_value, "%s%s", str_value, unit != NULL ? unit : "");
+        if (field_value)
+        {
+            lv_label_set_text_fmt(field_value, "%s%s", str_value, unit != NULL ? unit : "");
+        }
         goto finally;
     }
 
 finally:
-    return field;
+    return field_value;
+}
+
+void field_set_field_value(lv_obj_t *field, char *str_value, double *num_value, char *pfmt, char *unit)
+{
+    char buf[32];
+    if (num_value)
+    {
+        if (pfmt)
+        {
+            snprintf(buf, sizeof(buf), pfmt, *num_value);
+        }
+        else
+        {
+            snprintf(buf, sizeof(buf), "%.0f", *num_value);
+        }
+
+        if (field)
+        {
+
+            lv_label_set_text_fmt(field, "%s%s", buf, unit != NULL ? unit : "");
+        }
+        goto finally;
+    }
+    if (str_value)
+    {
+        if (field)
+        {
+            lv_label_set_text_fmt(field, "%s%s", str_value, unit != NULL ? unit : "");
+        }
+        goto finally;
+    }
+finally:
+    return;
 }

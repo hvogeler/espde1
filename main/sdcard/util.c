@@ -1,6 +1,6 @@
 #include "util.h"
 #include <sys/dirent.h>
-#include "../de1/profile.h"
+#include "../de1/profile/profile.h"
 
 static const char *TAG = "sd_card_util";
 

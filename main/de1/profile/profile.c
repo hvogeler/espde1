@@ -1,11 +1,20 @@
 #include <string.h>
 #include "profile.h"
-#include "../ui/profile_selection.h"
-#include "../sdcard/worker.h"
+#include "../../ui/profile_selection.h"
+#include "../../sdcard/worker.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "cJSON.h"
 #include "esp_err.h"
+#include "../machine/de1_machine.h"
+#include "../shot/de1_shot_settings.h"
+#include "../shot/de1_shot_frame.h"
+#include "../shot/de1_shot_desc.h"
+#include "../machine/shot_info_simulator.h"
+#include "global_constants.h"
+#include "ui/brew_screen/state_pane.h"
+#include "esp_lvgl_port.h"
+
 // #include "esp_heap_trace.h"
 
 static char *TAG = "profile";
@@ -179,6 +188,10 @@ esp_err_t profiles_load()
         for (int i = 0; i < sd_resp.data_len; i++)
         {
             make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
+            if (selected_profiles_count > 0 && selected_profiles[0] == i)
+            {
+                profiles_set_active_profile(i);
+            }
             heap_caps_free(profile_names[i]);
         }
         heap_caps_free(profile_names);
@@ -202,6 +215,58 @@ profile_t *profiles_get_active_profile()
     return NULL;
 }
 
+void profile_send(profile_t *prof)
+{
+    ESP_LOGI(TAG, "Sending profile %s to de1", prof->name);
+    // TODO: put this activating the machine somewhere else (start of program?)
+
+    cJSON *pc_json = pc_json_from_str(prof->content);
+    profile_content_t *pc = pc_from_json(pc_json);
+
+    de1_read_shot_settings();
+    de1_shot_settings_t shot_settings;
+    de1_shot_settings_new(&shot_settings);
+    de1_send_shot_settings(&shot_settings); // BLE 0xA00B
+    vTaskDelay(pdMS_TO_TICKS(100));
+    de1_read_shot_settings();
+
+    // Make and send shot description header
+    de1_shot_desc_t shot_desc;
+    shot_desc_init(&shot_desc);
+    shot_desc_set_frame_count(&shot_desc, pc->step_count);
+    shot_desc_set_preinfuse_frame_count(&shot_desc, 0);
+    shot_desc_set_min_pressure(&shot_desc, 0);
+    shot_desc_set_max_flow(&shot_desc, 6);
+    de1_send_shot_desc(&shot_desc); // BLE 0xA00F
+    vTaskDelay(pdMS_TO_TICKS(100));
+
+#if SIMULATE_SHOT_INFO
+    sim_init();
+    sim_set_shot_desc(pc->step_count);
+#endif
+
+    // Make and send shot frames
+    // FrameToWrite 4 FrameLen 0.0 Temp 0.0 Flag 0 MaxVol 0 TriggerVal 0.0 SetVal 0.0 (FLAGS: 0)
+    for (int i = 0; i < pc->step_count; i++)
+    {
+        de1_shot_frame_t frame;
+        de1_shot_frame_new(&frame, i, pc->steps[i]);
+        de1_send_shot_frame(&frame); // BLE 0xA010
+#if SIMULATE_SHOT_INFO
+        sim_add_frame(&frame, i);
+#endif
+    }
+    de1_shot_frame_t null_frame = makeNullFrame(pc->step_count);
+    de1_send_shot_frame(&null_frame);
+    vTaskDelay(pdMS_TO_TICKS(100));
+
+    heap_caps_free(pc);
+
+#if SIMULATE_SHOT_INFO
+    esp_err_t ret = sim_run();
+#endif
+}
+
 void profiles_set_active_profile(int active_profile_idx)
 {
     int selected_idxs_count = 0;
@@ -221,6 +286,7 @@ void profiles_set_active_profile(int active_profile_idx)
                     prof->isActive = true;
                     profiles_set_active_profile_content(prof->content);
                     is_active_profile_set = true;
+                    profile_send(prof);
                 }
             }
         }
@@ -242,10 +308,9 @@ profile_content_t *profiles_get_active_profile_content()
     return active_pc;
 }
 
-void profiles_update_content(int profile_id, profile_content_t *content) {
+void profiles_update_content(int profile_id, profile_content_t *content)
+{
     profile_t *prof = profiles_get_profile(profile_id);
-    //TODO: Create json string from profile content
-    // char *new_content = cJSON_Print()
 }
 
 // ------------------------------------------------------------
@@ -253,15 +318,16 @@ void profiles_update_content(int profile_id, profile_content_t *content) {
 // ------------------------------------------------------------
 static void profiles_set_active_profile_content(char *content)
 {
+    if (active_pc)
+    {
+        pc_delete(&active_pc);
+    }
     if (content == NULL)
     {
         active_pc = NULL;
         return;
     }
-    if (active_pc)
-    {
-        pc_delete(&active_pc);
-    }
+
     cJSON *pc_obj = pc_json_from_str(content);
     active_pc = pc_from_json(pc_obj);
     pc_dump(active_pc);
@@ -440,8 +506,13 @@ static void sort_profiles()
 
 static void add_profiles_to_ui()
 {
-    for (int i = 0; i < last_profile_idx; i++)
+    if (lvgl_port_lock(1000))
     {
-        add_profile_item(i);
+        for (int i = 0; i < last_profile_idx; i++)
+        {
+            profile_t *profile = profiles_get_profile(i);
+            add_profile_item(i, profile);
+        }
     }
+    lvgl_port_unlock();
 }

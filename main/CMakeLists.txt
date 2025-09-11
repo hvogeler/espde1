@@ -3,20 +3,37 @@ idf_component_register(
         "main.c"
         "util.c"
         "display/wavesharelcd7/display_init.c"
+        "ui/ui_actor.c"
         "ui/navi.c"
         "ui/profile_selection.c"
-        "ui/brew_screen.c"
+        "ui/brew_screen/main_pane.c"
+        "ui/brew_screen/profile_pane.c"
+        "ui/brew_screen/state_pane.c"
+        "ui/brew_screen/shot_pane.c"
         "ui/components/header.c"
-        "ui/components/field.c"
+        "ui/components/editable_field.c"
+        "ui/components/view_field.c"
+        "ui/components/shot_chart.c"
+        "ui/components/button_style.c"
         "ui/fonts/roboto_bold_40.c"      
         "ui/fonts/roboto_bold_60.c"      
         "ui/fonts/roboto_regular_16.c"   
         "ui/fonts/roboto_regular_20.c"   
         "sdcard/util.c"   
         "sdcard/worker.c"   
-        "de1/profile.c"
-        "de1/profile_content.c"
-        "de1/de1_machine.c"
+        "de1/profile/profile.c"
+        "de1/profile/profile_content.c"
+        "de1/machine/de1_machine.c"
+        "de1/machine/de1_water_level.c"
+        "de1/machine/de1_memory_registers.c"
+        "de1/machine/de1_state.c"
+        "de1/machine/shot_info_simulator.c"
+        "de1/ble.c"
+        "de1/shot/de1_numbers.c"
+        "de1/shot/de1_shot_settings.c"
+        "de1/shot/de1_shot_frame.c"
+        "de1/shot/de1_shot_desc.c"
+        "de1/shot/de1_shot_info.c"
     INCLUDE_DIRS
      "."
     REQUIRES
@@ -26,5 +43,6 @@ idf_component_register(
         sdmmc
         driver
         json
-#        nvs_flash
+        nvs_flash
+        bt
      )
