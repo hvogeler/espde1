@@ -1,5 +1,5 @@
 #include "de1_shot_desc.h"
-#include "../../ble.h"
+#include "../de1_ble.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "de1_numbers.h"
@@ -12,7 +12,7 @@ extern struct gattc_profile_inst gl_profile_tab[];
 
 void de1_send_shot_desc(de1_shot_desc_t *desc)
 {
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_SHOT_DESC);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_DESC);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "shot_desc characteristic not found");

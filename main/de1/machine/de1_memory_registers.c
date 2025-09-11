@@ -1,5 +1,5 @@
 #include "de1_memory_registers.h"
-#include "../../ble.h"
+#include "../de1_ble.h"
 #include "global_constants.h"
 #include "freertos/FreeRTOS.h"
 
@@ -35,7 +35,7 @@ static void mrs_print_hex(uint8_t *bytes, char *buf)
 void de1_read_memory(uint8_t *p_mem_cmd)
 {
     ESP_LOGI(TAG, "Read Memory - Sending memory position %02X %02X to DE1", p_mem_cmd[0], p_mem_cmd[1]);
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_MEMORY_READ);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_MEMORY_READ);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "memory_read characteristic not found");
@@ -75,7 +75,7 @@ void de1_read_memory(uint8_t *p_mem_cmd)
 void de1_write_memory(uint8_t *p_mem_cmd, uint8_t value)
 {
     ESP_LOGI(TAG, "Write Memory - Sending memory position %02X %02X to DE1", p_mem_cmd[0], p_mem_cmd[1]);
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_MEMORY_WRITE);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_MEMORY_WRITE);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "memory_read characteristic not found");

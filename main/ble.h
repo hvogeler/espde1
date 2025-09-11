@@ -54,9 +54,6 @@ enum unit_t
 
 static char *BLE_TAG = "ble";
 
-void ble_de1_connect(void);
-void ble_de1_disconnect(void);
-
 void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle);
 void ble_de1_read_char(de1_charac_t *charac);
 de1_charac_t *ble_find_charac_by_uuid(de1_charac_t *characs, int characs_len, uint16_t uuid);
@@ -64,3 +61,5 @@ de1_charac_t *ble_find_charac_by_handle(de1_charac_t *characs, int characs_len, 
 void de1_ble_init();
 bool ble_lock(int timeout_ms, char *loc);
 void ble_unlock();
+void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size);
+esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle);

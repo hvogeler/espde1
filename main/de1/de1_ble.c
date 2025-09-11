@@ -24,6 +24,21 @@
 #define EXAMPLE_TEST_COUNT 50
 #endif
 
+de1_charac_t de1_characs[] = {
+    {0xa001, 0, "versions"},
+    {DE1_CHARAC_STATE, 0, "state"},
+    {DE1_CHARAC_MEMORY_READ, 0, "read_from_memory"},
+    {DE1_CHARAC_MEMORY_WRITE, 0, "write_to_memory"},
+    {0xa009, 0, "fw_map_request"},
+    {DE1_CHARAC_SHOT_SETTINGS, 0, "shot_settings"},
+    {DE1_CHARAC_SHOT_INFO, 0, "shot_info"},
+    {DE1_CHARAC_STATE_INFO, 0, "state_info"},
+    {DE1_CHARAC_SHOT_DESC, 0, "shot_descr"},
+    {DE1_CHARAC_SHOT_FRAME, 0, "shot_frame"},
+    {DE1_CHARAC_WATER_LEVEL, 0, "water_level"},
+    {0xa012, 0, "calibration"},
+};
+
 static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "DE1";
 static bool get_server = false;
 static esp_gattc_char_elem_t *char_elem_result = NULL;
@@ -70,70 +85,70 @@ void de1_ble_init()
     gl_profile_tab[PROFILE_DE1_APP_ID].characs = de1_characs;
 }
 
-de1_charac_t *ble_find_charac_by_uuid(uint16_t uuid)
-{
-    size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
+// de1_charac_t *ble_find_charac_by_uuid(uint16_t uuid)
+// {
+//     size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
 
-    for (size_t i = 0; i < char_count; i++)
-    {
-        if (de1_characs[i].uuid == uuid)
-        {
-            return &de1_characs[i];
-        }
-    }
-    return NULL; // Not found
-}
+//     for (size_t i = 0; i < char_count; i++)
+//     {
+//         if (de1_characs[i].uuid == uuid)
+//         {
+//             return &de1_characs[i];
+//         }
+//     }
+//     return NULL; // Not found
+// }
 
-de1_charac_t *ble_find_charac_by_handle(uint16_t handle)
-{
-    size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
+// de1_charac_t *ble_find_charac_by_handle(uint16_t handle)
+// {
+//     size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
 
-    for (size_t i = 0; i < char_count; i++)
-    {
-        if (de1_characs[i].handle == handle)
-        {
-            return &de1_characs[i];
-        }
-    }
-    return NULL; // Not found
-}
+//     for (size_t i = 0; i < char_count; i++)
+//     {
+//         if (de1_characs[i].handle == handle)
+//         {
+//             return &de1_characs[i];
+//         }
+//     }
+//     return NULL; // Not found
+// }
 
-esp_err_t get_charac_handle(uint16_t uuid, uint16_t *handle)
-{
-    de1_charac_t *charac = ble_find_charac_by_uuid(uuid);
-    if (!charac)
-    {
-        return ESP_FAIL;
-    }
-    *handle = charac->handle;
-    return ESP_OK;
-}
+// esp_err_t get_charac_handle(uint16_t uuid, uint16_t *handle)
+// {
+//     de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, uuid);
+//     if (!charac)
+//     {
+//         return ESP_FAIL;
+//     }
+//     *handle = charac->handle;
+//     return ESP_OK;
+// }
 
-void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
-{
-    // UUID128 format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-    // ESP-IDF stores UUID128 in little-endian format
-    snprintf(str_buf, buf_size,
-             "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-             uuid128[15], uuid128[14], uuid128[13], uuid128[12],                      // bytes 15-12
-             uuid128[11], uuid128[10],                                                // bytes 11-10
-             uuid128[9], uuid128[8],                                                  // bytes 9-8
-             uuid128[7], uuid128[6],                                                  // bytes 7-6
-             uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
-}
+// void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
+// {
+//     // UUID128 format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+//     // ESP-IDF stores UUID128 in little-endian format
+//     snprintf(str_buf, buf_size,
+//              "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+//              uuid128[15], uuid128[14], uuid128[13], uuid128[12],                      // bytes 15-12
+//              uuid128[11], uuid128[10],                                                // bytes 11-10
+//              uuid128[9], uuid128[8],                                                  // bytes 9-8
+//              uuid128[7], uuid128[6],                                                  // bytes 7-6
+//              uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
+// }
 
-esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle)
-{
-    for (int i = 0; i < len; i++)
-    {
-        if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
-        {
-            *charac_handle = characs[i].char_handle;
-            return ESP_OK;
-        }
-    }
-    return ESP_FAIL;
-}
+// esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle)
+// {
+//     for (int i = 0; i < len; i++)
+//     {
+//         if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
+//         {
+//             *charac_handle = characs[i].char_handle;
+//             return ESP_OK;
+//         }
+//     }
+//     return ESP_FAIL;
+// }
 
 static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
@@ -144,7 +159,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
                                                                 ESP_GATT_DB_DESCRIPTOR,
                                                                 gl_profile_tab[PROFILE_DE1_APP_ID].service_start_handle,
                                                                 gl_profile_tab[PROFILE_DE1_APP_ID].service_end_handle,
-                                                                ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle,
+                                                                ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle,
                                                                 // gl_profile_tab[PROFILE_DE1_APP_ID].state_info_char_handle,
                                                                 &count);
     if (ret_status != ESP_GATT_OK)
@@ -209,12 +224,16 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 {
     uint16_t tmp_handle = 0;
     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, charac_uuid, &tmp_handle));
-    de1_charac_t *tmp_charac = ble_find_charac_by_uuid(charac_uuid);
+    de1_charac_t *tmp_charac = ble_find_charac_by_uuid(de1_characs, count, charac_uuid);
     if (tmp_charac)
     {
         tmp_charac->handle = tmp_handle;
+        ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if);
     }
-    ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if);
+    else
+    {
+        ESP_LOGE(TAG, "Charac not found for uuid 0x%04X", charac_uuid);
+    }
 }
 
 /// @brief detect state change like when changing to espresso pouring.
@@ -437,12 +456,12 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle);
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle);
 
                     status = esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle);
 
                     // de1_machine_sleep();
 
@@ -485,7 +504,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
         // Process machine state
-        if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle)
+        if (p_data->notify.handle == ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle)
         {
             ESP_LOGI(TAG, "state_info notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
@@ -501,7 +520,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         }
 
         // Process shot_info data
-        if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle)
+        if (p_data->notify.handle == ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle)
         {
             de1_shot_info_t *shot_info = (de1_shot_info_t *)buf;
 
@@ -562,7 +581,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             break;
         }
 
-        de1_charac_t *charac = ble_find_charac_by_handle(p_data->read.handle);
+        de1_charac_t *charac = ble_find_charac_by_handle(de1_characs, DE1_CHARAC_NUM, p_data->read.handle);
         ESP_LOGI(TAG, "Characteristic %s/%04x/%d read", charac->name, charac->uuid, charac->handle);
         if (charac->uuid == DE1_CHARAC_SHOT_SETTINGS)
         {
@@ -936,7 +955,7 @@ void ble_de1_disconnect(void)
 
 void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
 {
-    de1_charac_t *charac = ble_find_charac_by_handle(char_handle);
+    de1_charac_t *charac = ble_find_charac_by_handle(de1_characs, DE1_CHARAC_NUM, char_handle);
     uint16_t uuid = 0;
     char *name = NULL;
     if (charac)

@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include "../ble.h"
 #include "decent_scale_ble.h"
+#include "scale.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "global_constants.h"
@@ -18,6 +19,11 @@
 #if CONFIG_EXAMPLE_INIT_DEINIT_LOOP
 #define EXAMPLE_TEST_COUNT 50
 #endif
+
+de1_charac_t ds_characs[] = {
+    {DECENT_SCALE_CHARAC_SET, 0, "set"},
+    {DECENT_SCALE_CHARAC_NOTIFY, 0, "notify"},
+};
 
 static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "Decent Scale";
 static bool get_server = false;
@@ -53,32 +59,6 @@ void ds_ble_init()
     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].characs = ds_characs;
 }
 
-void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
-{
-    // UUID128 format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-    // ESP-IDF stores UUID128 in little-endian format
-    snprintf(str_buf, buf_size,
-             "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-             uuid128[15], uuid128[14], uuid128[13], uuid128[12],                      // bytes 15-12
-             uuid128[11], uuid128[10],                                                // bytes 11-10
-             uuid128[9], uuid128[8],                                                  // bytes 9-8
-             uuid128[7], uuid128[6],                                                  // bytes 7-6
-             uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
-}
-
-esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle)
-{
-    for (int i = 0; i < len; i++)
-    {
-        if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
-        {
-            *charac_handle = characs[i].char_handle;
-            return ESP_OK;
-        }
-    }
-    return ESP_FAIL;
-}
-
 static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
     uint16_t count = 0;
@@ -88,7 +68,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
                                                                 ESP_GATT_DB_DESCRIPTOR,
                                                                 gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_start_handle,
                                                                 gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_end_handle,
-                                                                ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_SET),
+                                                                ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_SET)->handle,
                                                                 &count);
     if (ret_status != ESP_GATT_OK)
     {
@@ -156,8 +136,12 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
     if (tmp_charac)
     {
         tmp_charac->handle = tmp_handle;
+        ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if);
     }
-    ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if);
+    else
+    {
+        ESP_LOGE(TAG, "Charac not found for uuid 0x%04X", charac_uuid);
+    }
 }
 
 // GATT Profile Specific Handler
@@ -321,16 +305,11 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
                         ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle);
-
-                    // Activate default profile 0 in the UI via uia actor
-                    static int default_profile_idx = 0;
-                    uia_cmd_t cmd;
-                    uia_cmd_init(&cmd, UIA_WRITE, UIA_ACTIVATE_DEFAULT_PROFILE, &default_profile_idx, "ble-7");
-                    uia_send(&cmd);
-                    if (de1_machine_lock(1000, "ble-1"))
+                    if (ds_scale_lock(1000, "ds_ble-1"))
                     {
-                        de1_set_is_ble_connected(true);
-                        de1_machine_unlock();
+
+                        ds_set_is_ble_connected(true);
+                        ds_scale_unlock();
                     }
                 }
                 free(char_elem_result);
@@ -370,8 +349,12 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 uint16_t highByte = (uint16_t)buf[2];
                 uint16_t lowByte = (uint16_t)buf[3];
                 int16_t weight10 = (highByte << 8) + lowByte;
-                ESP_LOGI(TAG, "Weight: %d", weight10);
-                // set_weight10(weight10);
+                if (ds_scale_lock(1000, "ds_ble-1"))
+                {
+                    ds_set_weight(((double)weight10) / 10);
+                    ESP_LOGI(TAG, "Weight: %d / %.1fg", weight10, ds_get_weight());
+                    ds_scale_unlock();
+                }
             }
         }
 
@@ -419,7 +402,11 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
         break;
     case ESP_GATTC_DISCONNECT_EVT:
-        de1_set_is_ble_connected(false);
+        if (ds_scale_lock(1000, "ds_ble-1"))
+        {
+            ds_set_is_ble_connected(false);
+            ds_scale_unlock();
+        }
         get_server = false;
         esp_ble_gattc_close(gattc_if, p_data->disconnect.conn_id);
         ESP_LOGI(TAG, "Disconnected, remote " ESP_BD_ADDR_STR ", reason 0x%02x",
@@ -487,9 +474,9 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
-                    if (de1_machine_lock(1000, "ble-5"))
+                    if (ds_scale_lock(1000, "ble-5"))
                     {
-                        if (!de1_get_is_ble_connected())
+                        if (!ds_get_is_ble_connected())
                         {
                             ESP_LOGI(TAG, "Device found %s", remote_device_name);
                             // de1_set_is_ble_connected(true);
@@ -505,7 +492,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                             esp_ble_gattc_enh_open(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
                                                    &creat_conn_params);
                         }
-                        de1_machine_unlock();
+                        ds_scale_unlock();
                     }
                 }
             }
@@ -594,62 +581,62 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
 
 void ble_ds_connect(void)
 {
-    if (gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if != ESP_GATT_IF_NONE)
-    {
-        esp_err_t ret = esp_ble_gattc_open(
-            gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
-            gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
-            BLE_ADDR_TYPE_PUBLIC,
-            true);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGE(TAG, "BLE connect call failed");
-        }
-        return;
-    }
+    // if (gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if != ESP_GATT_IF_NONE)
+    // {
+    //     esp_err_t ret = esp_ble_gattc_open(
+    //         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
+    //         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
+    //         BLE_ADDR_TYPE_PUBLIC,
+    //         true);
+    //     if (ret != ESP_OK)
+    //     {
+    //         ESP_LOGE(TAG, "BLE connect call failed");
+    //     }
+    //     return;
+    // }
 
-    // Initialize NVS.
-    esp_err_t ret = nvs_flash_init();
-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
-    {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        ret = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(ret);
-    ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
+    // // Initialize NVS.
+    // esp_err_t ret = nvs_flash_init();
+    // if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
+    // {
+    //     ESP_ERROR_CHECK(nvs_flash_erase());
+    //     ret = nvs_flash_init();
+    // }
+    // ESP_ERROR_CHECK(ret);
+    // ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
 
-    esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
-    ret = esp_bt_controller_init(&bt_cfg);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s initialize controller failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
+    // esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
+    // ret = esp_bt_controller_init(&bt_cfg);
+    // if (ret)
+    // {
+    //     ESP_LOGE(TAG, "%s initialize controller failed: %s", __func__, esp_err_to_name(ret));
+    //     return;
+    // }
 
-    ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
+    // ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
+    // if (ret)
+    // {
+    //     ESP_LOGE(TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
+    //     return;
+    // }
 
-    ret = esp_bluedroid_init();
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
+    // ret = esp_bluedroid_init();
+    // if (ret)
+    // {
+    //     ESP_LOGE(TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
+    //     return;
+    // }
 
-    ret = esp_bluedroid_enable();
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
+    // ret = esp_bluedroid_enable();
+    // if (ret)
+    // {
+    //     ESP_LOGE(TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
+    //     return;
+    // }
 
     // Note: Avoid performing time-consuming operations within callback functions.
     // Register the callback function to the gap module
-    ret = esp_ble_gap_register_callback(esp_gap_cb);
+    esp_err_t ret = esp_ble_gap_register_callback(esp_gap_cb);
     if (ret)
     {
         ESP_LOGE(TAG, "%s gap register failed, error code = %x", __func__, ret);
@@ -704,9 +691,9 @@ void ble_ds_connect(void)
 
 void ble_ds_disconnect(void)
 {
-    if (de1_machine_lock(1000, "ble-6"))
+    if (ds_scale_lock(1000, "ble-6"))
     {
-        if (de1_get_is_ble_connected())
+        if (ds_get_is_ble_connected())
         {
             ESP_LOGI(TAG, "Disconnecting from device...");
 
@@ -727,13 +714,13 @@ void ble_ds_disconnect(void)
         {
             ESP_LOGW(TAG, "Not connected to any device");
         }
-        de1_machine_unlock();
+        ds_scale_unlock();
     }
 }
 
-void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
+void ble_ds_write_char(uint8_t write_data[], int len, uint16_t char_handle)
 {
-    de1_charac_t *charac = ble_find_charac_by_handle(char_handle);
+    de1_charac_t *charac = ble_find_charac_by_handle(ds_characs, DECENT_SCALE_CHARAC_NUM, char_handle);
     uint16_t uuid = 0;
     char *name = NULL;
     if (charac)
@@ -757,7 +744,7 @@ void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
     }
 }
 
-void ble_de1_read_char(de1_charac_t *charac)
+void ble_ds_read_char(de1_charac_t *charac)
 {
     esp_err_t ret = esp_ble_gattc_read_char(
         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,

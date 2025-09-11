@@ -30,6 +30,7 @@ idf_component_register(
         "de1/machine/shot_info_simulator.c"
         "de1/de1_ble.c"
         "decent_scale/decent_scale_ble.c"
+        "decent_scale/scale.c"
         "ble.c"
         "de1/shot/de1_numbers.c"
         "de1/shot/de1_shot_settings.c"

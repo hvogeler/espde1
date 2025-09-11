@@ -5,26 +5,12 @@
 typedef struct
 {
     double weight;
+    bool is_ble_connected;
 } ds_scale_t;
 
-typedef enum
-{
-    STATE_CHG_NO_CHANGE,
-    STATE_CHG_TO_ESPRESSO,
-} de1_state_change_t;
-
-void de1_machine_init();
-bool de1_machine_lock(int timeout_ms, char *);
-void de1_machine_unlock();
-de1_machine_t *de1_get_machine();
-void de1_set_flush_seconds(double seconds);
-void de1_set_hot_water_temp(double temp);
-void de1_set_steam_flow(double);
-void de1_set_is_ble_connected(bool v);
-bool de1_get_is_ble_connected();
-de1_state_change_t de1_machine_set_state(de1_state_t state);
-void de1_machine_set_substate(de1_substate_t substate);
-esp_err_t de1_machine_get_ready();
-esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc);
-void de1_machine_sleep();
-void de1_set_machine_params();
+void ds_set_is_ble_connected(bool v);
+bool ds_get_is_ble_connected();
+bool ds_scale_lock(int timeout_ms, char *loc);
+void ds_scale_unlock();
+void ds_set_weight(double v);
+double ds_get_weight();

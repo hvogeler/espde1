@@ -1,6 +1,6 @@
 #include "de1_water_level.h"
 #include "lwip/def.h"
-#include "../../ble.h"
+#include "../de1_ble.h"
 #include "esp_log.h"
 
 static char *TAG = "de1_water_level";
@@ -31,7 +31,7 @@ double wl_get_refill_water_level(de1_water_level_t *self)
  */
 esp_err_t wl_read_from_de1()
 {
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_WATER_LEVEL);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_WATER_LEVEL);
     if (!charac)
     {
         ESP_LOGE(TAG, "Characteristic DE1_CHARAC_WATER_LEVEL not found, abort read");

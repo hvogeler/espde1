@@ -7,6 +7,7 @@
 #include "../navi.h"
 #include "../colors.h"
 #include "../../ble.h"
+#include "../../de1/de1_ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
 #include "freertos/FreeRTOS.h"

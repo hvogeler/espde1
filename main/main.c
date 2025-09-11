@@ -15,6 +15,8 @@
 #include "esp_heap_trace.h"
 #include "de1/machine/de1_machine.h"
 #include "ble.h"
+#include "de1/de1_ble.h"
+#include "decent_scale/decent_scale_ble.h"
 #include "de1/machine/de1_state.h"
 #include "de1/shot/de1_numbers.h"
 #include "ui/components/header.h"
@@ -65,6 +67,7 @@ void app_main(void)
             {
                 de1_ble_init();
                 ble_de1_connect();
+                // ble_ds_connect();
                 ble_unlock();
             }
         }
