@@ -10,5 +10,5 @@ void ble_ds_read_char(de1_charac_t *charac);
 
 extern de1_charac_t ds_characs[];
 
-void ble_ds_connect(void);
+void ds_ble_init();
 void ble_ds_disconnect(void);

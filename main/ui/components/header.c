@@ -29,7 +29,7 @@ void click_title_handler(lv_event_t *e)
     {
         if (!de1_get_is_ble_connected())
         {
-            ble_de1_connect();
+            ble_connect();
         }
         de1_set_state(DE1_STATE_SLEEP);
         de1_machine_unlock();

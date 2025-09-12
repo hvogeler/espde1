@@ -66,8 +66,8 @@ void app_main(void)
             if (ble_lock(10000, "main-1"))
             {
                 de1_ble_init();
-                ble_de1_connect();
-                // ble_ds_connect();
+                ds_ble_init();
+                ble_connect();
                 ble_unlock();
             }
         }

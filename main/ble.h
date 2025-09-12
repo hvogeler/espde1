@@ -52,8 +52,6 @@ enum unit_t
 #define ESP_GATT_CHAR_PROP_BIT_AUTH (1 << 6)      /* 0x40 - Authenticated Signed Writes */
 #define ESP_GATT_CHAR_PROP_BIT_EXT_PROP (1 << 7)  /* 0x80 - Extended Properties */
 
-static char *BLE_TAG = "ble";
-
 void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle);
 void ble_de1_read_char(de1_charac_t *charac);
 de1_charac_t *ble_find_charac_by_uuid(de1_charac_t *characs, int characs_len, uint16_t uuid);
@@ -63,3 +61,15 @@ bool ble_lock(int timeout_ms, char *loc);
 void ble_unlock();
 void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size);
 esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle);
+void set_conn_device_decent_scale(bool v);
+void set_conn_device_de1(bool v);
+// Service discovery status getters
+bool is_de1_service_discovered(void);
+bool is_decent_scale_service_discovered(void);
+
+// Service discovery status setters
+void set_de1_service_discovered(bool discovered);
+void set_decent_scale_service_discovered(bool discovered);
+void ble_connect(void);
+void start_scan(void);
+void set_is_ble_connecting(bool v);

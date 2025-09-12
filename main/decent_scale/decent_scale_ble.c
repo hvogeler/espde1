@@ -26,14 +26,13 @@ de1_charac_t ds_characs[] = {
 };
 
 static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "Decent Scale";
-static bool get_server = false;
 static esp_gattc_char_elem_t *char_elem_result = NULL;
 static esp_gattc_descr_elem_t *descr_elem_result = NULL;
 
 /* Declare static functions */
 static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
 static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
+static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
 
 static char *TAG = "decent_scale_ble";
 
@@ -44,17 +43,17 @@ static esp_bt_uuid_t notify_descr_uuid = {
     },
 };
 
-static esp_ble_scan_params_t ble_scan_params = {
-    .scan_type = BLE_SCAN_TYPE_ACTIVE,
-    .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
-    .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
-    .scan_interval = 0x50,
-    .scan_window = 0x30,
-    .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE};
+// static esp_ble_scan_params_t ble_scan_params = {
+//     .scan_type = BLE_SCAN_TYPE_ACTIVE,
+//     .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
+//     .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
+//     .scan_interval = 0x50,
+//     .scan_window = 0x30,
+//     .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE};
 
 void ds_ble_init()
 {
-    gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_cb = gattc_profile_event_handler;
+    gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_cb = gattc_profile_event_handler_scale;
     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if = ESP_GATT_IF_NONE; /* Not get the gatt_if, so initial is ESP_GATT_IF_NONE */
     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].characs = ds_characs;
 }
@@ -145,7 +144,7 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 }
 
 // GATT Profile Specific Handler
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
+static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
 {
     esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
 
@@ -153,30 +152,32 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     {
     case ESP_GATTC_REG_EVT:
         ESP_LOGI(TAG, "GATT client register, status %d, app_id %d, gattc_if %d", param->reg.status, param->reg.app_id, gattc_if);
-        esp_err_t scan_ret = esp_ble_gap_set_scan_params(&ble_scan_params);
-        if (scan_ret)
-        {
-            ESP_LOGE(TAG, "set scan params error, error code = %x", scan_ret);
-        }
+        // esp_err_t scan_ret = esp_ble_gap_set_scan_params(&ble_scan_params);
+        // if (scan_ret)
+        // {
+        //     ESP_LOGE(TAG, "set scan params error, error code = %x", scan_ret);
+        // }
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
-        gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id = p_data->connect.conn_id;
-        memcpy(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
-        esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
-        if (mtu_ret)
-        {
-            ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
-        }
         break;
     }
     case ESP_GATTC_OPEN_EVT:
         if (param->open.status != ESP_GATT_OK)
         {
             ESP_LOGE(TAG, "Open failed, status %d", p_data->open.status);
+            // set_conn_device_decent_scale(false);
             break;
+        }
+        ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        // TODO: Evtl unter ESP_GATTC_OPEN_EVT??
+        gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id = p_data->connect.conn_id;
+        memcpy(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
+        esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
+        if (mtu_ret)
+        {
+            ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
         }
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
@@ -217,7 +218,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         if (p_data->search_res.srvc_id.uuid.len == ESP_UUID_LEN_16 && p_data->search_res.srvc_id.uuid.uuid.uuid16 == SCALE_SERVICE_UUID)
         {
             ESP_LOGI(TAG, "*** Decent Scale Service found ***");
-            get_server = true;
+            set_decent_scale_service_discovered(true);
             gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_start_handle = p_data->search_res.start_handle;
             gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_end_handle = p_data->search_res.end_handle;
             ESP_LOGI(TAG, "UUID16: %x", p_data->search_res.srvc_id.uuid.uuid.uuid16);
@@ -246,8 +247,9 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             ESP_LOGI(TAG, "Unknown service source");
         }
         ESP_LOGI(TAG, "Service search complete");
-        if (get_server)
+        if (is_decent_scale_service_discovered())
         {
+            ESP_LOGI(TAG, "---- GATTIF = %d ----", gattc_if);
             uint16_t count = 0;
             esp_gatt_status_t status = esp_ble_gattc_get_attr_count(gattc_if,
                                                                     p_data->search_res.conn_id,
@@ -402,12 +404,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
         break;
     case ESP_GATTC_DISCONNECT_EVT:
+        // start_scan();
         if (ds_scale_lock(1000, "ds_ble-1"))
         {
             ds_set_is_ble_connected(false);
             ds_scale_unlock();
         }
-        get_server = false;
+        // set_conn_device_decent_scale(false);
+        set_decent_scale_service_discovered(false);
         esp_ble_gattc_close(gattc_if, p_data->disconnect.conn_id);
         ESP_LOGI(TAG, "Disconnected, remote " ESP_BD_ADDR_STR ", reason 0x%02x",
                  ESP_BD_ADDR_HEX(p_data->disconnect.remote_bda), p_data->disconnect.reason);
@@ -577,116 +581,6 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
             }
         }
     } while (0);
-}
-
-void ble_ds_connect(void)
-{
-    // if (gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if != ESP_GATT_IF_NONE)
-    // {
-    //     esp_err_t ret = esp_ble_gattc_open(
-    //         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
-    //         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
-    //         BLE_ADDR_TYPE_PUBLIC,
-    //         true);
-    //     if (ret != ESP_OK)
-    //     {
-    //         ESP_LOGE(TAG, "BLE connect call failed");
-    //     }
-    //     return;
-    // }
-
-    // // Initialize NVS.
-    // esp_err_t ret = nvs_flash_init();
-    // if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
-    // {
-    //     ESP_ERROR_CHECK(nvs_flash_erase());
-    //     ret = nvs_flash_init();
-    // }
-    // ESP_ERROR_CHECK(ret);
-    // ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
-
-    // esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
-    // ret = esp_bt_controller_init(&bt_cfg);
-    // if (ret)
-    // {
-    //     ESP_LOGE(TAG, "%s initialize controller failed: %s", __func__, esp_err_to_name(ret));
-    //     return;
-    // }
-
-    // ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
-    // if (ret)
-    // {
-    //     ESP_LOGE(TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
-    //     return;
-    // }
-
-    // ret = esp_bluedroid_init();
-    // if (ret)
-    // {
-    //     ESP_LOGE(TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
-    //     return;
-    // }
-
-    // ret = esp_bluedroid_enable();
-    // if (ret)
-    // {
-    //     ESP_LOGE(TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
-    //     return;
-    // }
-
-    // Note: Avoid performing time-consuming operations within callback functions.
-    // Register the callback function to the gap module
-    esp_err_t ret = esp_ble_gap_register_callback(esp_gap_cb);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gap register failed, error code = %x", __func__, ret);
-        return;
-    }
-
-    // Register the callback function to the gattc module
-    ret = esp_ble_gattc_register_callback(esp_gattc_cb);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gattc register failed, error code = %x", __func__, ret);
-        return;
-    }
-
-    ret = esp_ble_gattc_app_register(PROFILE_DECENT_SCALE_APP_ID);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gattc app register failed, error code = %x", __func__, ret);
-    }
-
-    esp_err_t local_mtu_ret = esp_ble_gatt_set_local_mtu(500);
-    if (local_mtu_ret)
-    {
-        ESP_LOGE(TAG, "set local  MTU failed, error code = %x", local_mtu_ret);
-    }
-
-    ret = esp_ble_gap_set_scan_params(&ble_scan_params);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "Set scan params failed: %s", esp_err_to_name(ret));
-        return;
-    }
-
-    /*
-     * This code is intended for debugging and prints all HCI data.
-     * To enable it, turn on the "BT_HCI_LOG_DEBUG_EN" configuration option.
-     * The output HCI data can be parsed using the script:
-     * esp-idf/tools/bt/bt_hci_to_btsnoop.py.
-     * For detailed instructions, refer to esp-idf/tools/bt/README.md.
-     */
-
-    /*
-    while (1) {
-        extern void bt_hci_log_hci_data_show(void);
-        extern void bt_hci_log_hci_adv_show(void);
-        bt_hci_log_hci_data_show();
-        bt_hci_log_hci_adv_show();
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
-    }
-    */
 }
 
 void ble_ds_disconnect(void)
