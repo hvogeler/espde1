@@ -7,7 +7,7 @@
 #include "util.h"
 
 #define LOG_VERBOSE 0
-#define CONNECT_TO_SCALE 1
+#define CONNECT_TO_SCALE 0
 
 static char *TAG = "ble";
 
