@@ -20,8 +20,8 @@ static char current_title[64] = {0};
 static lv_obj_t *pane_header = NULL,
                 *lbl_title = NULL,
                 *lbl_back = NULL,
-                *lbl_next = NULL,
-                *lbl_state = NULL;
+                *lbl_next = NULL;
+                // *lbl_state = NULL;
 
 void click_title_handler(lv_event_t *e)
 {

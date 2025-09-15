@@ -44,8 +44,8 @@ static esp_gattc_char_elem_t *char_elem_result = NULL;
 static esp_gattc_descr_elem_t *descr_elem_result = NULL;
 
 /* Declare static functions */
-static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
-static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
+// static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
+// static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
 static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
 
 static char *TAG = "de1_ble";
@@ -444,7 +444,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
                 if (de1_machine_lock(1000, "ble-2"))
                 {
-                    de1_state_change_t chg = de1_machine_set_state(buf[0]);
+                    de1_machine_set_state(buf[0]);
                     de1_machine_set_substate(buf[1]);
                     de1_machine_unlock();
                 }
@@ -592,166 +592,44 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
     }
 }
 
-// static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
+// Main GATT handler
+// static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
 // {
-//     uint8_t *adv_name = NULL;
-//     uint8_t adv_name_len = 0;
-//     switch (event)
+//     // ESP_LOGI(TAG, "esp_gattc_cb() called");
+//     /* If event is register event, store the gattc_if for each profile */
+//     if (event == ESP_GATTC_REG_EVT)
 //     {
-//     case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
-//     {
-//         esp_ble_gap_start_scanning(0);
-//         break;
-//     }
-//     case ESP_GAP_BLE_SCAN_START_COMPLETE_EVT:
-//         // scan start complete event to indicate scan start successfully or failed
-//         if (param->scan_start_cmpl.status != ESP_BT_STATUS_SUCCESS)
+//         if (param->reg.status == ESP_GATT_OK)
 //         {
-//             ESP_LOGE(TAG, "Scanning start failed, status %x", param->scan_start_cmpl.status);
-//             break;
+//             gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
 //         }
-//         ESP_LOGI(TAG, "Scanning start successfully");
-
-//         break;
-//     case ESP_GAP_BLE_SCAN_RESULT_EVT:
-//     {
-//         esp_ble_gap_cb_param_t *scan_result = (esp_ble_gap_cb_param_t *)param;
-//         switch (scan_result->scan_rst.search_evt)
+//         else
 //         {
-//         case ESP_GAP_SEARCH_INQ_RES_EVT:
-//             adv_name = esp_ble_resolve_adv_data_by_type(scan_result->scan_rst.ble_adv,
-//                                                         scan_result->scan_rst.adv_data_len + scan_result->scan_rst.scan_rsp_len,
-//                                                         ESP_BLE_AD_TYPE_NAME_CMPL,
-//                                                         &adv_name_len);
-// #if LOG_VERBOSE
-//             ESP_LOGI(TAG, "Scan result, device " ESP_BD_ADDR_STR ", name len %u", ESP_BD_ADDR_HEX(scan_result->scan_rst.bda), adv_name_len);
-//             ESP_LOG_BUFFER_CHAR(TAG, adv_name, adv_name_len);
-// #endif
+//             ESP_LOGI(TAG, "reg app failed, app_id %04x, status %d",
+//                      param->reg.app_id,
+//                      param->reg.status);
+//             return;
+//         }
+//     }
 
-// #if CONFIG_EXAMPLE_DUMP_ADV_DATA_AND_SCAN_RESP
-//             if (scan_result->scan_rst.adv_data_len > 0)
+//     /* If the gattc_if equal to profile A, call profile A cb handler,
+//      * so here call each profile's callback */
+//     do
+//     {
+//         int idx;
+//         for (idx = 0; idx < PROFILE_NUM; idx++)
+//         {
+//             if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
+//                 gattc_if == gl_profile_tab[idx].gattc_if)
 //             {
-//                 ESP_LOGI(TAG, "adv data:");
-//                 ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[0], scan_result->scan_rst.adv_data_len);
-//             }
-//             if (scan_result->scan_rst.scan_rsp_len > 0)
-//             {
-//                 ESP_LOGI(TAG, "scan resp:");
-//                 ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[scan_result->scan_rst.adv_data_len], scan_result->scan_rst.scan_rsp_len);
-//             }
-// #endif
-
-//             if (adv_name != NULL)
-//             {
-//                 int remote_device_name_len = strlen(remote_device_name);
-//                 if (remote_device_name_len == (adv_name_len - 1) && strncmp((char *)adv_name, remote_device_name, adv_name_len - 1) == 0)
+//                 if (gl_profile_tab[idx].gattc_cb)
 //                 {
-//                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
-//                     // It is recommended to change the default device name to ensure it is unique.
-//                     if (de1_machine_lock(1000, "ble-5"))
-//                     {
-//                         if (!de1_get_is_ble_connected())
-//                         {
-//                             ESP_LOGI(TAG, "Device found %s", remote_device_name);
-//                             // de1_set_is_ble_connected(true);
-//                             ESP_LOGI(TAG, "Connect to the remote device");
-//                             esp_ble_gap_stop_scanning();
-//                             esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};
-//                             memcpy(&creat_conn_params.remote_bda, scan_result->scan_rst.bda, ESP_BD_ADDR_LEN);
-//                             creat_conn_params.remote_addr_type = scan_result->scan_rst.ble_addr_type;
-//                             creat_conn_params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
-//                             creat_conn_params.is_direct = true;
-//                             creat_conn_params.is_aux = false;
-//                             creat_conn_params.phy_mask = 0x0;
-//                             esp_ble_gattc_enh_open(gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
-//                                                    &creat_conn_params);
-//                         }
-//                         de1_machine_unlock();
-//                     }
+//                     gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
 //                 }
 //             }
-//             break;
-//         case ESP_GAP_SEARCH_INQ_CMPL_EVT:
-//             break;
-//         default:
-//             break;
 //         }
-//         break;
-//     }
-
-//     case ESP_GAP_BLE_SCAN_STOP_COMPLETE_EVT:
-//         if (param->scan_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-//         {
-//             ESP_LOGE(TAG, "Scanning stop failed, status %x", param->scan_stop_cmpl.status);
-//             break;
-//         }
-//         ESP_LOGI(TAG, "Scanning stop successfully");
-//         break;
-
-//     case ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT:
-//         if (param->adv_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-//         {
-//             ESP_LOGE(TAG, "Advertising stop failed, status %x", param->adv_stop_cmpl.status);
-//             break;
-//         }
-//         ESP_LOGI(TAG, "Advertising stop successfully");
-//         break;
-//     case ESP_GAP_BLE_UPDATE_CONN_PARAMS_EVT:
-//         ESP_LOGI(TAG, "Connection params update, status %d, conn_int %d, latency %d, timeout %d",
-//                  param->update_conn_params.status,
-//                  param->update_conn_params.conn_int,
-//                  param->update_conn_params.latency,
-//                  param->update_conn_params.timeout);
-//         break;
-//     case ESP_GAP_BLE_SET_PKT_LENGTH_COMPLETE_EVT:
-//         ESP_LOGI(TAG, "Packet length update, status %d, rx %d, tx %d",
-//                  param->pkt_data_length_cmpl.status,
-//                  param->pkt_data_length_cmpl.params.rx_len,
-//                  param->pkt_data_length_cmpl.params.tx_len);
-//         break;
-//     default:
-//         break;
-//     }
+//     } while (0);
 // }
-
-// Main GATT handler
-static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
-{
-    // ESP_LOGI(TAG, "esp_gattc_cb() called");
-    /* If event is register event, store the gattc_if for each profile */
-    if (event == ESP_GATTC_REG_EVT)
-    {
-        if (param->reg.status == ESP_GATT_OK)
-        {
-            gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
-        }
-        else
-        {
-            ESP_LOGI(TAG, "reg app failed, app_id %04x, status %d",
-                     param->reg.app_id,
-                     param->reg.status);
-            return;
-        }
-    }
-
-    /* If the gattc_if equal to profile A, call profile A cb handler,
-     * so here call each profile's callback */
-    do
-    {
-        int idx;
-        for (idx = 0; idx < PROFILE_NUM; idx++)
-        {
-            if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
-                gattc_if == gl_profile_tab[idx].gattc_if)
-            {
-                if (gl_profile_tab[idx].gattc_cb)
-                {
-                    gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
-                }
-            }
-        }
-    } while (0);
-}
 
 // void ble_de1_connect(void)
 // {

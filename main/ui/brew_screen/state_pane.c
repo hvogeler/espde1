@@ -10,22 +10,22 @@
 #define FIELD_WITH (35)
 
 static const char *TAG = "profile_pane";
-extern lv_obj_t *pane_state = NULL;
+static lv_obj_t *pane_state = NULL;
 
-static lv_obj_t *de1_state_value = NULL;
-static lv_obj_t *de1_temp_head_value = NULL;
+// static lv_obj_t *de1_state_value = NULL;
+// static lv_obj_t *de1_temp_head_value = NULL;
 
-static int32_t column_dsc[] = {100, 80, 100, 80, 100, 80, LV_GRID_TEMPLATE_LAST}; /* 2 columns with 100- and 400-px width */
-static int32_t row_dsc[] = {15, 15, 15, LV_GRID_TEMPLATE_LAST};                   /* 3 100-px tall rows */
+// static int32_t column_dsc[] = {100, 80, 100, 80, 100, 80, LV_GRID_TEMPLATE_LAST}; /* 2 columns with 100- and 400-px width */
+// static int32_t row_dsc[] = {15, 15, 15, LV_GRID_TEMPLATE_LAST};                   /* 3 100-px tall rows */
 
-static view_field_config_t cfg_state = {
-    .lbl = "",
-    .str_value = "--",
-    .num_value = NULL,
-    .col = 0,
-    .row = 0,
-    .width_in_pixel = FIELD_WITH,
-};
+// static view_field_config_t cfg_state = {
+//     .lbl = "",
+//     .str_value = "--",
+//     .num_value = NULL,
+//     .col = 0,
+//     .row = 0,
+//     .width_in_pixel = FIELD_WITH,
+// };
 
 static view_field_config_t cfg_group = {
     .lbl = "Group",

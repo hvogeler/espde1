@@ -11,5 +11,5 @@ static const uint8_t MRS_WATER_THRESHOLD[] = {0x38, 0x0C};
 // 0x0080 3808      4  : RW Fan threshold.
 static const uint8_t MRS_FAN_TEMP_THRESHOLD[] = {0x38, 0x08};
 
-void de1_write_memory(uint8_t *mem_cmd, uint8_t value);
-void de1_read_memory(uint8_t *p_mem_cmd);
+void de1_write_memory(const uint8_t *mem_cmd, uint8_t value);
+void de1_read_memory(const uint8_t *p_mem_cmd);

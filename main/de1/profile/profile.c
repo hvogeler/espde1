@@ -184,11 +184,11 @@ esp_err_t profiles_load()
     char **profile_names = (char **)sd_resp.data;
     if (profile_names)
     {
-        bool is_active_profile_set = false;
+        // bool is_active_profile_set = false;
         for (int i = 0; i < sd_resp.data_len; i++)
         {
             make_profile_entry(profile_names[i], selected_profiles, selected_profiles_count);
-            if (selected_profiles_count > 0 && selected_profiles[0] == i)
+            if (selected_profiles_count > 0 && *selected_profiles[0] == i)
             {
                 profiles_set_active_profile(i);
             }
@@ -308,10 +308,10 @@ profile_content_t *profiles_get_active_profile_content()
     return active_pc;
 }
 
-void profiles_update_content(int profile_id, profile_content_t *content)
-{
-    profile_t *prof = profiles_get_profile(profile_id);
-}
+// void profiles_update_content(int profile_id, profile_content_t *content)
+// {
+//     profile_t *prof = profiles_get_profile(profile_id);
+// }
 
 // ------------------------------------------------------------
 // Static functions

@@ -39,7 +39,7 @@ void de1_machine_init()
     }
     de1_machine_load(&de1_machine);
 #if ENABLE_BLE_CONNECT
-    BaseType_t task_created = xTaskCreate(
+    xTaskCreate(
         de1_monitor_state_task,   // Task function
         "monitor_de1_state_task", // Task name
         4096,                     // Stack size

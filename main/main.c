@@ -105,7 +105,7 @@ void app_main(void)
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));
 
-        esp_err_t ret = wl_read_from_de1();
+        wl_read_from_de1();
     }
 }
 

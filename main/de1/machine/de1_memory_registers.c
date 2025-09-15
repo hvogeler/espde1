@@ -32,7 +32,7 @@ static void mrs_print_hex(uint8_t *bytes, char *buf)
  * Result will be available in ble ESP_GATTC_READ_CHAR_EVT in gattc_profile_event_handler() in ble.c
  * @param mem_cmd Pointer to a 2 byte memory command like 0x3848 for setting flush timeout
  */
-void de1_read_memory(uint8_t *p_mem_cmd)
+void de1_read_memory(const uint8_t *p_mem_cmd)
 {
     ESP_LOGI(TAG, "Read Memory - Sending memory position %02X %02X to DE1", p_mem_cmd[0], p_mem_cmd[1]);
     de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_MEMORY_READ);
@@ -72,7 +72,7 @@ void de1_read_memory(uint8_t *p_mem_cmd)
  * @param mem_cmd Pointer to a 2 byte memory command like 0x3848 for setting flush timeout
  * @param value A byte to write. Docs say that payload is 4 bytes, but I only see 1 byte in the logs
  */
-void de1_write_memory(uint8_t *p_mem_cmd, uint8_t value)
+void de1_write_memory(const uint8_t *p_mem_cmd, uint8_t value)
 {
     ESP_LOGI(TAG, "Write Memory - Sending memory position %02X %02X to DE1", p_mem_cmd[0], p_mem_cmd[1]);
     de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_MEMORY_WRITE);

@@ -193,7 +193,7 @@ void make_profile_pane(lv_obj_t *parent)
 
     if (de1_machine_lock(1000, "profile_pane-8"))
     {
-        de1_machine_t *de1 = de1_get_machine();
+        // de1_machine_t *de1 = de1_get_machine();
         field_config_t fc_steam = {
             .id_minus = FIELD_STEAM_MINUS,
             .id_plus = FIELD_STEAM_PLUS,

@@ -44,7 +44,7 @@ static void brew_screen_loading(lv_event_t *e)
         profiles_found_count = profiles_found_count > MAX_SELECTED_PROFILES ? MAX_SELECTED_PROFILES : profiles_found_count;
         make_profile_buttons(sel_profs, profiles_found_count);
         heap_caps_free(sel_profs);
-        lv_obj_t *screen = lv_event_get_target(e);
+        // lv_obj_t *screen = lv_event_get_target(e);
         display_active_profile(profiles_get_active_profile_content());
         profiles_unlock();
     }
