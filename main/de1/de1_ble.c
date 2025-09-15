@@ -46,7 +46,7 @@ static esp_gattc_descr_elem_t *descr_elem_result = NULL;
 /* Declare static functions */
 static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
 static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
+static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
 
 static char *TAG = "de1_ble";
 
@@ -60,14 +60,6 @@ static esp_bt_uuid_t notify_descr_uuid = {
     },
 };
 
-// static esp_ble_scan_params_t ble_scan_params = {
-//     .scan_type = BLE_SCAN_TYPE_ACTIVE,
-//     .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
-//     .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
-//     .scan_interval = 0x50,
-//     .scan_window = 0x30,
-//     .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE};
-
 static void shot_info_dump(de1_shot_info_t *shot_info)
 {
 #if LOG_SHOT_INFO
@@ -79,7 +71,7 @@ static void shot_info_dump(de1_shot_info_t *shot_info)
 
 void de1_ble_init()
 {
-    gl_profile_tab[PROFILE_DE1_APP_ID].gattc_cb = gattc_profile_event_handler;
+    gl_profile_tab[PROFILE_DE1_APP_ID].gattc_cb = gattc_profile_event_handler_de1;
     gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if = ESP_GATT_IF_NONE; /* Not get the gatt_if, so initial is ESP_GATT_IF_NONE */
     gl_profile_tab[PROFILE_DE1_APP_ID].characs = de1_characs;
 }
@@ -224,7 +216,7 @@ static bool is_state_change(de1_state_t new_state, de1_substate_t new_substate)
 }
 
 // GATT Profile Specific Handler
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
+static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
 {
     esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
 
@@ -242,7 +234,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     {
         ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
                  ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
-        // TODO: Evtl unter ESP_GATTC_OPEN_EVT??
         gl_profile_tab[PROFILE_DE1_APP_ID].conn_id = p_data->connect.conn_id;
         memcpy(gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
         esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
@@ -260,6 +251,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             // set_conn_device_de1(false);
             break;
         }
+        ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
     case ESP_GATTC_DIS_SRVC_CMPL_EVT:

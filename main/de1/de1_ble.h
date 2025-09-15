@@ -15,5 +15,5 @@
 
 extern de1_charac_t de1_characs[];
 
-void ble_de1_connect(void);
+// void ble_de1_connect(void);
 void ble_de1_disconnect(void);

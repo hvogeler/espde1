@@ -43,14 +43,6 @@ static esp_bt_uuid_t notify_descr_uuid = {
     },
 };
 
-// static esp_ble_scan_params_t ble_scan_params = {
-//     .scan_type = BLE_SCAN_TYPE_ACTIVE,
-//     .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
-//     .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
-//     .scan_interval = 0x50,
-//     .scan_window = 0x30,
-//     .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE};
-
 void ds_ble_init()
 {
     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_cb = gattc_profile_event_handler_scale;
@@ -160,6 +152,16 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
+        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id = p_data->connect.conn_id;
+        memcpy(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
+        esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
+        if (mtu_ret)
+        {
+            ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
+        }
+        set_is_ble_connecting(false);
         break;
     }
     case ESP_GATTC_OPEN_EVT:
@@ -171,14 +173,6 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         }
         ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
                  ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
-        // TODO: Evtl unter ESP_GATTC_OPEN_EVT??
-        gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id = p_data->connect.conn_id;
-        memcpy(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
-        esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
-        if (mtu_ret)
-        {
-            ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
-        }
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
     case ESP_GATTC_DIS_SRVC_CMPL_EVT:

@@ -5,9 +5,9 @@
 #include "de1/machine/de1_machine.h"
 #include "decent_scale/scale.h"
 #include "util.h"
+#include "global_constants.h"
 
 #define LOG_VERBOSE 0
-#define CONNECT_TO_SCALE 0
 
 static char *TAG = "ble";
 
@@ -105,6 +105,7 @@ void set_decent_scale_service_discovered(bool discovered)
 //     conn_device_decent_scale = v;
 // }
 
+// Start the complete ble scanning process
 void start_scan(void)
 {
     stop_scan_done = false;
@@ -119,6 +120,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
     uint8_t adv_name_len = 0;
     switch (event)
     {
+    // triggered after call to esp_ble_gap_set_scan_params() in ble_connect()
     case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
     {
         // 0 means scan permanently
@@ -135,6 +137,8 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
         ESP_LOGI(TAG, "Scanning start successfully");
 
         break;
+
+    // Triggered for each BLE device advertising
     case ESP_GAP_BLE_SCAN_RESULT_EVT:
     {
         esp_ble_gap_cb_param_t *scan_result = (esp_ble_gap_cb_param_t *)param;
@@ -148,7 +152,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
             char tmp_adv_name[100];
             memcpy(tmp_adv_name, adv_name, adv_name_len);
             tmp_adv_name[adv_name_len + 1] = '\0';
-            int tmp_adv_name_len = strlen(tmp_adv_name);
+            // int tmp_adv_name_len = strlen(tmp_adv_name);
 
 #if LOG_VERBOSE
             if (adv_name_len > 0)
@@ -179,7 +183,6 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
 #endif
             if (conn_device_de1 && conn_device_decent_scale && !stop_scan_done)
             {
-                stop_scan_done = true;
                 esp_ble_gap_stop_scanning();
                 ESP_LOGI(TAG, "all devices are connected");
                 break;
@@ -189,10 +192,12 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 int remote_device_name_de1_len = strlen(remote_device_name_de1);
                 int remote_device_name_decent_scale_len = strlen(remote_device_name_decent_scale);
 
+                // For some unknown reason the DE1 device name reported in adv_name has length 4.
+                // Therefore only compare up to the shortest length of both operands
                 int de1_name_len = min_int(remote_device_name_de1_len, adv_name_len);
                 int ds_name_len = min_int(remote_device_name_decent_scale_len, adv_name_len);
 
-                if (strncmp(tmp_adv_name, remote_device_name_de1, tmp_adv_name_len) == 0)
+                if (strncmp(tmp_adv_name, remote_device_name_de1, de1_name_len) == 0)
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
@@ -221,7 +226,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
 
 #if CONNECT_TO_SCALE
                 // if (strncmp(remote_device_name_de1, remote_device_name_decent_scale, 2) == 0)
-                if (strncmp(tmp_adv_name, remote_device_name_decent_scale, tmp_adv_name_len) == 0)
+                if (strncmp(tmp_adv_name, remote_device_name_decent_scale, ds_name_len) == 0)
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
@@ -264,6 +269,8 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
             ESP_LOGE(TAG, "Scanning stop failed, status %x", param->scan_stop_cmpl.status);
             break;
         }
+        stop_scan_done = true;
+
         ESP_LOGI(TAG, "Scanning stop successfully");
         break;
 
@@ -302,8 +309,22 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
     {
         if (param->reg.status == ESP_GATT_OK)
         {
-            gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
+            // Store the gattc_if in your profile table
+            if (param->reg.app_id == PROFILE_DE1_APP_ID)
+            {
+                gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if = gattc_if;
+                ESP_LOGI(TAG, "DE1 profile registered, gattc_if %d", gattc_if);
+            }
+            else if (param->reg.app_id == PROFILE_DECENT_SCALE_APP_ID)
+            {
+                gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if = gattc_if;
+                ESP_LOGI(TAG, "Scale profile registered, gattc_if %d", gattc_if);
+            }
         }
+        // if (param->reg.status == ESP_GATT_OK)
+        // {
+        //     gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
+        // }
         else
         {
             ESP_LOGI(TAG, "Reg app failed, app_id %04x, status %d",
