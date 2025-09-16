@@ -21,6 +21,7 @@ static de1_machine_t de1_machine = {
     .fan_temp_treshold = 0,
     .is_ble_connected = false,
     .ble_connected_state_changed = false,
+    .is_connect_to_scale = true,  // Default to enabled (matches current CONNECT_TO_SCALE = 1)
 };
 
 static char *TAG = "de1_machine";
@@ -108,6 +109,7 @@ void de1_machine_save(de1_machine_t *self)
     cJSON_AddNumberToObject(pc_json, "flush_seconds", self->flush_seconds);
     cJSON_AddNumberToObject(pc_json, "tank_treshold", self->tank_treshold);
     cJSON_AddNumberToObject(pc_json, "fan_temp_treshold", self->fan_temp_treshold);
+    cJSON_AddBoolToObject(pc_json, "connect_to_scale", self->is_connect_to_scale);
     json = cJSON_Print(pc_json);
     sd_response_t sd_resp;
     esp_err_t ret = worker_write(MACHINE_DATA_FILE, json, strlen(json), &sd_resp);
@@ -153,6 +155,12 @@ static void de1_machine_load(de1_machine_t *self)
     {
         double fan_temp_treshold = cJSON_GetNumberValue(fan_temp_treshold_cjson);
         self->fan_temp_treshold = fan_temp_treshold;
+    }
+    cJSON *connect_to_scale_cjson = cJSON_GetObjectItem(machine_json, "connect_to_scale");
+    if (connect_to_scale_cjson)
+    {
+        bool is_connect_to_scale = cJSON_IsTrue(connect_to_scale_cjson);
+        self->is_connect_to_scale = is_connect_to_scale;
     }
 
     cJSON_Delete(machine_json);
@@ -247,6 +255,11 @@ void de1_set_is_ble_connected(bool v)
 bool de1_get_is_ble_connected()
 {
     return de1_machine.is_ble_connected;
+}
+
+bool de1_get_is_connect_to_scale()
+{
+    return de1_machine.is_connect_to_scale;
 }
 
 void de1_machine_sleep()

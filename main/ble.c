@@ -178,9 +178,19 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 conn_device_decent_scale = ds_get_is_ble_connected();
                 ds_scale_unlock();
             }
-#if !CONNECT_TO_SCALE
-            conn_device_decent_scale = true;
-#endif
+
+            // Check if scale connection is enabled
+            bool connect_to_scale = true; // Default to enabled
+            if (de1_machine_lock(1000, "ble-scale-check"))
+            {
+                connect_to_scale = de1_get_is_connect_to_scale();
+                de1_machine_unlock();
+            }
+
+            if (!connect_to_scale)
+            {
+                conn_device_decent_scale = true;
+            }
             if (conn_device_de1 && conn_device_decent_scale && !stop_scan_done)
             {
                 esp_ble_gap_stop_scanning();
@@ -224,9 +234,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                     }
                 }
 
-#if CONNECT_TO_SCALE
-                // if (strncmp(remote_device_name_de1, remote_device_name_decent_scale, 2) == 0)
-                if (strncmp(tmp_adv_name, remote_device_name_decent_scale, ds_name_len) == 0)
+                if (connect_to_scale && strncmp(tmp_adv_name, remote_device_name_decent_scale, ds_name_len) == 0)
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
@@ -252,7 +260,6 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                         ds_scale_unlock();
                     }
                 }
-#endif
             }
             break;
         case ESP_GAP_SEARCH_INQ_CMPL_EVT:
