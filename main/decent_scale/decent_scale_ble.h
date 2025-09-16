@@ -12,3 +12,4 @@ extern de1_charac_t ds_characs[];
 
 void ds_ble_init();
 void ble_ds_disconnect(void);
+esp_err_t ble_ds_reconnect(void);

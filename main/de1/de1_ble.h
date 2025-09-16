@@ -17,3 +17,7 @@ extern de1_charac_t de1_characs[];
 
 // void ble_de1_connect(void);
 void ble_de1_disconnect(void);
+esp_err_t ble_de1_reconnect(void);
+void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle);
+void ble_de1_read_char(de1_charac_t *charac);
+void de1_ble_init();

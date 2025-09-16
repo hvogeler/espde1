@@ -529,3 +529,133 @@ void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
              uuid128[7], uuid128[6],                                                  // bytes 7-6
              uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
 }
+
+esp_err_t ble_reconnect_device(uint8_t profile_id)
+{
+    const char *device_name = (profile_id == PROFILE_DE1_APP_ID) ? "DE1" : "Scale";
+    ESP_LOGI(TAG, "Attempting to reconnect to %s...", device_name);
+
+    // Validate profile ID
+    if (profile_id >= PROFILE_NUM)
+    {
+        ESP_LOGE(TAG, "Invalid profile ID: %d", profile_id);
+        return ESP_ERR_INVALID_ARG;
+    }
+
+    // Check if we have a previously discovered device
+    esp_bd_addr_t zero_addr = {0};
+    if (memcmp(gl_profile_tab[profile_id].remote_bda, zero_addr, ESP_BD_ADDR_LEN) == 0)
+    {
+        ESP_LOGE(TAG, "No previously discovered %s device found. Cannot reconnect.", device_name);
+        return ESP_ERR_NOT_FOUND;
+    }
+
+    // Device-specific connection state checks
+    bool is_connected = false;
+    bool lock_acquired = false;
+
+    if (profile_id == PROFILE_DE1_APP_ID)
+    {
+        if (de1_machine_lock(1000, "ble_reconnect-1"))
+        {
+            is_connected = de1_get_is_ble_connected();
+            de1_machine_unlock();
+            lock_acquired = true;
+        }
+    }
+    else if (profile_id == PROFILE_DECENT_SCALE_APP_ID)
+    {
+        if (ds_scale_lock(1000, "ble_reconnect-1"))
+        {
+            is_connected = ds_get_is_ble_connected();
+            ds_scale_unlock();
+            lock_acquired = true;
+        }
+    }
+
+    if (!lock_acquired)
+    {
+        ESP_LOGE(TAG, "Failed to acquire %s mutex for reconnect", device_name);
+        return ESP_ERR_TIMEOUT;
+    }
+
+    if (is_connected)
+    {
+        ESP_LOGW(TAG, "%s is already connected", device_name);
+        return ESP_OK;
+    }
+
+    // Check if BLE is already connecting
+    if (ble_lock(1000, "ble_reconnect-2"))
+    {
+        if (is_ble_connecting())
+        {
+            ESP_LOGW(TAG, "BLE connection already in progress");
+            ble_unlock();
+            return ESP_ERR_INVALID_STATE;
+        }
+        ble_unlock();
+    }
+    else
+    {
+        ESP_LOGE(TAG, "Failed to acquire BLE mutex for reconnect");
+        return ESP_ERR_TIMEOUT;
+    }
+
+    // Check if GATT interface is available
+    if (gl_profile_tab[profile_id].gattc_if == ESP_GATT_IF_NONE)
+    {
+        ESP_LOGE(TAG, "%s GATT interface not available. BLE stack may not be initialized.", device_name);
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    // Reset service discovery state for fresh discovery
+    if (profile_id == PROFILE_DE1_APP_ID)
+    {
+        set_de1_service_discovered(false);
+        // Clear DE1 characteristic handles
+        for (int i = 0; i < 12; i++) // DE1_CHARAC_NUM = 12
+        {
+            gl_profile_tab[profile_id].characs[i].handle = 0;
+        }
+    }
+    else if (profile_id == PROFILE_DECENT_SCALE_APP_ID)
+    {
+        set_decent_scale_service_discovered(false);
+        // Clear scale characteristic handles
+        for (int i = 0; i < 2; i++) // DECENT_SCALE_CHARAC_NUM = 2
+        {
+            gl_profile_tab[profile_id].characs[i].handle = 0;
+        }
+    }
+
+    // Attempt direct connection using stored BDA
+    ESP_LOGI(TAG, "Connecting to %s at " ESP_BD_ADDR_STR, device_name,
+             ESP_BD_ADDR_HEX(gl_profile_tab[profile_id].remote_bda));
+
+    esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};
+    memcpy(&creat_conn_params.remote_bda, gl_profile_tab[profile_id].remote_bda, ESP_BD_ADDR_LEN);
+    creat_conn_params.remote_addr_type = BLE_ADDR_TYPE_PUBLIC;
+    creat_conn_params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
+    creat_conn_params.is_direct = true;
+    creat_conn_params.is_aux = false;
+    creat_conn_params.phy_mask = 0x0;
+
+    esp_err_t ret = esp_ble_gattc_enh_open(gl_profile_tab[profile_id].gattc_if, &creat_conn_params);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initiate %s reconnection: %s", device_name, esp_err_to_name(ret));
+        return ret;
+    }
+
+    // Set connecting state
+    if (ble_lock(1000, "ble_reconnect-3"))
+    {
+        set_is_ble_connecting(true);
+        ble_unlock();
+    }
+
+    ESP_LOGI(TAG, "%s reconnection request sent successfully", device_name);
+    return ESP_OK;
+}

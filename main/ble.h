@@ -73,3 +73,4 @@ void set_decent_scale_service_discovered(bool discovered);
 void ble_connect(void);
 void start_scan(void);
 void set_is_ble_connecting(bool v);
+esp_err_t ble_reconnect_device(uint8_t profile_id);

@@ -643,3 +643,8 @@ void ble_ds_read_char(de1_charac_t *charac)
         ESP_LOGE(TAG, "Read charact %s/%04x with handle %d failed", charac->name, charac->uuid, charac->handle);
     }
 }
+
+esp_err_t ble_ds_reconnect(void)
+{
+    return ble_reconnect_device(PROFILE_DECENT_SCALE_APP_ID);
+}
