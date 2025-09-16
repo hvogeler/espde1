@@ -2,15 +2,49 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
+/**
+ * @brief Decent scale data structure
+ * Contains the current state and measurements from the BLE-connected scale
+ */
 typedef struct
 {
-    double weight;
-    bool is_ble_connected;
+    double weight;           ///< Current weight reading in grams
+    bool is_ble_connected;   ///< BLE connection status
 } ds_scale_t;
 
+/**
+ * @brief Set the BLE connection status for the Decent scale
+ * @param v True if BLE is connected, false otherwise
+ */
 void ds_set_is_ble_connected(bool v);
+
+/**
+ * @brief Get the current BLE connection status for the Decent scale
+ * @return True if BLE is connected, false otherwise
+ */
 bool ds_get_is_ble_connected();
+
+/**
+ * @brief Acquire a lock on the scale data structure with timeout
+ * @param timeout_ms Timeout in milliseconds to wait for the lock
+ * @param loc Location string for debugging purposes
+ * @return True if lock was successfully acquired, false on timeout
+ */
 bool ds_scale_lock(int timeout_ms, char *loc);
+
+/**
+ * @brief Release the lock on the scale data structure
+ */
 void ds_scale_unlock();
+
+/**
+ * @brief Set the current weight reading from the scale
+ * @param v Weight value in grams
+ */
 void ds_set_weight(double v);
+
+/**
+ * @brief Get the current weight reading from the scale
+ * @return Weight value in grams
+ */
 double ds_get_weight();
