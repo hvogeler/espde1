@@ -355,11 +355,11 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
 
 void ble_connect(void)
 {
-    if (gl_profile_tab[0].gattc_if != ESP_GATT_IF_NONE)
+    if (gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if != ESP_GATT_IF_NONE)
     {
         esp_err_t ret = esp_ble_gattc_open(
-            gl_profile_tab[0].gattc_if,
-            gl_profile_tab[0].remote_bda,
+            gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+            gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
             BLE_ADDR_TYPE_PUBLIC,
             true);
         if (ret != ESP_OK)
@@ -530,7 +530,7 @@ void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
              uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
 }
 
-esp_err_t ble_reconnect_device(uint8_t profile_id)
+esp_err_t ble_reconnect_device(ble_profile_id_t profile_id)
 {
     const char *device_name = (profile_id == PROFILE_DE1_APP_ID) ? "DE1" : "Scale";
     ESP_LOGI(TAG, "Attempting to reconnect to %s...", device_name);

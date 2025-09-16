@@ -9,9 +9,18 @@
 #include "esp_gatt_common_api.h"
 #include "esp_log.h"
 
-#define PROFILE_DE1_APP_ID (0)
-#define PROFILE_DECENT_SCALE_APP_ID (1)
-#define PROFILE_NUM (2)
+/**
+ * @brief BLE GATT client profile identifiers
+ *
+ * Enumeration of supported BLE device profiles for GATT client connections.
+ * Each profile corresponds to a specific device type with its own service
+ * discovery, characteristic mapping, and event handling.
+ */
+typedef enum {
+    PROFILE_DE1_APP_ID = 0,              ///< DE1 espresso machine profile
+    PROFILE_DECENT_SCALE_APP_ID = 1,     ///< Decent scale profile
+    PROFILE_NUM = 2                      ///< Total number of profiles (must be last)
+} ble_profile_id_t;
 
 typedef struct
 {
@@ -61,8 +70,6 @@ bool ble_lock(int timeout_ms, char *loc);
 void ble_unlock();
 void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size);
 esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle);
-void set_conn_device_decent_scale(bool v);
-void set_conn_device_de1(bool v);
 // Service discovery status getters
 bool is_de1_service_discovered(void);
 bool is_decent_scale_service_discovered(void);
@@ -73,4 +80,4 @@ void set_decent_scale_service_discovered(bool discovered);
 void ble_connect(void);
 void start_scan(void);
 void set_is_ble_connecting(bool v);
-esp_err_t ble_reconnect_device(uint8_t profile_id);
+esp_err_t ble_reconnect_device(ble_profile_id_t profile_id);
