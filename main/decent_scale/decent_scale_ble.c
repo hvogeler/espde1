@@ -354,6 +354,8 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         }
         break;
     }
+
+    // TODO: Weight reporting to notification not sent if scale was turned on when app was started
     case ESP_GATTC_NOTIFY_EVT:
         // Process machine state
         // ESP_LOGI(TAG, "ESP_GATTC_NOTIFY_EVT, receive notify value len %d, handle %d, mac " ESP_BD_ADDR_STR "",
@@ -445,6 +447,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
 }
 
+// TODO: re connection not starting after disconnect
 void ble_ds_disconnect(void)
 {
     if (ds_scale_lock(1000, "ble-6"))

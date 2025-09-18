@@ -10,6 +10,7 @@
 #include "machine/de1_state.h"
 #include "machine/de1_machine.h"
 #include "machine/de1_water_level.h"
+#include "decent_scale/scale.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
 #include "global_constants.h"
@@ -466,6 +467,17 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
             esp_err_t ret = get_machine_state(&state, &substate, "ble-3");
             if (ret == ESP_OK)
             {
+                if (is_state_change(state, substate))
+                {
+                    if (state == DE1_STATE_ESPRESSO)
+                    {
+                        if (ds_scale_lock(1000, "de1_ble-1"))
+                        {
+                            scale_tare();
+                            ds_scale_unlock();
+                        }
+                    }
+                }
                 // Send shot info to UI via uia_actor
                 uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
                 uia_params->is_start_new_espresso = is_state_change(state, substate);

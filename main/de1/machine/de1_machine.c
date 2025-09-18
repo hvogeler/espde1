@@ -21,7 +21,7 @@ static de1_machine_t de1_machine = {
     .fan_temp_treshold = 0,
     .is_ble_connected = false,
     .ble_connected_state_changed = false,
-    .is_connect_to_scale = true,  // Default to enabled (matches current CONNECT_TO_SCALE = 1)
+    .is_connect_to_scale = true, // Default to enabled (matches current CONNECT_TO_SCALE = 1)
 };
 
 static char *TAG = "de1_machine";
@@ -267,6 +267,7 @@ void de1_machine_sleep()
     de1_set_state(DE1_STATE_SLEEP);
 }
 
+// TODO: if scale weight > (target_weight -2gr) stop shot - if state was espresso/pouring
 static void de1_monitor_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");

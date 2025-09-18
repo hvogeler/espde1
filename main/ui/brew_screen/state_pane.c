@@ -77,6 +77,7 @@ static view_field_config_t cfg_weight = {
     .width_in_pixel = FIELD_WITH,
 };
 
+// TODO: Tare the scale when Weight label is pressed
 static view_field_config_t cfg_timer = {
     .lbl = "Time",
     .str_value = "--",
