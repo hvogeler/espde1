@@ -40,6 +40,7 @@ static esp_err_t tests();
 
 void app_main(void)
 {
+    esp_log_level_set("ble", ESP_LOG_DEBUG);
     ESP_ERROR_CHECK(heap_trace_init_standalone(trace_record, NUM_RECORDS));
     // ESP_ERROR_CHECK(heap_trace_start(HEAP_TRACE_LEAKS));
 

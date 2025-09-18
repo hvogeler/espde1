@@ -232,8 +232,11 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        if (de1_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda)
+        {
+            ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for de1.", gattc_if);
+            break;
+        }
         gl_profile_tab[PROFILE_DE1_APP_ID].conn_id = p_data->connect.conn_id;
         memcpy(gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
         esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
@@ -242,6 +245,8 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
             ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
         }
         set_is_ble_connecting(false);
+        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
         break;
     }
     case ESP_GATTC_OPEN_EVT:
@@ -253,6 +258,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         }
         ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
                  ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
     case ESP_GATTC_DIS_SRVC_CMPL_EVT:
@@ -575,6 +581,11 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
+        if (de1_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda)
+        {
+            ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for de1.", gattc_if);
+            break;
+        }        
         if (de1_machine_lock(1000, "de1_ble-1"))
         {
             de1_set_is_ble_connected(false);
@@ -591,155 +602,6 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     }
 }
-
-// Main GATT handler
-// static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
-// {
-//     // ESP_LOGI(TAG, "esp_gattc_cb() called");
-//     /* If event is register event, store the gattc_if for each profile */
-//     if (event == ESP_GATTC_REG_EVT)
-//     {
-//         if (param->reg.status == ESP_GATT_OK)
-//         {
-//             gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
-//         }
-//         else
-//         {
-//             ESP_LOGI(TAG, "reg app failed, app_id %04x, status %d",
-//                      param->reg.app_id,
-//                      param->reg.status);
-//             return;
-//         }
-//     }
-
-//     /* If the gattc_if equal to profile A, call profile A cb handler,
-//      * so here call each profile's callback */
-//     do
-//     {
-//         int idx;
-//         for (idx = 0; idx < PROFILE_NUM; idx++)
-//         {
-//             if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
-//                 gattc_if == gl_profile_tab[idx].gattc_if)
-//             {
-//                 if (gl_profile_tab[idx].gattc_cb)
-//                 {
-//                     gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
-//                 }
-//             }
-//         }
-//     } while (0);
-// }
-
-// void ble_de1_connect(void)
-// {
-//     if (gl_profile_tab[0].gattc_if != ESP_GATT_IF_NONE)
-//     {
-//         esp_err_t ret = esp_ble_gattc_open(
-//             gl_profile_tab[0].gattc_if,
-//             gl_profile_tab[0].remote_bda,
-//             BLE_ADDR_TYPE_PUBLIC,
-//             true);
-//         if (ret != ESP_OK)
-//         {
-//             ESP_LOGE(TAG, "BLE connect call failed");
-//         }
-//         return;
-//     }
-
-//     // Initialize NVS.
-//     esp_err_t ret = nvs_flash_init();
-//     if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
-//     {
-//         ESP_ERROR_CHECK(nvs_flash_erase());
-//         ret = nvs_flash_init();
-//     }
-//     ESP_ERROR_CHECK(ret);
-//     ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
-
-//     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
-//     ret = esp_bt_controller_init(&bt_cfg);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s initialize controller failed: %s", __func__, esp_err_to_name(ret));
-//         return;
-//     }
-
-//     ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
-//         return;
-//     }
-
-//     ret = esp_bluedroid_init();
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
-//         return;
-//     }
-
-//     ret = esp_bluedroid_enable();
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
-//         return;
-//     }
-
-//     // Note: Avoid performing time-consuming operations within callback functions.
-//     // Register the callback function to the gap module
-//     ret = esp_ble_gap_register_callback(esp_gap_cb);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s gap register failed, error code = %x", __func__, ret);
-//         return;
-//     }
-
-//     // Register the callback function to the gattc module
-//     ret = esp_ble_gattc_register_callback(esp_gattc_cb);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s gattc register failed, error code = %x", __func__, ret);
-//         return;
-//     }
-
-//     ret = esp_ble_gattc_app_register(PROFILE_DE1_APP_ID);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "%s gattc app register failed, error code = %x", __func__, ret);
-//     }
-
-//     esp_err_t local_mtu_ret = esp_ble_gatt_set_local_mtu(500);
-//     if (local_mtu_ret)
-//     {
-//         ESP_LOGE(TAG, "set local  MTU failed, error code = %x", local_mtu_ret);
-//     }
-
-//     ret = esp_ble_gap_set_scan_params(&ble_scan_params);
-//     if (ret)
-//     {
-//         ESP_LOGE(TAG, "Set scan params failed: %s", esp_err_to_name(ret));
-//         return;
-//     }
-
-//     /*
-//      * This code is intended for debugging and prints all HCI data.
-//      * To enable it, turn on the "BT_HCI_LOG_DEBUG_EN" configuration option.
-//      * The output HCI data can be parsed using the script:
-//      * esp-idf/tools/bt/bt_hci_to_btsnoop.py.
-//      * For detailed instructions, refer to esp-idf/tools/bt/README.md.
-//      */
-
-//     /*
-//     while (1) {
-//         extern void bt_hci_log_hci_data_show(void);
-//         extern void bt_hci_log_hci_adv_show(void);
-//         bt_hci_log_hci_data_show();
-//         bt_hci_log_hci_adv_show();
-//         vTaskDelay(1000 / portTICK_PERIOD_MS);
-//     }
-//     */
-// }
 
 void ble_de1_disconnect(void)
 {

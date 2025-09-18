@@ -152,8 +152,11 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        if (ds_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        {
+            ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
+            break;
+        }
         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id = p_data->connect.conn_id;
         memcpy(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
         esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
@@ -162,6 +165,9 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
             ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
         }
         set_is_ble_connecting(false);
+
+        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
         break;
     }
     case ESP_GATTC_OPEN_EVT:
@@ -171,7 +177,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
             // set_conn_device_decent_scale(false);
             break;
         }
-        ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+        ESP_LOGI(TAG, "Open EVT, gatt_if %d, conn_id %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->connect.conn_id,
                  ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
@@ -223,6 +229,9 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
 
     case ESP_GATTC_SEARCH_CMPL_EVT:
+        ESP_LOGI(TAG, "SEARCH_CMPL EVT, gatt_if %d, conn_id %d, searchres_connid %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->connect.conn_id, p_data->search_res.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+
         if (p_data->search_cmpl.status != ESP_GATT_OK)
         {
             ESP_LOGE(TAG, "Service search failed, status %x", p_data->search_cmpl.status);
@@ -246,7 +255,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
             ESP_LOGI(TAG, "---- GATTIF = %d ----", gattc_if);
             uint16_t count = 0;
             esp_gatt_status_t status = esp_ble_gattc_get_attr_count(gattc_if,
-                                                                    p_data->search_res.conn_id,
+                                                                    gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id, // p_data->search_res.conn_id,
                                                                     ESP_GATT_DB_CHARACTERISTIC,
                                                                     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_start_handle,
                                                                     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_end_handle,
@@ -259,7 +268,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
             }
 
             ESP_LOGI(TAG, "Found %d characteristics", count);
-            if (count > 1)
+            if (count > 0)
             {
 
                 char_elem_result = (esp_gattc_char_elem_t *)malloc(sizeof(esp_gattc_char_elem_t) * count);
@@ -267,7 +276,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
                 // Get all characteristics
                 status = esp_ble_gattc_get_all_char(
                     gattc_if,
-                    p_data->search_cmpl.conn_id,
+                    gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id, // p_data->search_cmpl.conn_id,
                     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_start_handle,
                     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_end_handle,
                     char_elem_result,
@@ -398,6 +407,11 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
+        if (ds_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        {
+            ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
+            break;
+        }
         if (ds_scale_lock(1000, "ds_ble-1"))
         {
             ds_set_is_ble_connected(false);
@@ -414,167 +428,6 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     }
 }
-
-// static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
-// {
-//     uint8_t *adv_name = NULL;
-//     uint8_t adv_name_len = 0;
-//     switch (event)
-//     {
-//     case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
-//     {
-//         esp_ble_gap_start_scanning(0);
-//         break;
-//     }
-//     case ESP_GAP_BLE_SCAN_START_COMPLETE_EVT:
-//         // scan start complete event to indicate scan start successfully or failed
-//         if (param->scan_start_cmpl.status != ESP_BT_STATUS_SUCCESS)
-//         {
-//             ESP_LOGE(TAG, "Scanning start failed, status %x", param->scan_start_cmpl.status);
-//             break;
-//         }
-//         ESP_LOGI(TAG, "Scanning start successfully");
-
-//         break;
-//     case ESP_GAP_BLE_SCAN_RESULT_EVT:
-//     {
-//         esp_ble_gap_cb_param_t *scan_result = (esp_ble_gap_cb_param_t *)param;
-//         switch (scan_result->scan_rst.search_evt)
-//         {
-//         case ESP_GAP_SEARCH_INQ_RES_EVT:
-//             adv_name = esp_ble_resolve_adv_data_by_type(scan_result->scan_rst.ble_adv,
-//                                                         scan_result->scan_rst.adv_data_len + scan_result->scan_rst.scan_rsp_len,
-//                                                         ESP_BLE_AD_TYPE_NAME_CMPL,
-//                                                         &adv_name_len);
-// #if LOG_VERBOSE
-//             ESP_LOGI(TAG, "Scan result, device " ESP_BD_ADDR_STR ", name len %u", ESP_BD_ADDR_HEX(scan_result->scan_rst.bda), adv_name_len);
-//             ESP_LOG_BUFFER_CHAR(TAG, adv_name, adv_name_len);
-// #endif
-
-// #if CONFIG_EXAMPLE_DUMP_ADV_DATA_AND_SCAN_RESP
-//             if (scan_result->scan_rst.adv_data_len > 0)
-//             {
-//                 ESP_LOGI(TAG, "adv data:");
-//                 ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[0], scan_result->scan_rst.adv_data_len);
-//             }
-//             if (scan_result->scan_rst.scan_rsp_len > 0)
-//             {
-//                 ESP_LOGI(TAG, "scan resp:");
-//                 ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[scan_result->scan_rst.adv_data_len], scan_result->scan_rst.scan_rsp_len);
-//             }
-// #endif
-
-//             if (adv_name != NULL)
-//             {
-//                 int remote_device_name_len = strlen(remote_device_name);
-//                 if (remote_device_name_len == (adv_name_len - 1) && strncmp((char *)adv_name, remote_device_name, adv_name_len - 1) == 0)
-//                 {
-//                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
-//                     // It is recommended to change the default device name to ensure it is unique.
-//                     if (ds_scale_lock(1000, "ble-5"))
-//                     {
-//                         if (!ds_get_is_ble_connected())
-//                         {
-//                             ESP_LOGI(TAG, "Device found %s", remote_device_name);
-//                             // de1_set_is_ble_connected(true);
-//                             ESP_LOGI(TAG, "Connect to the remote device");
-//                             esp_ble_gap_stop_scanning();
-//                             esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};
-//                             memcpy(&creat_conn_params.remote_bda, scan_result->scan_rst.bda, ESP_BD_ADDR_LEN);
-//                             creat_conn_params.remote_addr_type = scan_result->scan_rst.ble_addr_type;
-//                             creat_conn_params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
-//                             creat_conn_params.is_direct = true;
-//                             creat_conn_params.is_aux = false;
-//                             creat_conn_params.phy_mask = 0x0;
-//                             esp_ble_gattc_enh_open(gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
-//                                                    &creat_conn_params);
-//                         }
-//                         ds_scale_unlock();
-//                     }
-//                 }
-//             }
-//             break;
-//         case ESP_GAP_SEARCH_INQ_CMPL_EVT:
-//             break;
-//         default:
-//             break;
-//         }
-//         break;
-//     }
-
-//     case ESP_GAP_BLE_SCAN_STOP_COMPLETE_EVT:
-//         if (param->scan_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-//         {
-//             ESP_LOGE(TAG, "Scanning stop failed, status %x", param->scan_stop_cmpl.status);
-//             break;
-//         }
-//         ESP_LOGI(TAG, "Scanning stop successfully");
-//         break;
-
-//     case ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT:
-//         if (param->adv_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-//         {
-//             ESP_LOGE(TAG, "Advertising stop failed, status %x", param->adv_stop_cmpl.status);
-//             break;
-//         }
-//         ESP_LOGI(TAG, "Advertising stop successfully");
-//         break;
-//     case ESP_GAP_BLE_UPDATE_CONN_PARAMS_EVT:
-//         ESP_LOGI(TAG, "Connection params update, status %d, conn_int %d, latency %d, timeout %d",
-//                  param->update_conn_params.status,
-//                  param->update_conn_params.conn_int,
-//                  param->update_conn_params.latency,
-//                  param->update_conn_params.timeout);
-//         break;
-//     case ESP_GAP_BLE_SET_PKT_LENGTH_COMPLETE_EVT:
-//         ESP_LOGI(TAG, "Packet length update, status %d, rx %d, tx %d",
-//                  param->pkt_data_length_cmpl.status,
-//                  param->pkt_data_length_cmpl.params.rx_len,
-//                  param->pkt_data_length_cmpl.params.tx_len);
-//         break;
-//     default:
-//         break;
-//     }
-// }
-
-// Main GATT handler
-// static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
-// {
-//     // ESP_LOGI(TAG, "esp_gattc_cb() called");
-//     /* If event is register event, store the gattc_if for each profile */
-//     if (event == ESP_GATTC_REG_EVT)
-//     {
-//         if (param->reg.status == ESP_GATT_OK)
-//         {
-//             gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
-//         }
-//         else
-//         {
-//             ESP_LOGI(TAG, "reg app failed, app_id %04x, status %d",
-//                      param->reg.app_id,
-//                      param->reg.status);
-//             return;
-//         }
-//     }
-
-//     /* If the gattc_if equal to profile A, call profile A cb handler,
-//      * so here call each profile's callback */
-//     do
-//     {
-//         int idx;
-//         for (idx = 0; idx < PROFILE_NUM; idx++)
-//         {
-//             if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
-//                 gattc_if == gl_profile_tab[idx].gattc_if)
-//             {
-//                 if (gl_profile_tab[idx].gattc_cb)
-//                 {
-//                     gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
-//                 }
-//             }
-//         }
-//     } while (0);
-// }
 
 void ble_ds_disconnect(void)
 {

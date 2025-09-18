@@ -16,10 +16,11 @@
  * Each profile corresponds to a specific device type with its own service
  * discovery, characteristic mapping, and event handling.
  */
-typedef enum {
-    PROFILE_DE1_APP_ID = 0,              ///< DE1 espresso machine profile
-    PROFILE_DECENT_SCALE_APP_ID = 1,     ///< Decent scale profile
-    PROFILE_NUM = 2                      ///< Total number of profiles (must be last)
+typedef enum
+{
+    PROFILE_DE1_APP_ID = 0,          ///< DE1 espresso machine profile
+    PROFILE_DECENT_SCALE_APP_ID = 1, ///< Decent scale profile
+    PROFILE_NUM = 2                  ///< Total number of profiles (must be last)
 } ble_profile_id_t;
 
 typedef struct

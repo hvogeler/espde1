@@ -1,5 +1,4 @@
 #include "ble.h"
-#include "esp_log.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "de1/machine/de1_machine.h"
@@ -194,6 +193,8 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
             if (conn_device_de1 && conn_device_decent_scale && !stop_scan_done)
             {
                 esp_ble_gap_stop_scanning();
+                stop_scan_done = true;
+
                 ESP_LOGI(TAG, "all devices are connected");
                 break;
             }
@@ -309,7 +310,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
 
 static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
 {
-    // ESP_LOGI(GATTC_TAG, "EVT %d, gattc if %d, app_id %d", event, gattc_if, param->reg.app_id);
+    // ESP_LOGD(TAG, "esp_gattc_cb(): EVT %d, gattc if %d, app_id %d", event, gattc_if, param->reg.app_id);
 
     /* If event is register event, store the gattc_if for each profile */
     if (event == ESP_GATTC_REG_EVT)
@@ -334,7 +335,7 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
         // }
         else
         {
-            ESP_LOGI(TAG, "Reg app failed, app_id %04x, status %d",
+            ESP_LOGI(TAG, "esp_gattc_cb(): Reg app failed, app_id %04x, status %d",
                      param->reg.app_id,
                      param->reg.status);
             return;
@@ -348,11 +349,14 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
         int idx;
         for (idx = 0; idx < PROFILE_NUM; idx++)
         {
+            // ESP_LOGI(TAG, "esp_gattc_cb(): idx:%d", idx);
             if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
                 gattc_if == gl_profile_tab[idx].gattc_if)
             {
                 if (gl_profile_tab[idx].gattc_cb)
                 {
+
+                    ESP_LOGI(TAG, "  - esp_gattc_cb(): idx:%d, routing to gatt_if:%d, Event: %d", idx, gl_profile_tab[idx].gattc_if, event);
                     gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
                 }
             }
