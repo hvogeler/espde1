@@ -8,9 +8,25 @@
  */
 typedef struct
 {
-    double weight;           ///< Current weight reading in grams
-    bool is_ble_connected;   ///< BLE connection status
+    double weight;         ///< Current weight reading in grams
+    bool is_ble_connected; ///< BLE connection status
 } ds_scale_t;
+
+enum unit_t
+{
+    GRAM,
+    OUNCE,
+};
+
+void scale_tare();
+void scale_led_on_gram();
+void scale_led_on_ounce();
+void scale_led_off();
+void scale_power_off();
+void scale_timer_on();
+void scale_timer_off();
+void scale_timer_reset();
+void set_unit(enum unit_t unit);
 
 /**
  * @brief Set the BLE connection status for the Decent scale

@@ -45,11 +45,11 @@ struct gattc_profile_inst
 /* One gatt-based profile one app_id and one gattc_if, this array will store the gattc_if returned by ESP_GATTS_REG_EVT */
 extern struct gattc_profile_inst gl_profile_tab[PROFILE_NUM];
 
-enum unit_t
-{
-    GRAM,
-    OUNCE,
-};
+// enum unit_t
+// {
+//     GRAM,
+//     OUNCE,
+// };
 
 // Property bits fuer esp_gattc_char_elem_t.properties
 // They define the charachteristic's properties

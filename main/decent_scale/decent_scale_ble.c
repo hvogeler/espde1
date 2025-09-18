@@ -50,6 +50,16 @@ void ds_ble_init()
     gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].characs = ds_characs;
 }
 
+void init_scale()
+{
+    vTaskDelay(pdMS_TO_TICKS(100));
+    scale_tare();
+    vTaskDelay(pdMS_TO_TICKS(100));
+    scale_led_on_gram();
+    vTaskDelay(pdMS_TO_TICKS(100));
+    scale_tare();
+}
+
 static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
     uint16_t count = 0;
@@ -339,6 +349,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
             {
                 break;
             }
+            init_scale();
         }
         break;
     }
@@ -467,6 +478,11 @@ void ble_ds_write_char(uint8_t write_data[], int len, uint16_t char_handle)
     {
         uuid = charac->uuid;
         name = charac->name;
+    }
+    else
+    {
+        ESP_LOGE(TAG, "Charac not found for handle %d", char_handle);
+        return;
     }
     ESP_LOGI(TAG, "About to write %d bytes to charac %s/%04x/%d", len, name, uuid, char_handle);
     esp_err_t ret = esp_ble_gattc_write_char(

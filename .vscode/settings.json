@@ -59,7 +59,14 @@
     "de1_water_level.h": "c",
     "decent_scale_ble.h": "c",
     "ble.h": "c",
-    "esp_gattc_api.h": "c"
+    "esp_gattc_api.h": "c",
+    "scale.h": "c",
+    "nvs_flash.h": "c",
+    "ui_actor.h": "c",
+    "nvs.h": "c",
+    "stdint.h": "c",
+    "stdio.h": "c",
+    "esp_gap_ble_api.h": "c"
   },
   "idf.flashType": "JTAG"
 }
