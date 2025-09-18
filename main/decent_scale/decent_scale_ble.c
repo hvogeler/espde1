@@ -60,7 +60,7 @@ void init_scale()
     scale_tare();
 }
 
-static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
+static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_handle)
 {
     uint16_t count = 0;
     uint16_t notify_en = 1;
@@ -69,7 +69,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
                                                                 ESP_GATT_DB_DESCRIPTOR,
                                                                 gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_start_handle,
                                                                 gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].service_end_handle,
-                                                                ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_SET)->handle,
+                                                                char_handle,
                                                                 &count);
     if (ret_status != ESP_GATT_OK)
     {
@@ -89,7 +89,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
         {
             ret_status = esp_ble_gattc_get_descr_by_char_handle(gattc_if,
                                                                 gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id,
-                                                                p_data->reg_for_notify.handle,
+                                                                char_handle,
                                                                 notify_descr_uuid,
                                                                 descr_elem_result,
                                                                 &count);
@@ -146,14 +146,14 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 }
 
 // GATT Profile Specific Handler
-static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
+static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
-    esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
+    // esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
 
     switch (event)
     {
     case ESP_GATTC_REG_EVT:
-        ESP_LOGI(TAG, "GATT client register, status %d, app_id %d, gattc_if %d", param->reg.status, param->reg.app_id, gattc_if);
+        ESP_LOGI(TAG, "GATT client register, status %d, app_id %d, gattc_if %d", p_data->reg.status, p_data->reg.app_id, gattc_if);
         // esp_err_t scan_ret = esp_ble_gap_set_scan_params(&ble_scan_params);
         // if (scan_ret)
         // {
@@ -181,27 +181,27 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     }
     case ESP_GATTC_OPEN_EVT:
-        if (param->open.status != ESP_GATT_OK)
+        if (p_data->open.status != ESP_GATT_OK)
         {
             ESP_LOGE(TAG, "Open failed, status %d", p_data->open.status);
             // set_conn_device_decent_scale(false);
             break;
         }
-        ESP_LOGI(TAG, "Open EVT, gatt_if %d, conn_id %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->connect.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        ESP_LOGI(TAG, "Open EVT, gatt_if %d, conn_id %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->open.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->open.remote_bda));
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
     case ESP_GATTC_DIS_SRVC_CMPL_EVT:
-        if (param->dis_srvc_cmpl.status != ESP_GATT_OK)
+        if (p_data->dis_srvc_cmpl.status != ESP_GATT_OK)
         {
-            ESP_LOGE(TAG, "Service discover failed, status %d", param->dis_srvc_cmpl.status);
+            ESP_LOGE(TAG, "Service discover failed, status %d", p_data->dis_srvc_cmpl.status);
             break;
         }
-        ESP_LOGI(TAG, "Service discover complete, conn_id %d", param->dis_srvc_cmpl.conn_id);
-        esp_ble_gattc_search_service(gattc_if, param->dis_srvc_cmpl.conn_id, NULL);
+        ESP_LOGI(TAG, "Service discover complete, conn_id %d", p_data->dis_srvc_cmpl.conn_id);
+        esp_ble_gattc_search_service(gattc_if, p_data->dis_srvc_cmpl.conn_id, NULL);
         break;
     case ESP_GATTC_CFG_MTU_EVT:
-        ESP_LOGI(TAG, "MTU exchange, status %d, MTU %d", param->cfg_mtu.status, param->cfg_mtu.mtu);
+        ESP_LOGI(TAG, "MTU exchange, status %d, MTU %d", p_data->cfg_mtu.status, p_data->cfg_mtu.mtu);
         break;
     case ESP_GATTC_SEARCH_RES_EVT:
     {
@@ -239,8 +239,10 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
 
     case ESP_GATTC_SEARCH_CMPL_EVT:
-        ESP_LOGI(TAG, "SEARCH_CMPL EVT, gatt_if %d, conn_id %d, searchres_connid %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->connect.conn_id, p_data->search_res.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
+        ESP_LOGI(TAG, "SEARCH_CMPL EVT, gatt_if %d, conn_id %d, searchres_connid %d",
+                 gattc_if,
+                 p_data->search_cmpl.conn_id,
+                 p_data->search_cmpl.conn_id);
 
         if (p_data->search_cmpl.status != ESP_GATT_OK)
         {
@@ -344,7 +346,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         else
         {
             ESP_LOGI(TAG, "Notification register successfully");
-            esp_gatt_status_t ret = write_CCC_desc(gattc_if, p_data);
+            esp_gatt_status_t ret = write_CCC_desc(gattc_if, p_data->reg_for_notify.handle);
             if (ret != ESP_GATT_OK)
             {
                 break;
@@ -355,6 +357,12 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
     case ESP_GATTC_NOTIFY_EVT:
         // Process machine state
+        // ESP_LOGI(TAG, "Open EVT, gatt_if %d, conn_id %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->open.conn_id,
+        //  ESP_BD_ADDR_HEX(p_data->open.remote_bda));
+        ESP_LOGI(TAG, "ESP_GATTC_NOTIFY_EVT, receive notify value len %d, handle %d, mac " ESP_BD_ADDR_STR "",
+                 p_data->notify.value_len,
+                 p_data->notify.handle,
+                 ESP_BD_ADDR_HEX(p_data->notify.remote_bda));
         if (p_data->notify.handle == ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle)
         {
             ESP_LOGI(TAG, "scale notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
@@ -418,7 +426,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
-        if (ds_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        if (ds_get_is_ble_connected() && p_data->disconnect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
         {
             ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
             break;
