@@ -78,6 +78,7 @@ static view_field_config_t cfg_weight = {
 };
 
 // TODO: Tare the scale when Weight label is pressed
+// TODO: If scale is not connected, connect to it and tare
 static view_field_config_t cfg_timer = {
     .lbl = "Time",
     .str_value = "--",
