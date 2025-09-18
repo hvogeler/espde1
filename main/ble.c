@@ -356,7 +356,7 @@ static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp
                 if (gl_profile_tab[idx].gattc_cb)
                 {
 
-                    ESP_LOGI(TAG, "  - esp_gattc_cb(): idx:%d, routing to gatt_if:%d, Event: %d", idx, gl_profile_tab[idx].gattc_if, event);
+                    // ESP_LOGI(TAG, "  - esp_gattc_cb(): idx:%d, routing to gatt_if:%d, Event: %d", idx, gl_profile_tab[idx].gattc_if, event);
                     gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
                 }
             }

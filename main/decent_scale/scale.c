@@ -3,6 +3,7 @@
 #include "esp_log.h"
 #include "ble.h"
 #include "decent_scale_ble.h"
+#include "ui/ui_actor.h"
 
 static ds_scale_t ds_scale = {
     .weight = 0,
@@ -62,7 +63,16 @@ void ds_scale_unlock()
 
 void ds_set_weight(double v)
 {
+    if ((v - ds_scale.weight) < 0.1 && (v - ds_scale.weight) > -0.1)
+    {
+        return;
+    }
+
+    ESP_LOGI(TAG, "Weight updated: %.1f g", v);
     ds_scale.weight = v;
+    uia_cmd_t cmd;
+    uia_cmd_init(&cmd, UIA_WRITE, UIA_SCALE_WEIGHT, &ds_scale.weight, "scale-1");
+    uia_send(&cmd);
 }
 
 double ds_get_weight()

@@ -149,7 +149,6 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
     // esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
-
     switch (event)
     {
     case ESP_GATTC_REG_EVT:
@@ -357,15 +356,13 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
     case ESP_GATTC_NOTIFY_EVT:
         // Process machine state
-        // ESP_LOGI(TAG, "Open EVT, gatt_if %d, conn_id %d, remote " ESP_BD_ADDR_STR "", gattc_if, p_data->open.conn_id,
-        //  ESP_BD_ADDR_HEX(p_data->open.remote_bda));
-        ESP_LOGI(TAG, "ESP_GATTC_NOTIFY_EVT, receive notify value len %d, handle %d, mac " ESP_BD_ADDR_STR "",
-                 p_data->notify.value_len,
-                 p_data->notify.handle,
-                 ESP_BD_ADDR_HEX(p_data->notify.remote_bda));
+        // ESP_LOGI(TAG, "ESP_GATTC_NOTIFY_EVT, receive notify value len %d, handle %d, mac " ESP_BD_ADDR_STR "",
+        //          p_data->notify.value_len,
+        //          p_data->notify.handle,
+        //          ESP_BD_ADDR_HEX(p_data->notify.remote_bda));
         if (p_data->notify.handle == ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle)
         {
-            ESP_LOGI(TAG, "scale notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
+            // ESP_LOGI(TAG, "scale notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             uint8_t *buf = p_data->notify.value;
             if (p_data->notify.value_len > 3 && buf[1] != 0xaa)
             {
@@ -375,7 +372,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
                 if (ds_scale_lock(1000, "ds_ble-1"))
                 {
                     ds_set_weight(((double)weight10) / 10);
-                    ESP_LOGI(TAG, "Weight: %d / %.1fg", weight10, ds_get_weight());
+                    // ESP_LOGI(TAG, "Weight: %d / %.1fg", weight10, ds_get_weight());
                     ds_scale_unlock();
                 }
             }

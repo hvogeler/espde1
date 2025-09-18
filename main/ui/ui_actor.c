@@ -309,6 +309,9 @@ static void uia_actor_task(void *params)
                     heap_caps_free(si_params->shot_info);
                     heap_caps_free(si_params);
                     break;
+                case UIA_SCALE_WEIGHT:
+                    sp_set_weight_value(*(double *)cmd.data);
+                    break;
                 case UIA_PROFILE_PANE:
                     break;
                 }
@@ -358,6 +361,9 @@ char *uia_target_to_string(uia_target_t tgt)
             break;
         case UIA_SHOT_INFO:
             str = "SHOT_INFO";
+            break;
+        case UIA_SCALE_WEIGHT:
+            str = "SCALE_WEIGHT";
             break;
         }
         return str;
