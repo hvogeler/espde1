@@ -176,6 +176,7 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 ///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_PREINFUSION or
 ///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_POURING
 /// to be state changes.
+/// Note that this function is not idempotent. It will return true only once for a state change.
 /// @param state
 /// @param substate
 /// @return
@@ -467,7 +468,8 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
             esp_err_t ret = get_machine_state(&state, &substate, "ble-3");
             if (ret == ESP_OK)
             {
-                if (is_state_change(state, substate))
+                bool has_state_changed = is_state_change(state, substate);
+                if (has_state_changed)
                 {
                     if (state == DE1_STATE_ESPRESSO)
                     {
@@ -480,7 +482,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                 }
                 // Send shot info to UI via uia_actor
                 uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
-                uia_params->is_start_new_espresso = is_state_change(state, substate);
+                uia_params->is_start_new_espresso = has_state_changed;
                 uia_params->state = state;
                 uia_params->substate = substate;
                 uia_params->shot_info = heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM);
