@@ -82,3 +82,4 @@ void ble_connect(void);
 void start_scan(void);
 void set_is_ble_connecting(bool v);
 esp_err_t ble_reconnect_device(ble_profile_id_t profile_id);
+bool is_bde_equal(esp_bd_addr_t addr1, esp_bd_addr_t addr2);

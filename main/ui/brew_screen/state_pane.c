@@ -6,6 +6,8 @@
 #include <math.h>
 #include "../../de1/shot/de1_shot_settings.h"
 #include "../colors.h"
+#include "../../decent_scale/decent_scale_ble.h"
+#include "../../decent_scale/scale.h"
 
 #define FIELD_WITH (35)
 
@@ -156,6 +158,32 @@ void sp_click_state_cb(lv_event_t *e)
     }
 }
 
+static void connect_scale_cb(lv_event_t *e)
+{
+    ESP_LOGI(TAG, "Weight pressed - attempting to reconnect to scale");
+    if (cfg_weight.value_child)
+    {
+        lv_label_set_text(cfg_weight.value_child, "...");
+        if (scale_lock(1000, "state_pane-2"))
+        {
+            if (!scale_get_is_ble_connected())
+            {
+                scale_unlock();
+                esp_err_t ret = ble_ds_reconnect();
+                if (ret != ESP_OK)
+                {
+                    ESP_LOGW(TAG, "Scale reconnect failed, falling back to scan: %s", esp_err_to_name(ret));
+                    start_scan();
+                }
+            }
+            else
+            {
+                scale_unlock();
+            }
+        }
+    }
+}
+
 void sp_make_state_pane(lv_obj_t *parent)
 {
     pane_state = lv_obj_create(parent);
@@ -187,6 +215,8 @@ void sp_make_state_pane(lv_obj_t *parent)
 
     view_field_create(pane_state, &cfg_weight);
     view_field_set_value(cfg_weight.value_child, cfg_weight.str_value, cfg_weight.num_value, cfg_weight.unit, "%.0f");
+    lv_obj_add_event_cb(cfg_weight.value_child, connect_scale_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_flag(cfg_weight.value_child, LV_OBJ_FLAG_CLICKABLE);
 
     view_field_create(pane_state, &cfg_timer);
     view_field_set_value(cfg_timer.value_child, cfg_timer.str_value, cfg_timer.num_value, cfg_timer.unit, "%.0f");

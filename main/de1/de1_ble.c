@@ -596,7 +596,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
-        if (de1_get_is_ble_connected() && p_data->disconnect.remote_bda != gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda)
+        if (de1_get_is_ble_connected() && !is_bde_equal(p_data->disconnect.remote_bda, gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda))
         {
             ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for de1.", gattc_if);
             break;

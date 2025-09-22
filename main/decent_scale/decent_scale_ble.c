@@ -425,7 +425,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
-        if (scale_get_is_ble_connected() && p_data->disconnect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        if (scale_get_is_ble_connected() && !is_bde_equal(p_data->disconnect.remote_bda, gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda))
         {
             ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
             break;

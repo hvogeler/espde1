@@ -541,9 +541,21 @@ void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
              uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
 }
 
+bool is_bde_equal(esp_bd_addr_t addr1, esp_bd_addr_t addr2)
+{
+    if (memcmp(addr1, addr2, ESP_BD_ADDR_LEN) == 0)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
 esp_err_t ble_reconnect_device(ble_profile_id_t profile_id)
 {
-    const char *device_name = (profile_id == PROFILE_DE1_APP_ID) ? "DE1" : "Scale";
+    const char *device_name = (profile_id == PROFILE_DE1_APP_ID) ? "DE1" : "Decent Scale";
     ESP_LOGI(TAG, "Attempting to reconnect to %s...", device_name);
 
     // Validate profile ID
