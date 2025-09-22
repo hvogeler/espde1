@@ -82,10 +82,6 @@ void de1_write_memory(const uint8_t *p_mem_cmd, uint8_t value)
         return;
     }
 
-    // TODO: use information from parameter mem_pos!!! This is just a test
-    // WriteToMMR 0x04 0x80 3848 payload: 32 00 ... 00 (16 bytes)
-    // set flush to 3 seconds
-    // uint8_t mem_cmd[] = {0x04, 0x80, 0x38, 0x48, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint8_t mem_cmd[20] = {0};
 
     *(mem_cmd + 0) = 0x04;

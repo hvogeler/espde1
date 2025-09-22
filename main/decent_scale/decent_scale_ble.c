@@ -447,7 +447,6 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
     }
 }
 
-// TODO: re connection not starting after disconnect
 void ble_ds_disconnect(void)
 {
     if (scale_lock(1000, "ble-6"))

@@ -218,7 +218,6 @@ profile_t *profiles_get_active_profile()
 void profile_send(profile_t *prof)
 {
     ESP_LOGI(TAG, "Sending profile %s to de1", prof->name);
-    // TODO: put this activating the machine somewhere else (start of program?)
 
     cJSON *pc_json = pc_json_from_str(prof->content);
     profile_content_t *pc = pc_from_json(pc_json);

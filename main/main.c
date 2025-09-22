@@ -29,7 +29,6 @@
 // TODO: Only update UI on state change on de1_machine
 // TODO: Remove data model from widgets (e.g. chart widget) into a controller that drives the widget
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
-// TODO: add scale ble code to read weight and stop at weight
 static char *TAG = "de1";
 
 #define NUM_RECORDS 100
