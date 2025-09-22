@@ -10,6 +10,8 @@
 #include "../../ble.h"
 #include <math.h>
 #include "de1_memory_registers.h"
+#include "../profile/profile.h"
+#include "../../decent_scale/scale.h"
 
 static de1_machine_t de1_machine = {
     .state = DE1_STATE_SLEEP,
@@ -267,7 +269,73 @@ void de1_machine_sleep()
     de1_set_state(DE1_STATE_SLEEP);
 }
 
-// TODO: if scale weight > (target_weight -2gr) stop shot - if state was espresso/pouring
+// AI's approach to stop espresso when target weight is reached
+static void check_weight_and_stop_pouring()
+{
+    if (de1_machine.state != DE1_STATE_ESPRESSO || de1_machine.substate != DE1_SUBSTATE_POURING)
+    {
+        return;
+    }
+
+    double current_weight = 0.0;
+    if (!scale_lock(100, "check_weight_stop"))
+    {
+        return;
+    }
+
+    if (!scale_get_is_ble_connected())
+    {
+        scale_unlock();
+        return;
+    }
+
+    current_weight = scale_get_weight();
+    scale_unlock();
+
+    if (profiles_lock(100))
+    {
+        profile_content_t *active_profile = profiles_get_active_profile_content();
+        if (active_profile != NULL && active_profile->target_weight > 0)
+        {
+            double target_weight_adjusted = active_profile->target_weight - 2.0;
+
+            if (current_weight >= target_weight_adjusted)
+            {
+                ESP_LOGI(TAG, "Target weight reached: %.1fg >= %.1fg (target: %.1fg - 2g drip), stopping shot",
+                         current_weight, target_weight_adjusted, active_profile->target_weight);
+                de1_set_state(DE1_STATE_SKIP_TO_NEXT);
+            }
+        }
+        profiles_unlock();
+    }
+}
+
+// Heiko's approach to stop espresso when target weight is reached
+// static void stop_espresso_for_weight(de1_state_t state, de1_substate_t substate)
+// {
+//     if (state == DE1_STATE_ESPRESSO && substate == DE1_SUBSTATE_POURING)
+//     {
+//         if (scale_lock(100, "de1_ble-1"))
+//         {
+//             double current_weight = scale_get_weight();
+//             if (profiles_lock(100))
+//             {
+//                 profile_content_t *pc = profiles_get_active_profile_content();
+//                 if (pc)
+//                 {
+//                     if (pc->target_weight - current_weight < 2.0)
+//                     {
+//                         // Target weight reached, stop espresso
+//                         de1_set_state(DE1_STATE_IDLE);
+//                     }
+//                 }
+//                 profiles_unlock();
+//             }
+//             scale_unlock();
+//         }
+//     }
+// }
+
 static void de1_monitor_state_task(void *pv_params)
 {
     ESP_LOGI(TAG, "Starting BLE monitoring task");
@@ -295,6 +363,8 @@ static void de1_monitor_state_task(void *pv_params)
             {
                 count = 0;
             }
+
+            check_weight_and_stop_pouring();
 
             uia_cmd_t cmd;
             if (de1_machine.state == DE1_STATE_IDLE)

@@ -161,7 +161,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        if (ds_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        if (scale_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
         {
             ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
             break;
@@ -321,11 +321,11 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
                         ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle);
-                    if (ds_scale_lock(1000, "ds_ble-1"))
+                    if (scale_lock(1000, "ds_ble-1"))
                     {
 
-                        ds_set_is_ble_connected(true);
-                        ds_scale_unlock();
+                        scale_set_is_ble_connected(true);
+                        scale_unlock();
                     }
                 }
                 free(char_elem_result);
@@ -371,11 +371,11 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
                 uint16_t highByte = (uint16_t)buf[2];
                 uint16_t lowByte = (uint16_t)buf[3];
                 int16_t weight10 = (highByte << 8) + lowByte;
-                if (ds_scale_lock(1000, "ds_ble-1"))
+                if (scale_lock(1000, "ds_ble-1"))
                 {
-                    ds_set_weight(((double)weight10) / 10);
+                    scale_set_weight(((double)weight10) / 10);
                     // ESP_LOGI(TAG, "Weight: %d / %.1fg", weight10, ds_get_weight());
-                    ds_scale_unlock();
+                    scale_unlock();
                 }
             }
         }
@@ -425,15 +425,15 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_DISCONNECT_EVT:
         // start_scan();
-        if (ds_get_is_ble_connected() && p_data->disconnect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        if (scale_get_is_ble_connected() && p_data->disconnect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
         {
             ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
             break;
         }
-        if (ds_scale_lock(1000, "ds_ble-1"))
+        if (scale_lock(1000, "ds_ble-1"))
         {
-            ds_set_is_ble_connected(false);
-            ds_scale_unlock();
+            scale_set_is_ble_connected(false);
+            scale_unlock();
         }
         // set_conn_device_decent_scale(false);
         set_decent_scale_service_discovered(false);
@@ -450,9 +450,9 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
 // TODO: re connection not starting after disconnect
 void ble_ds_disconnect(void)
 {
-    if (ds_scale_lock(1000, "ble-6"))
+    if (scale_lock(1000, "ble-6"))
     {
-        if (ds_get_is_ble_connected())
+        if (scale_get_is_ble_connected())
         {
             ESP_LOGI(TAG, "Disconnecting from device...");
 
@@ -473,7 +473,7 @@ void ble_ds_disconnect(void)
         {
             ESP_LOGW(TAG, "Not connected to any device");
         }
-        ds_scale_unlock();
+        scale_unlock();
     }
 }
 

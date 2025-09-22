@@ -172,10 +172,10 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 conn_device_de1 = de1_get_is_ble_connected();
                 de1_machine_unlock();
             }
-            if (ds_scale_lock(1000, "ble"))
+            if (scale_lock(1000, "ble"))
             {
-                conn_device_decent_scale = ds_get_is_ble_connected();
-                ds_scale_unlock();
+                conn_device_decent_scale = scale_get_is_ble_connected();
+                scale_unlock();
             }
 
             // Check if scale connection is enabled
@@ -239,9 +239,9 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
-                    if (ds_scale_lock(1000, "ble-5"))
+                    if (scale_lock(1000, "ble-5"))
                     {
-                        if (!ds_get_is_ble_connected())
+                        if (!scale_get_is_ble_connected())
                         {
                             ESP_LOGI(TAG, "Device found %s", remote_device_name_decent_scale);
                             // de1_set_is_ble_connected(true);
@@ -258,7 +258,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                                                    &creat_conn_params);
                             is_connecting = true;
                         }
-                        ds_scale_unlock();
+                        scale_unlock();
                     }
                 }
             }
@@ -576,10 +576,10 @@ esp_err_t ble_reconnect_device(ble_profile_id_t profile_id)
     }
     else if (profile_id == PROFILE_DECENT_SCALE_APP_ID)
     {
-        if (ds_scale_lock(1000, "ble_reconnect-1"))
+        if (scale_lock(1000, "ble_reconnect-1"))
         {
-            is_connected = ds_get_is_ble_connected();
-            ds_scale_unlock();
+            is_connected = scale_get_is_ble_connected();
+            scale_unlock();
             lock_acquired = true;
         }
     }

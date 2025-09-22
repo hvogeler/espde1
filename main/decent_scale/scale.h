@@ -32,13 +32,13 @@ void set_unit(enum unit_t unit);
  * @brief Set the BLE connection status for the Decent scale
  * @param v True if BLE is connected, false otherwise
  */
-void ds_set_is_ble_connected(bool v);
+void scale_set_is_ble_connected(bool v);
 
 /**
  * @brief Get the current BLE connection status for the Decent scale
  * @return True if BLE is connected, false otherwise
  */
-bool ds_get_is_ble_connected();
+bool scale_get_is_ble_connected();
 
 /**
  * @brief Acquire a lock on the scale data structure with timeout
@@ -46,21 +46,21 @@ bool ds_get_is_ble_connected();
  * @param loc Location string for debugging purposes
  * @return True if lock was successfully acquired, false on timeout
  */
-bool ds_scale_lock(int timeout_ms, char *loc);
+bool scale_lock(int timeout_ms, char *loc);
 
 /**
  * @brief Release the lock on the scale data structure
  */
-void ds_scale_unlock();
+void scale_unlock();
 
 /**
  * @brief Set the current weight reading from the scale
  * @param v Weight value in grams
  */
-void ds_set_weight(double v);
+void scale_set_weight(double v);
 
 /**
  * @brief Get the current weight reading from the scale
  * @return Weight value in grams
  */
-double ds_get_weight();
+double scale_get_weight();

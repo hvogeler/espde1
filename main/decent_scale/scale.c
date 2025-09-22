@@ -24,17 +24,17 @@ static uint8_t timer_reset[] = {0x03, 0x0b, 0x02, 0x00, 0x00, 0x00, 0x0a};
 static char *TAG = "ds_scale";
 static SemaphoreHandle_t ds_scale_mutex = NULL;
 
-void ds_set_is_ble_connected(bool v)
+void scale_set_is_ble_connected(bool v)
 {
     ds_scale.is_ble_connected = v;
 }
 
-bool ds_get_is_ble_connected()
+bool scale_get_is_ble_connected()
 {
     return ds_scale.is_ble_connected;
 }
 
-bool ds_scale_lock(int timeout_ms, char *loc)
+bool scale_lock(int timeout_ms, char *loc)
 {
     if (ds_scale_mutex == NULL)
     {
@@ -51,7 +51,7 @@ bool ds_scale_lock(int timeout_ms, char *loc)
     }
 }
 
-void ds_scale_unlock()
+void scale_unlock()
 {
     if (!ds_scale_mutex)
     {
@@ -61,7 +61,7 @@ void ds_scale_unlock()
     xSemaphoreGive(ds_scale_mutex);
 }
 
-void ds_set_weight(double v)
+void scale_set_weight(double v)
 {
     if ((v - ds_scale.weight) < 0.1 && (v - ds_scale.weight) > -0.1)
     {
@@ -75,7 +75,7 @@ void ds_set_weight(double v)
     uia_send(&cmd);
 }
 
-double ds_get_weight()
+double scale_get_weight()
 {
     return ds_scale.weight;
 }

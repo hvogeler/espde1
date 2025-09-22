@@ -11,6 +11,7 @@
 #include "machine/de1_machine.h"
 #include "machine/de1_water_level.h"
 #include "decent_scale/scale.h"
+#include "profile/profile.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
 #include "global_constants.h"
@@ -288,7 +289,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         {
             ESP_LOGI(TAG, "UUID32: 0x%08lx", uuid->uuid.uuid32);
         }
-
+        
         if (uuid->len == ESP_UUID_LEN_128)
         {
             char uuid128_str[37] = {0};
@@ -473,10 +474,12 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                 {
                     if (state == DE1_STATE_ESPRESSO)
                     {
-                        if (ds_scale_lock(1000, "de1_ble-1"))
+                        if (scale_lock(1000, "de1_ble-1"))
                         {
                             scale_tare();
-                            ds_scale_unlock();
+                            // scale_timer_reset();
+                            // scale_timer_on();
+                            scale_unlock();
                         }
                     }
                 }
@@ -497,10 +500,10 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                     heap_caps_free(uia_params);
                 }
 
-                if (previous_state != state)
-                {
-                    shot_info_dump(shot_info);
-                }
+                // if (previous_state != state)
+                // {
+                //     shot_info_dump(shot_info);
+                // }
             }
         }
         break;
