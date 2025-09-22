@@ -15,6 +15,8 @@ static char *TITLE = "Profile Selection";
 #define MAX_FILE_NAMES 256
 #define PROFILE_IDX_PROP ()
 
+static char title_with_version[64] = {0};
+
 static lv_obj_t *pane_main = NULL;
 static lv_obj_t *lbl_header = NULL;
 
@@ -37,7 +39,9 @@ lv_obj_t *make_profile_selection_screen(lv_obj_t *screen)
     lv_obj_set_style_text_color(screen, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
 
     // lv_obj_t *header = header_create(screen, TITLE);
-    lbl_header = header_create(screen, TITLE);
+
+    snprintf(title_with_version, 64, "%s - v%s", TITLE, CONFIG_APP_PROJECT_VER);
+    lbl_header = header_create(screen, title_with_version);
 
     pane_main = lv_obj_create(screen);
     lv_obj_set_width(pane_main, lv_pct(100));

@@ -22,7 +22,7 @@ static const char *TAG = "main_pane";
 #define MAX_FILE_NAMES 256
 #define PROFILE_IDX_PROP ()
 
-static char *TITLE = "Brew";
+static char *TITLE = "Espresso";
 static lv_obj_t *pane_main, *pane_profile_buttons;
 static lv_obj_t *pane_brew = NULL;
 static lv_obj_t *lbl_header = NULL;
