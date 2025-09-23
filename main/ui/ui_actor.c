@@ -240,7 +240,7 @@ static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_
         }
         sp_set_flow_value(si_get_group_flow(shot_info));
         sp_set_pressure_value(si_get_group_pressure(shot_info));
-        sp_set_weight_value(1.0);
+        // sp_set_weight_value(1.0);
         sp_set_timer_value((esp_timer_get_time() - timer_start) / a_million);
 
         // multiply by 10 to get 1 digit precision in chart
