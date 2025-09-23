@@ -3,6 +3,7 @@
 #include "../../de1/profile/profile.h"
 #include "../../de1/profile/profile_content.h"
 #include "../../de1/machine/de1_machine.h"
+#include "../../decent_scale/scale.h"
 #include "../components/editable_field.h"
 #include "../components/button_style.h"
 #include "../colors.h"
@@ -272,7 +273,6 @@ void pp_set_state_value(char *state)
 
 void pp_click_state_cb(lv_event_t *e)
 {
-    ESP_LOGI(TAG, "state pressed");
     if (de1_machine_lock(1000, "profile_pane-9"))
     {
         de1_machine_t *de1 = de1_get_machine();
@@ -294,9 +294,17 @@ void pp_click_state_cb(lv_event_t *e)
         }
         else
         {
-            de1_machine_unlock();
             de1_set_state(DE1_STATE_SLEEP);
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            de1_machine_unlock();
+            if (scale_lock(1000, "profile_pane-10"))
+            {
+                if (scale_get_is_ble_connected())
+                {
+                    scale_power_off();
+                }
+                scale_unlock();
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
         }
     }
 }
