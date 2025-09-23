@@ -239,6 +239,18 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 {
                     // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
                     // It is recommended to change the default device name to ensure it is unique.
+                    if (de1_machine_lock(1000, "ble-5"))
+                    {
+                        // Don't connect to scale of not yet connected to machine
+                        if (!de1_get_is_ble_connected())
+                        {
+                            ESP_LOGI(TAG, "Not yet connected to machine, skip connecting to scale");
+                            de1_machine_unlock();
+                            break;
+                        }
+                        de1_machine_unlock();
+                    }
+
                     if (scale_lock(1000, "ble-5"))
                     {
                         if (!scale_get_is_ble_connected())
