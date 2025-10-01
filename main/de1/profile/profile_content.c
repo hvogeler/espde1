@@ -102,7 +102,8 @@ cJSON *pc_from_pc(profile_content_t *pc)
     return pc_json;
 }
 
-// Consumes *json_obj!
+// Consumes *json_obj
+// Returns a pointer that must be freed by caller
 profile_content_t *pc_from_json(cJSON *json_obj)
 {
     profile_content_t *pc = heap_caps_malloc(sizeof(profile_content_t), MALLOC_CAP_SPIRAM);

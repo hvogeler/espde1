@@ -23,6 +23,7 @@ static int last_profile_idx = -1;
 static SemaphoreHandle_t profile_mutex = NULL;
 
 static profile_content_t *active_pc = NULL;
+static bool is_profile_content_mutated = false;
 
 static char *SELECTED_PROFILES_FILE = MOUNT_POINT "/selprof.dat";
 
@@ -268,6 +269,13 @@ void profile_send(profile_t *prof)
 
 void profiles_set_active_profile(int active_profile_idx)
 {
+    if (active_pc && is_profile_content_mutated)
+    {
+        ESP_LOGI(TAG, "Active profile content mutated, saving it before switching");
+        profiles_save_active_profile();
+        is_profile_content_mutated = false;
+    }
+
     int selected_idxs_count = 0;
     int *selected_idxs = profiles_get_selected(&selected_idxs_count);
     if (selected_idxs)
@@ -514,4 +522,44 @@ static void add_profiles_to_ui()
         }
     }
     lvgl_port_unlock();
+}
+
+esp_err_t profiles_save_active_profile()
+{
+    profile_t *active_profile = profiles_get_active_profile();
+    if (active_profile == NULL || active_profile->content == NULL)
+    {
+        ESP_LOGE(TAG, "No active profile to save");
+        return ESP_FAIL;
+    }
+
+    char file_path[MAX_FILE_PATH_LEN + MAX_FILE_NAME_LEN] = {0};
+    snprintf(file_path, MAX_FILE_PATH_LEN + MAX_FILE_NAME_LEN, "%s/%s", PROFILES_DIR, active_profile->filename);
+
+    sd_response_t sd_resp = {0};
+    esp_err_t ret = worker_write(file_path, active_profile->content,
+                                 strlen(active_profile->content), &sd_resp);
+
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to save profile %s: %s",
+                 active_profile->name,
+                 sd_resp.data ? (char *)sd_resp.data : "unknown error");
+    }
+    else
+    {
+        ESP_LOGI(TAG, "Profile %s saved successfully", active_profile->name);
+    }
+
+    if (sd_resp.data != NULL)
+    {
+        heap_caps_free(sd_resp.data);
+    }
+
+    return ret;
+}
+
+void profiles_mark_active_profile_content_as_mutated()
+{
+    is_profile_content_mutated = true;
 }

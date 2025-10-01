@@ -34,15 +34,19 @@ void field_btn_cb(lv_event_t *e)
         {
         case FIELD_TGT_WEIGHT_MINUS:
             pc->target_weight--;
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_TGT_WEIGHT_PLUS:
             pc->target_weight++;
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_BREW_TEMP_MINUS:
             pc_adjust_brew_temp(pc, -1);
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_BREW_TEMP_PLUS:
             pc_adjust_brew_temp(pc, 1);
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_STEAM_MINUS:
             if (de1_machine_lock(1000, "profile_pane-1"))
@@ -295,6 +299,11 @@ void pp_click_state_cb(lv_event_t *e)
         else
         {
             de1_set_state(DE1_STATE_SLEEP);
+            if (profiles_lock(1000))
+            {
+                profiles_save_active_profile();
+                profiles_unlock();
+            }
             de1_machine_unlock();
             if (scale_lock(1000, "profile_pane-10"))
             {

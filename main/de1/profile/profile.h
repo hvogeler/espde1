@@ -30,3 +30,5 @@ bool is_valid_profile_id(int profile_id_to_check);
 profile_content_t *profiles_get_active_profile_content();
 bool profiles_lock(int timeout_ms);
 void profiles_unlock();
+esp_err_t profiles_save_active_profile();
+void profiles_mark_active_profile_content_as_mutated();
