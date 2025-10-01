@@ -15,7 +15,7 @@ static const char *TAG = "shot_chart";
 // Global variables
 static lv_obj_t *chart = NULL, *yaxis = NULL;
 static lv_chart_series_t *series_group_temp, *series_group_pressure, *series_group_flow;
-static lv_timer_t *update_timer;
+// static lv_timer_t *update_timer;
 static uint32_t data_count = 0;
 
 lv_coord_t validate_primary_axis_value(lv_coord_t value);

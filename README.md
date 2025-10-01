@@ -1,6 +1,6 @@
 # initialize shell for esp-idf:
 
-. /Users/hvo/esp/v5.4.1/Esp-idf/export.sh
+. /Users/hvo/esp/esp-idf/export.sh
 
 # Notes for programmin on my MAC
 

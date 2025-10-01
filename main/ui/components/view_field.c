@@ -68,7 +68,7 @@ void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, c
         if (field)
         {
 
-            lv_label_set_text_fmt(field, "%s%s", buf, unit != NULL ? unit : "");
+            lv_label_set_text_fmt(field, "%3s %s", buf, unit != NULL ? unit : "");
         }
         goto finally;
     }
@@ -77,7 +77,7 @@ void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, c
         if (field)
         {
 
-            lv_label_set_text_fmt(field, "%s%s", str_value, unit != NULL ? unit : "");
+            lv_label_set_text_fmt(field, "%3s %s", str_value, unit != NULL ? unit : "");
         }
         goto finally;
     }

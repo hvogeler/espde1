@@ -6,7 +6,8 @@
 #include "ui/fonts/roboto_bold_40.h"
 #include "../navi.h"
 #include "../colors.h"
-#include "../../de1/ble.h"
+#include "../../ble.h"
+#include "../../de1/de1_ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
 #include "freertos/FreeRTOS.h"
@@ -19,8 +20,8 @@ static char current_title[64] = {0};
 static lv_obj_t *pane_header = NULL,
                 *lbl_title = NULL,
                 *lbl_back = NULL,
-                *lbl_next = NULL,
-                *lbl_state = NULL;
+                *lbl_next = NULL;
+                // *lbl_state = NULL;
 
 void click_title_handler(lv_event_t *e)
 {
@@ -28,7 +29,7 @@ void click_title_handler(lv_event_t *e)
     {
         if (!de1_get_is_ble_connected())
         {
-            ble_de1_connect();
+            ble_connect();
         }
         de1_set_state(DE1_STATE_SLEEP);
         de1_machine_unlock();

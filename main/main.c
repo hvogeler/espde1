@@ -14,19 +14,21 @@
 #include "de1/profile/profile.h"
 #include "esp_heap_trace.h"
 #include "de1/machine/de1_machine.h"
-#include "de1/ble.h"
+#include "ble.h"
+#include "de1/de1_ble.h"
+#include "decent_scale/decent_scale_ble.h"
 #include "de1/machine/de1_state.h"
 #include "de1/shot/de1_numbers.h"
 #include "ui/components/header.h"
 #include "esp_lvgl_port.h"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
+#include "de1/machine/de1_water_level.h"
 
 // TODO: Memory leak switching profiles
 // TODO: Only update UI on state change on de1_machine
 // TODO: Remove data model from widgets (e.g. chart widget) into a controller that drives the widget
 // TODO: Only allow actions (send profile) when machine is in idle/ready state
-// TODO: add scale ble code to read weight and stop at weight
 static char *TAG = "de1";
 
 #define NUM_RECORDS 100
@@ -37,6 +39,7 @@ static esp_err_t tests();
 
 void app_main(void)
 {
+    esp_log_level_set("ble", ESP_LOG_DEBUG);
     ESP_ERROR_CHECK(heap_trace_init_standalone(trace_record, NUM_RECORDS));
     // ESP_ERROR_CHECK(heap_trace_start(HEAP_TRACE_LEAKS));
 
@@ -56,11 +59,17 @@ void app_main(void)
 
 #if ENABLE_BLE_CONNECT
     ESP_LOGI(TAG, "BLE Connection enabled");
-    if (de1_machine_lock(1000, "main-2"))
+    if (de1_machine_lock(10000, "main-2"))
     {
         if (!de1_get_is_ble_connected())
         {
-            ble_de1_connect();
+            if (ble_lock(10000, "main-1"))
+            {
+                de1_ble_init();
+                ds_ble_init();
+                ble_connect();
+                ble_unlock();
+            }
         }
         vTaskDelay(pdMS_TO_TICKS(1000));
         // de1_set_machine_params();
@@ -96,8 +105,7 @@ void app_main(void)
         BaseType_t remaining_stack = uxTaskGetStackHighWaterMark(NULL);
         ESP_LOGI(TAG, "Free stack: %lu bytes", remaining_stack * sizeof(StackType_t));
 
-        de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_WATER_LEVEL);
-        ble_de1_read_char(charac);
+        wl_read_from_de1();
     }
 }
 

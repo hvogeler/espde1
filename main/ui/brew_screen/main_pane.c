@@ -13,7 +13,7 @@
 #include "esp_heap_trace.h"
 #include "../colors.h"
 #include "cJSON.h"
-#include "../../de1/ble.h"
+#include "../../ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
 
@@ -22,7 +22,7 @@ static const char *TAG = "main_pane";
 #define MAX_FILE_NAMES 256
 #define PROFILE_IDX_PROP ()
 
-static char *TITLE = "Brew";
+static char *TITLE = "Espresso";
 static lv_obj_t *pane_main, *pane_profile_buttons;
 static lv_obj_t *pane_brew = NULL;
 static lv_obj_t *lbl_header = NULL;
@@ -44,7 +44,7 @@ static void brew_screen_loading(lv_event_t *e)
         profiles_found_count = profiles_found_count > MAX_SELECTED_PROFILES ? MAX_SELECTED_PROFILES : profiles_found_count;
         make_profile_buttons(sel_profs, profiles_found_count);
         heap_caps_free(sel_profs);
-        lv_obj_t *screen = lv_event_get_target(e);
+        // lv_obj_t *screen = lv_event_get_target(e);
         display_active_profile(profiles_get_active_profile_content());
         profiles_unlock();
     }

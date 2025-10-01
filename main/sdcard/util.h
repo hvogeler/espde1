@@ -8,6 +8,7 @@
 #include "../hardware.h"
 
 #define MAX_FILE_NAME_LEN 256
+#define MAX_FILE_PATH_LEN 256
 
 // Mount point for the SD card
 #define MOUNT_POINT "/sdcard"

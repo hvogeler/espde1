@@ -3,18 +3,15 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdio.h>
-#include "ble.h"
+#include "../ble.h"
+#include "de1_ble.h"
 #include "nvs.h"
 #include "nvs_flash.h"
-#include "esp_bt.h"
-#include "esp_gap_ble_api.h"
-#include "esp_gatt_defs.h"
-#include "esp_bt_main.h"
-#include "esp_gatt_common_api.h"
-#include "esp_log.h"
 #include "machine/de1_state.h"
 #include "machine/de1_machine.h"
 #include "machine/de1_water_level.h"
+#include "decent_scale/scale.h"
+#include "profile/profile.h"
 #include "shot/de1_shot_info.h"
 #include "shot/de1_shot_settings.h"
 #include "global_constants.h"
@@ -24,21 +21,34 @@
 
 #define DE1_SERVICE_UUID 0xA000
 #define NOTIFY_CHAR_UUID 0xFFF4
-#define PROFILE_NUM 1
 #define INVALID_HANDLE 0
 #if CONFIG_EXAMPLE_INIT_DEINIT_LOOP
 #define EXAMPLE_TEST_COUNT 50
 #endif
 
-static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "DE1";
-static bool get_server = false;
+de1_charac_t de1_characs[] = {
+    {0xa001, 0, "versions"},
+    {DE1_CHARAC_STATE, 0, "state"},
+    {DE1_CHARAC_MEMORY_READ, 0, "read_from_memory"},
+    {DE1_CHARAC_MEMORY_WRITE, 0, "write_to_memory"},
+    {0xa009, 0, "fw_map_request"},
+    {DE1_CHARAC_SHOT_SETTINGS, 0, "shot_settings"},
+    {DE1_CHARAC_SHOT_INFO, 0, "shot_info"},
+    {DE1_CHARAC_STATE_INFO, 0, "state_info"},
+    {DE1_CHARAC_SHOT_DESC, 0, "shot_descr"},
+    {DE1_CHARAC_SHOT_FRAME, 0, "shot_frame"},
+    {DE1_CHARAC_WATER_LEVEL, 0, "water_level"},
+    {0xa012, 0, "calibration"},
+};
+
+// static char remote_device_name[ESP_BLE_ADV_NAME_LEN_MAX] = "DE1";
 static esp_gattc_char_elem_t *char_elem_result = NULL;
 static esp_gattc_descr_elem_t *descr_elem_result = NULL;
 
 /* Declare static functions */
-static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
-static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
+// static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
+// static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
+static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param);
 
 static char *TAG = "de1_ble";
 
@@ -52,23 +62,6 @@ static esp_bt_uuid_t notify_descr_uuid = {
     },
 };
 
-static esp_ble_scan_params_t ble_scan_params = {
-    .scan_type = BLE_SCAN_TYPE_ACTIVE,
-    .own_addr_type = BLE_ADDR_TYPE_PUBLIC,
-    .scan_filter_policy = BLE_SCAN_FILTER_ALLOW_ALL,
-    .scan_interval = 0x50,
-    .scan_window = 0x30,
-    .scan_duplicate = BLE_SCAN_DUPLICATE_DISABLE};
-
-/* One gatt-based profile one app_id and one gattc_if, this array will store the gattc_if returned by ESP_GATTS_REG_EVT */
-struct gattc_profile_inst gl_profile_tab[PROFILE_NUM] = {
-    [PROFILE_A_APP_ID] = {
-        .gattc_cb = gattc_profile_event_handler,
-        .gattc_if = ESP_GATT_IF_NONE, /* Not get the gatt_if, so initial is ESP_GATT_IF_NONE */
-        .characs = de1_characs,
-    },
-};
-
 static void shot_info_dump(de1_shot_info_t *shot_info)
 {
 #if LOG_SHOT_INFO
@@ -78,82 +71,24 @@ static void shot_info_dump(de1_shot_info_t *shot_info)
 #endif
 }
 
-de1_charac_t *ble_find_charac_by_uuid(uint16_t uuid)
+void de1_ble_init()
 {
-    size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
-
-    for (size_t i = 0; i < char_count; i++)
-    {
-        if (de1_characs[i].uuid == uuid)
-        {
-            return &de1_characs[i];
-        }
-    }
-    return NULL; // Not found
+    gl_profile_tab[PROFILE_DE1_APP_ID].gattc_cb = gattc_profile_event_handler_de1;
+    gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if = ESP_GATT_IF_NONE; /* Not get the gatt_if, so initial is ESP_GATT_IF_NONE */
+    gl_profile_tab[PROFILE_DE1_APP_ID].characs = de1_characs;
 }
 
-de1_charac_t *ble_find_charac_by_handle(uint16_t handle)
-{
-    size_t char_count = sizeof(de1_characs) / sizeof(de1_charac_t);
-
-    for (size_t i = 0; i < char_count; i++)
-    {
-        if (de1_characs[i].handle == handle)
-        {
-            return &de1_characs[i];
-        }
-    }
-    return NULL; // Not found
-}
-
-esp_err_t get_charac_handle(uint16_t uuid, uint16_t *handle)
-{
-    de1_charac_t *charac = ble_find_charac_by_uuid(uuid);
-    if (!charac)
-    {
-        return ESP_FAIL;
-    }
-    *handle = charac->handle;
-    return ESP_OK;
-}
-
-void uuid128_to_string(const uint8_t *uuid128, char *str_buf, size_t buf_size)
-{
-    // UUID128 format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-    // ESP-IDF stores UUID128 in little-endian format
-    snprintf(str_buf, buf_size,
-             "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
-             uuid128[15], uuid128[14], uuid128[13], uuid128[12],                      // bytes 15-12
-             uuid128[11], uuid128[10],                                                // bytes 11-10
-             uuid128[9], uuid128[8],                                                  // bytes 9-8
-             uuid128[7], uuid128[6],                                                  // bytes 7-6
-             uuid128[5], uuid128[4], uuid128[3], uuid128[2], uuid128[1], uuid128[0]); // bytes 5-0
-}
-
-esp_err_t get_char_handle(esp_gattc_char_elem_t *characs, int len, uint16_t charac_uuid16, uint16_t *charac_handle)
-{
-    for (int i = 0; i < len; i++)
-    {
-        if (characs[i].uuid.uuid.uuid16 == charac_uuid16)
-        {
-            *charac_handle = characs[i].char_handle;
-            return ESP_OK;
-        }
-    }
-    return ESP_FAIL;
-}
-
-static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
+static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_handle)
 {
     uint16_t count = 0;
     uint16_t notify_en = 1;
     esp_gatt_status_t ret_status = esp_ble_gattc_get_attr_count(gattc_if,
-                                                                gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+                                                                gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
                                                                 ESP_GATT_DB_DESCRIPTOR,
-                                                                gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
-                                                                gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
-                                                                ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle,
-                                                                // gl_profile_tab[PROFILE_A_APP_ID].state_info_char_handle,
+                                                                gl_profile_tab[PROFILE_DE1_APP_ID].service_start_handle,
+                                                                gl_profile_tab[PROFILE_DE1_APP_ID].service_end_handle,
+                                                                ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle,
+                                                                // gl_profile_tab[PROFILE_DE1_APP_ID].state_info_char_handle,
                                                                 &count);
     if (ret_status != ESP_GATT_OK)
     {
@@ -172,8 +107,8 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
         else
         {
             ret_status = esp_ble_gattc_get_descr_by_char_handle(gattc_if,
-                                                                gl_profile_tab[PROFILE_A_APP_ID].conn_id,
-                                                                p_data->reg_for_notify.handle,
+                                                                gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
+                                                                char_handle,
                                                                 notify_descr_uuid,
                                                                 descr_elem_result,
                                                                 &count);
@@ -189,7 +124,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, esp_ble_gattc_cb
             if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
             {
                 ret_status = esp_ble_gattc_write_char_descr(gattc_if,
-                                                            gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+                                                            gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
                                                             descr_elem_result[0].handle,
                                                             sizeof(notify_en),
                                                             (uint8_t *)&notify_en,
@@ -217,12 +152,16 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 {
     uint16_t tmp_handle = 0;
     ESP_ERROR_CHECK(get_char_handle(char_elem_result, count, charac_uuid, &tmp_handle));
-    de1_charac_t *tmp_charac = ble_find_charac_by_uuid(charac_uuid);
+    de1_charac_t *tmp_charac = ble_find_charac_by_uuid(de1_characs, count, charac_uuid);
     if (tmp_charac)
     {
         tmp_charac->handle = tmp_handle;
+        ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if);
     }
-    ESP_LOGI(TAG, "set %-14s, uuid: %04x, charac handle: %d, gattc_if: %d", tmp_charac->name, tmp_charac->uuid, tmp_charac->handle, gl_profile_tab[PROFILE_A_APP_ID].gattc_if);
+    else
+    {
+        ESP_LOGE(TAG, "Charac not found for uuid 0x%04X", charac_uuid);
+    }
 }
 
 /// @brief detect state change like when changing to espresso pouring.
@@ -238,6 +177,7 @@ static void store_char_handle_from_ble(esp_gattc_char_elem_t *char_elem_result, 
 ///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_PREINFUSION or
 ///   DE1_STATE_ESPRESSO/DE1_SUBSTATE_POURING
 /// to be state changes.
+/// Note that this function is not idempotent. It will return true only once for a state change.
 /// @param state
 /// @param substate
 /// @return
@@ -279,52 +219,60 @@ static bool is_state_change(de1_state_t new_state, de1_substate_t new_substate)
 }
 
 // GATT Profile Specific Handler
-static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
+static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *p_data)
 {
-    esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)param;
-
     switch (event)
     {
     case ESP_GATTC_REG_EVT:
-        ESP_LOGI(TAG, "GATT client register, status %d, app_id %d, gattc_if %d", param->reg.status, param->reg.app_id, gattc_if);
-        esp_err_t scan_ret = esp_ble_gap_set_scan_params(&ble_scan_params);
-        if (scan_ret)
-        {
-            ESP_LOGE(TAG, "set scan params error, error code = %x", scan_ret);
-        }
+        ESP_LOGI(TAG, "GATT client register, status %d, app_id %d, gattc_if %d", p_data->reg.status, p_data->reg.app_id, gattc_if);
+        // esp_err_t scan_ret = esp_ble_gap_set_scan_params(&ble_scan_params);
+        // if (scan_ret)
+        // {
+        //     ESP_LOGE(TAG, "set scan params error, error code = %x", scan_ret);
+        // }
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
-                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
-        gl_profile_tab[PROFILE_A_APP_ID].conn_id = p_data->connect.conn_id;
-        memcpy(gl_profile_tab[PROFILE_A_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
+        if (de1_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda)
+        {
+            ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for de1.", gattc_if);
+            break;
+        }
+        gl_profile_tab[PROFILE_DE1_APP_ID].conn_id = p_data->connect.conn_id;
+        memcpy(gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda, p_data->connect.remote_bda, sizeof(esp_bd_addr_t));
         esp_err_t mtu_ret = esp_ble_gattc_send_mtu_req(gattc_if, p_data->connect.conn_id);
         if (mtu_ret)
         {
             ESP_LOGE(TAG, "Config MTU error, error code = %x", mtu_ret);
         }
+        set_is_ble_connecting(false);
+        ESP_LOGI(TAG, "Connected, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->connect.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->connect.remote_bda));
         break;
     }
     case ESP_GATTC_OPEN_EVT:
-        if (param->open.status != ESP_GATT_OK)
+        if (p_data->open.status != ESP_GATT_OK)
         {
             ESP_LOGE(TAG, "Open failed, status %d", p_data->open.status);
+            // set_conn_device_de1(false);
             break;
         }
+        ESP_LOGI(TAG, "Open EVT, conn_id %d, remote " ESP_BD_ADDR_STR "", p_data->open.conn_id,
+                 ESP_BD_ADDR_HEX(p_data->open.remote_bda));
+
         ESP_LOGI(TAG, "Open successfully, MTU %u", p_data->open.mtu);
         break;
     case ESP_GATTC_DIS_SRVC_CMPL_EVT:
-        if (param->dis_srvc_cmpl.status != ESP_GATT_OK)
+        if (p_data->dis_srvc_cmpl.status != ESP_GATT_OK)
         {
-            ESP_LOGE(TAG, "Service discover failed, status %d", param->dis_srvc_cmpl.status);
+            ESP_LOGE(TAG, "Service discover failed, status %d", p_data->dis_srvc_cmpl.status);
             break;
         }
-        ESP_LOGI(TAG, "Service discover complete, conn_id %d", param->dis_srvc_cmpl.conn_id);
-        esp_ble_gattc_search_service(gattc_if, param->dis_srvc_cmpl.conn_id, NULL);
+        ESP_LOGI(TAG, "Service discover complete, conn_id %d", p_data->dis_srvc_cmpl.conn_id);
+        esp_ble_gattc_search_service(gattc_if, p_data->dis_srvc_cmpl.conn_id, NULL);
         break;
     case ESP_GATTC_CFG_MTU_EVT:
-        ESP_LOGI(TAG, "MTU exchange, status %d, MTU %d", param->cfg_mtu.status, param->cfg_mtu.mtu);
+        ESP_LOGI(TAG, "MTU exchange, status %d, MTU %d", p_data->cfg_mtu.status, p_data->cfg_mtu.mtu);
         break;
     case ESP_GATTC_SEARCH_RES_EVT:
     {
@@ -341,7 +289,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         {
             ESP_LOGI(TAG, "UUID32: 0x%08lx", uuid->uuid.uuid32);
         }
-
+        
         if (uuid->len == ESP_UUID_LEN_128)
         {
             char uuid128_str[37] = {0};
@@ -351,9 +299,9 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         if (p_data->search_res.srvc_id.uuid.len == ESP_UUID_LEN_16 && p_data->search_res.srvc_id.uuid.uuid.uuid16 == DE1_SERVICE_UUID)
         {
             ESP_LOGI(TAG, "*** Service found ***");
-            get_server = true;
-            gl_profile_tab[PROFILE_A_APP_ID].service_start_handle = p_data->search_res.start_handle;
-            gl_profile_tab[PROFILE_A_APP_ID].service_end_handle = p_data->search_res.end_handle;
+            set_de1_service_discovered(true);
+            gl_profile_tab[PROFILE_DE1_APP_ID].service_start_handle = p_data->search_res.start_handle;
+            gl_profile_tab[PROFILE_DE1_APP_ID].service_end_handle = p_data->search_res.end_handle;
             ESP_LOGI(TAG, "UUID16: %x", p_data->search_res.srvc_id.uuid.uuid.uuid16);
 
             // Get all characteristics
@@ -380,14 +328,16 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             ESP_LOGI(TAG, "Unknown service source");
         }
         ESP_LOGI(TAG, "Service search complete");
-        if (get_server)
+        if (is_de1_service_discovered())
         {
+            ESP_LOGI(TAG, "---- GATTIF = %d ----", gattc_if);
+
             uint16_t count = 0;
             esp_gatt_status_t status = esp_ble_gattc_get_attr_count(gattc_if,
-                                                                    p_data->search_res.conn_id,
+                                                                    p_data->search_cmpl.conn_id,
                                                                     ESP_GATT_DB_CHARACTERISTIC,
-                                                                    gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
-                                                                    gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
+                                                                    gl_profile_tab[PROFILE_DE1_APP_ID].service_start_handle,
+                                                                    gl_profile_tab[PROFILE_DE1_APP_ID].service_end_handle,
                                                                     INVALID_HANDLE,
                                                                     &count);
             if (status != ESP_GATT_OK)
@@ -406,8 +356,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 status = esp_ble_gattc_get_all_char(
                     gattc_if,
                     p_data->search_cmpl.conn_id,
-                    gl_profile_tab[PROFILE_A_APP_ID].service_start_handle,
-                    gl_profile_tab[PROFILE_A_APP_ID].service_end_handle,
+                    gl_profile_tab[PROFILE_DE1_APP_ID].service_start_handle,
+                    gl_profile_tab[PROFILE_DE1_APP_ID].service_end_handle,
                     char_elem_result,
                     &count,
                     0);
@@ -443,14 +393,14 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
 
                     // Get Notification Characteristic (that sends the machine state)
                     status = esp_ble_gattc_register_for_notify(
-                        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-                        gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle);
+                        gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+                        gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle);
 
                     status = esp_ble_gattc_register_for_notify(
-                        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-                        gl_profile_tab[PROFILE_A_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle);
+                        gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+                        gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle);
 
                     // de1_machine_sleep();
 
@@ -482,7 +432,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         else
         {
             ESP_LOGI(TAG, "Notification register successfully");
-            esp_gatt_status_t ret = write_CCC_desc(gattc_if, p_data);
+            esp_gatt_status_t ret = write_CCC_desc(gattc_if, p_data->reg_for_notify.handle);
             if (ret != ESP_GATT_OK)
             {
                 break;
@@ -493,7 +443,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     case ESP_GATTC_NOTIFY_EVT:
         uint8_t *buf = p_data->notify.value;
         // Process machine state
-        if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_STATE_INFO)->handle)
+        if (p_data->notify.handle == ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle)
         {
             ESP_LOGI(TAG, "state_info notification: value_len = %d, handle = %d", p_data->notify.value_len, p_data->notify.handle);
             if (p_data->notify.value_len == 2)
@@ -501,7 +451,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
                 if (de1_machine_lock(1000, "ble-2"))
                 {
-                    de1_state_change_t chg = de1_machine_set_state(buf[0]);
+                    de1_machine_set_state(buf[0]);
                     de1_machine_set_substate(buf[1]);
                     de1_machine_unlock();
                 }
@@ -509,7 +459,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         }
 
         // Process shot_info data
-        if (p_data->notify.handle == ble_find_charac_by_uuid(DE1_CHARAC_SHOT_INFO)->handle)
+        if (p_data->notify.handle == ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle)
         {
             de1_shot_info_t *shot_info = (de1_shot_info_t *)buf;
 
@@ -519,9 +469,23 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             esp_err_t ret = get_machine_state(&state, &substate, "ble-3");
             if (ret == ESP_OK)
             {
+                bool has_state_changed = is_state_change(state, substate);
+                if (has_state_changed)
+                {
+                    if (state == DE1_STATE_ESPRESSO)
+                    {
+                        if (scale_lock(1000, "de1_ble-1"))
+                        {
+                            scale_tare();
+                            // scale_timer_reset();
+                            // scale_timer_on();
+                            scale_unlock();
+                        }
+                    }
+                }
                 // Send shot info to UI via uia_actor
                 uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
-                uia_params->is_start_new_espresso = is_state_change(state, substate);
+                uia_params->is_start_new_espresso = has_state_changed;
                 uia_params->state = state;
                 uia_params->substate = substate;
                 uia_params->shot_info = heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM);
@@ -536,10 +500,10 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
                     heap_caps_free(uia_params);
                 }
 
-                if (previous_state != state)
-                {
-                    shot_info_dump(shot_info);
-                }
+                // if (previous_state != state)
+                // {
+                //     shot_info_dump(shot_info);
+                // }
             }
         }
         break;
@@ -556,8 +520,8 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
         //     write_char_data[i] = i % 256;
         // }
         // esp_ble_gattc_write_char(gattc_if,
-        //                          gl_profile_tab[PROFILE_A_APP_ID].conn_id,
-        //                          gl_profile_tab[PROFILE_A_APP_ID].char_handle,
+        //                          gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
+        //                          gl_profile_tab[PROFILE_DE1_APP_ID].char_handle,
         //                          sizeof(write_char_data),
         //                          write_char_data,
         //                          ESP_GATT_WRITE_TYPE_RSP,
@@ -570,7 +534,7 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             break;
         }
 
-        de1_charac_t *charac = ble_find_charac_by_handle(p_data->read.handle);
+        de1_charac_t *charac = ble_find_charac_by_handle(de1_characs, DE1_CHARAC_NUM, p_data->read.handle);
         ESP_LOGI(TAG, "Characteristic %s/%04x/%d read", charac->name, charac->uuid, charac->handle);
         if (charac->uuid == DE1_CHARAC_SHOT_SETTINGS)
         {
@@ -628,10 +592,22 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
             break;
         }
         ESP_LOGI(TAG, "Characteristic write successfully with handle: %d", p_data->write.handle);
+        set_is_ble_connecting(false);
         break;
     case ESP_GATTC_DISCONNECT_EVT:
-        de1_set_is_ble_connected(false);
-        get_server = false;
+        // start_scan();
+        if (de1_get_is_ble_connected() && !is_bde_equal(p_data->disconnect.remote_bda, gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda))
+        {
+            ESP_LOGI(TAG, "Ignore Disconnect EVT for gattc_if %d. This is not for de1.", gattc_if);
+            break;
+        }
+        if (de1_machine_lock(1000, "de1_ble-1"))
+        {
+            de1_set_is_ble_connected(false);
+            de1_machine_unlock();
+        }
+        // set_conn_device_de1(false);
+        set_de1_service_discovered(false);
         esp_ble_gattc_close(gattc_if, p_data->disconnect.conn_id);
         ESP_LOGI(TAG, "Disconnected, remote " ESP_BD_ADDR_STR ", reason 0x%02x",
                  ESP_BD_ADDR_HEX(p_data->disconnect.remote_bda), p_data->disconnect.reason);
@@ -640,277 +616,6 @@ static void gattc_profile_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_
     default:
         break;
     }
-}
-
-static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
-{
-    uint8_t *adv_name = NULL;
-    uint8_t adv_name_len = 0;
-    switch (event)
-    {
-    case ESP_GAP_BLE_SCAN_PARAM_SET_COMPLETE_EVT:
-    {
-        esp_ble_gap_start_scanning(0);
-        break;
-    }
-    case ESP_GAP_BLE_SCAN_START_COMPLETE_EVT:
-        // scan start complete event to indicate scan start successfully or failed
-        if (param->scan_start_cmpl.status != ESP_BT_STATUS_SUCCESS)
-        {
-            ESP_LOGE(TAG, "Scanning start failed, status %x", param->scan_start_cmpl.status);
-            break;
-        }
-        ESP_LOGI(TAG, "Scanning start successfully");
-
-        break;
-    case ESP_GAP_BLE_SCAN_RESULT_EVT:
-    {
-        esp_ble_gap_cb_param_t *scan_result = (esp_ble_gap_cb_param_t *)param;
-        switch (scan_result->scan_rst.search_evt)
-        {
-        case ESP_GAP_SEARCH_INQ_RES_EVT:
-            adv_name = esp_ble_resolve_adv_data_by_type(scan_result->scan_rst.ble_adv,
-                                                        scan_result->scan_rst.adv_data_len + scan_result->scan_rst.scan_rsp_len,
-                                                        ESP_BLE_AD_TYPE_NAME_CMPL,
-                                                        &adv_name_len);
-#if LOG_VERBOSE
-            ESP_LOGI(TAG, "Scan result, device " ESP_BD_ADDR_STR ", name len %u", ESP_BD_ADDR_HEX(scan_result->scan_rst.bda), adv_name_len);
-            ESP_LOG_BUFFER_CHAR(TAG, adv_name, adv_name_len);
-#endif
-
-#if CONFIG_EXAMPLE_DUMP_ADV_DATA_AND_SCAN_RESP
-            if (scan_result->scan_rst.adv_data_len > 0)
-            {
-                ESP_LOGI(TAG, "adv data:");
-                ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[0], scan_result->scan_rst.adv_data_len);
-            }
-            if (scan_result->scan_rst.scan_rsp_len > 0)
-            {
-                ESP_LOGI(TAG, "scan resp:");
-                ESP_LOG_BUFFER_HEX(TAG, &scan_result->scan_rst.ble_adv[scan_result->scan_rst.adv_data_len], scan_result->scan_rst.scan_rsp_len);
-            }
-#endif
-
-            if (adv_name != NULL)
-            {
-                int remote_device_name_len = strlen(remote_device_name);
-                if (remote_device_name_len == (adv_name_len - 1) && strncmp((char *)adv_name, remote_device_name, adv_name_len - 1) == 0)
-                {
-                    // Note: If there are multiple devices with the same device name, the device may connect to an unintended one.
-                    // It is recommended to change the default device name to ensure it is unique.
-                    if (de1_machine_lock(1000, "ble-5"))
-                    {
-                        if (!de1_get_is_ble_connected())
-                        {
-                            ESP_LOGI(TAG, "Device found %s", remote_device_name);
-                            // de1_set_is_ble_connected(true);
-                            ESP_LOGI(TAG, "Connect to the remote device");
-                            esp_ble_gap_stop_scanning();
-                            esp_ble_gatt_creat_conn_params_t creat_conn_params = {0};
-                            memcpy(&creat_conn_params.remote_bda, scan_result->scan_rst.bda, ESP_BD_ADDR_LEN);
-                            creat_conn_params.remote_addr_type = scan_result->scan_rst.ble_addr_type;
-                            creat_conn_params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
-                            creat_conn_params.is_direct = true;
-                            creat_conn_params.is_aux = false;
-                            creat_conn_params.phy_mask = 0x0;
-                            esp_ble_gattc_enh_open(gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-                                                   &creat_conn_params);
-                        }
-                        de1_machine_unlock();
-                    }
-                }
-            }
-            break;
-        case ESP_GAP_SEARCH_INQ_CMPL_EVT:
-            break;
-        default:
-            break;
-        }
-        break;
-    }
-
-    case ESP_GAP_BLE_SCAN_STOP_COMPLETE_EVT:
-        if (param->scan_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-        {
-            ESP_LOGE(TAG, "Scanning stop failed, status %x", param->scan_stop_cmpl.status);
-            break;
-        }
-        ESP_LOGI(TAG, "Scanning stop successfully");
-        break;
-
-    case ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT:
-        if (param->adv_stop_cmpl.status != ESP_BT_STATUS_SUCCESS)
-        {
-            ESP_LOGE(TAG, "Advertising stop failed, status %x", param->adv_stop_cmpl.status);
-            break;
-        }
-        ESP_LOGI(TAG, "Advertising stop successfully");
-        break;
-    case ESP_GAP_BLE_UPDATE_CONN_PARAMS_EVT:
-        ESP_LOGI(TAG, "Connection params update, status %d, conn_int %d, latency %d, timeout %d",
-                 param->update_conn_params.status,
-                 param->update_conn_params.conn_int,
-                 param->update_conn_params.latency,
-                 param->update_conn_params.timeout);
-        break;
-    case ESP_GAP_BLE_SET_PKT_LENGTH_COMPLETE_EVT:
-        ESP_LOGI(TAG, "Packet length update, status %d, rx %d, tx %d",
-                 param->pkt_data_length_cmpl.status,
-                 param->pkt_data_length_cmpl.params.rx_len,
-                 param->pkt_data_length_cmpl.params.tx_len);
-        break;
-    default:
-        break;
-    }
-}
-
-// Main GATT handler
-static void esp_gattc_cb(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if, esp_ble_gattc_cb_param_t *param)
-{
-    // ESP_LOGI(TAG, "esp_gattc_cb() called");
-    /* If event is register event, store the gattc_if for each profile */
-    if (event == ESP_GATTC_REG_EVT)
-    {
-        if (param->reg.status == ESP_GATT_OK)
-        {
-            gl_profile_tab[param->reg.app_id].gattc_if = gattc_if;
-        }
-        else
-        {
-            ESP_LOGI(TAG, "reg app failed, app_id %04x, status %d",
-                     param->reg.app_id,
-                     param->reg.status);
-            return;
-        }
-    }
-
-    /* If the gattc_if equal to profile A, call profile A cb handler,
-     * so here call each profile's callback */
-    do
-    {
-        int idx;
-        for (idx = 0; idx < PROFILE_NUM; idx++)
-        {
-            if (gattc_if == ESP_GATT_IF_NONE || /* ESP_GATT_IF_NONE, not specify a certain gatt_if, need to call every profile cb function */
-                gattc_if == gl_profile_tab[idx].gattc_if)
-            {
-                if (gl_profile_tab[idx].gattc_cb)
-                {
-                    gl_profile_tab[idx].gattc_cb(event, gattc_if, param);
-                }
-            }
-        }
-    } while (0);
-}
-
-void ble_de1_connect(void)
-{
-    if (gl_profile_tab[0].gattc_if != ESP_GATT_IF_NONE)
-    {
-        esp_err_t ret = esp_ble_gattc_open(
-            gl_profile_tab[0].gattc_if,
-            gl_profile_tab[0].remote_bda,
-            BLE_ADDR_TYPE_PUBLIC,
-            true);
-        if (ret != ESP_OK)
-        {
-            ESP_LOGE(TAG, "BLE connect call failed");
-        }
-        return;
-    }
-
-    // Initialize NVS.
-    esp_err_t ret = nvs_flash_init();
-    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND)
-    {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        ret = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(ret);
-    ESP_ERROR_CHECK(esp_bt_controller_mem_release(ESP_BT_MODE_CLASSIC_BT));
-
-    esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
-    ret = esp_bt_controller_init(&bt_cfg);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s initialize controller failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
-
-    ret = esp_bt_controller_enable(ESP_BT_MODE_BLE);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s enable controller failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
-
-    ret = esp_bluedroid_init();
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s init bluetooth failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
-
-    ret = esp_bluedroid_enable();
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s enable bluetooth failed: %s", __func__, esp_err_to_name(ret));
-        return;
-    }
-
-    // Note: Avoid performing time-consuming operations within callback functions.
-    // Register the callback function to the gap module
-    ret = esp_ble_gap_register_callback(esp_gap_cb);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gap register failed, error code = %x", __func__, ret);
-        return;
-    }
-
-    // Register the callback function to the gattc module
-    ret = esp_ble_gattc_register_callback(esp_gattc_cb);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gattc register failed, error code = %x", __func__, ret);
-        return;
-    }
-
-    ret = esp_ble_gattc_app_register(PROFILE_A_APP_ID);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "%s gattc app register failed, error code = %x", __func__, ret);
-    }
-
-    esp_err_t local_mtu_ret = esp_ble_gatt_set_local_mtu(500);
-    if (local_mtu_ret)
-    {
-        ESP_LOGE(TAG, "set local  MTU failed, error code = %x", local_mtu_ret);
-    }
-
-    ret = esp_ble_gap_set_scan_params(&ble_scan_params);
-    if (ret)
-    {
-        ESP_LOGE(TAG, "Set scan params failed: %s", esp_err_to_name(ret));
-        return;
-    }
-
-    /*
-     * This code is intended for debugging and prints all HCI data.
-     * To enable it, turn on the "BT_HCI_LOG_DEBUG_EN" configuration option.
-     * The output HCI data can be parsed using the script:
-     * esp-idf/tools/bt/bt_hci_to_btsnoop.py.
-     * For detailed instructions, refer to esp-idf/tools/bt/README.md.
-     */
-
-    /*
-    while (1) {
-        extern void bt_hci_log_hci_data_show(void);
-        extern void bt_hci_log_hci_adv_show(void);
-        bt_hci_log_hci_data_show();
-        bt_hci_log_hci_adv_show();
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
-    }
-    */
 }
 
 void ble_de1_disconnect(void)
@@ -922,8 +627,8 @@ void ble_de1_disconnect(void)
             ESP_LOGI(TAG, "Disconnecting from device...");
 
             esp_err_t ret = esp_ble_gattc_close(
-                gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-                gl_profile_tab[PROFILE_A_APP_ID].conn_id);
+                gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+                gl_profile_tab[PROFILE_DE1_APP_ID].conn_id);
 
             if (ret != ESP_OK)
             {
@@ -944,7 +649,7 @@ void ble_de1_disconnect(void)
 
 void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
 {
-    de1_charac_t *charac = ble_find_charac_by_handle(char_handle);
+    de1_charac_t *charac = ble_find_charac_by_handle(de1_characs, DE1_CHARAC_NUM, char_handle);
     uint16_t uuid = 0;
     char *name = NULL;
     if (charac)
@@ -954,8 +659,8 @@ void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
     }
     ESP_LOGI(TAG, "About to write %d bytes to charac %s/%04x/%d", len, name, uuid, char_handle);
     esp_err_t ret = esp_ble_gattc_write_char(
-        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-        gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+        gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+        gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
         char_handle,
         len, // don't use sizeof(write_data) here because it will be 4 (sizeof pointer type)
         write_data,
@@ -971,12 +676,17 @@ void ble_de1_write_char(uint8_t write_data[], int len, uint16_t char_handle)
 void ble_de1_read_char(de1_charac_t *charac)
 {
     esp_err_t ret = esp_ble_gattc_read_char(
-        gl_profile_tab[PROFILE_A_APP_ID].gattc_if,
-        gl_profile_tab[PROFILE_A_APP_ID].conn_id,
+        gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
+        gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
         charac->handle,
         ESP_GATT_AUTH_REQ_NONE);
     if (ret != ESP_OK)
     {
         ESP_LOGE(TAG, "Read charact %s/%04x with handle %d failed", charac->name, charac->uuid, charac->handle);
     }
+}
+
+esp_err_t ble_de1_reconnect(void)
+{
+    return ble_reconnect_device(PROFILE_DE1_APP_ID);
 }

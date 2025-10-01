@@ -3,6 +3,7 @@
 #include "../../de1/profile/profile.h"
 #include "../../de1/profile/profile_content.h"
 #include "../../de1/machine/de1_machine.h"
+#include "../../decent_scale/scale.h"
 #include "../components/editable_field.h"
 #include "../components/button_style.h"
 #include "../colors.h"
@@ -33,15 +34,19 @@ void field_btn_cb(lv_event_t *e)
         {
         case FIELD_TGT_WEIGHT_MINUS:
             pc->target_weight--;
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_TGT_WEIGHT_PLUS:
             pc->target_weight++;
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_BREW_TEMP_MINUS:
             pc_adjust_brew_temp(pc, -1);
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_BREW_TEMP_PLUS:
             pc_adjust_brew_temp(pc, 1);
+            profiles_mark_active_profile_content_as_mutated();
             break;
         case FIELD_STEAM_MINUS:
             if (de1_machine_lock(1000, "profile_pane-1"))
@@ -193,7 +198,7 @@ void make_profile_pane(lv_obj_t *parent)
 
     if (de1_machine_lock(1000, "profile_pane-8"))
     {
-        de1_machine_t *de1 = de1_get_machine();
+        // de1_machine_t *de1 = de1_get_machine();
         field_config_t fc_steam = {
             .id_minus = FIELD_STEAM_MINUS,
             .id_plus = FIELD_STEAM_PLUS,
@@ -272,7 +277,6 @@ void pp_set_state_value(char *state)
 
 void pp_click_state_cb(lv_event_t *e)
 {
-    ESP_LOGI(TAG, "state pressed");
     if (de1_machine_lock(1000, "profile_pane-9"))
     {
         de1_machine_t *de1 = de1_get_machine();
@@ -294,9 +298,22 @@ void pp_click_state_cb(lv_event_t *e)
         }
         else
         {
-            de1_machine_unlock();
             de1_set_state(DE1_STATE_SLEEP);
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            if (profiles_lock(1000))
+            {
+                profiles_save_active_profile();
+                profiles_unlock();
+            }
+            de1_machine_unlock();
+            if (scale_lock(1000, "profile_pane-10"))
+            {
+                if (scale_get_is_ble_connected())
+                {
+                    scale_power_off();
+                }
+                scale_unlock();
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
         }
     }
 }

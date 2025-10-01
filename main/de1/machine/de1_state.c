@@ -1,5 +1,5 @@
 #include "de1_state.h"
-#include "../ble.h"
+#include "../de1_ble.h"
 #include "esp_gattc_api.h"
 #include "esp_log.h"
 #include "global_constants.h"
@@ -11,7 +11,7 @@ extern struct gattc_profile_inst gl_profile_tab[];
 void de1_set_state(de1_state_t state)
 {
     ESP_LOGI(TAG, "Sending %04X to DE1", state);
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_STATE);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "state characteristic not found");
@@ -19,7 +19,12 @@ void de1_set_state(de1_state_t state)
     }
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)&state, 1, charac->handle);
+    if (ble_lock(1000, "de1_state-1"))
+    {
+        ble_de1_write_char((uint8_t *)&state, 1, charac->handle);
+        ble_unlock();
+    }
+
 #endif
 }
 

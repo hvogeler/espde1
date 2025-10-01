@@ -240,7 +240,7 @@ static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_
         }
         sp_set_flow_value(si_get_group_flow(shot_info));
         sp_set_pressure_value(si_get_group_pressure(shot_info));
-        sp_set_weight_value(1.0);
+        // sp_set_weight_value(1.0);
         sp_set_timer_value((esp_timer_get_time() - timer_start) / a_million);
 
         // multiply by 10 to get 1 digit precision in chart
@@ -257,6 +257,7 @@ static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_
 static void uia_actor_task(void *params)
 {
     uia_cmd_t cmd;
+    char profile_selection_title_with_version[65] = {0};
     while (1)
     {
 #if LOG_UIA
@@ -276,9 +277,10 @@ static void uia_actor_task(void *params)
 #if LOG_UIA
                     ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
 #endif
+                    snprintf(profile_selection_title_with_version, 64, "%s - v%s", "Profile Selection", CONFIG_APP_PROJECT_VER);
                     lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
                     header_set_connected(screen_header_labels[SCREEN_BREW], "Espresso", *is_ble_connected);
-                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION], "Profile Selection", *is_ble_connected);
+                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION], profile_selection_title_with_version, *is_ble_connected);
                     break;
                 case UIA_MACHINE_STATE:
                     char *state_str = (char *)cmd.data;
@@ -308,6 +310,9 @@ static void uia_actor_task(void *params)
                     update_shot_info(si_params->is_start_new_espresso, si_params->state, si_params->substate, si_params->shot_info);
                     heap_caps_free(si_params->shot_info);
                     heap_caps_free(si_params);
+                    break;
+                case UIA_SCALE_WEIGHT:
+                    sp_set_weight_value(*(double *)cmd.data);
                     break;
                 case UIA_PROFILE_PANE:
                     break;
@@ -358,6 +363,9 @@ char *uia_target_to_string(uia_target_t tgt)
             break;
         case UIA_SHOT_INFO:
             str = "SHOT_INFO";
+            break;
+        case UIA_SCALE_WEIGHT:
+            str = "SCALE_WEIGHT";
             break;
         }
         return str;

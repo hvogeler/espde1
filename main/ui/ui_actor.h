@@ -17,6 +17,7 @@ typedef enum
     UIA_MACHINE_PARAMETERS,
     UIA_ACTIVATE_DEFAULT_PROFILE,
     UIA_SHOT_INFO,
+    UIA_SCALE_WEIGHT,
 } uia_target_t;
 
 typedef struct

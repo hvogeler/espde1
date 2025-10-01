@@ -24,5 +24,5 @@ void shot_make_pane(lv_obj_t *parent)
     ESP_LOGI(TAG, "pane_shot width: %d", pane_shot_width);
 
     lv_obj_t *chart = create_realtime_chart(pane_shot);
-    lv_obj_t *yaxis = create_y_axis(pane_shot, chart);
+    create_y_axis(pane_shot, chart);
 }

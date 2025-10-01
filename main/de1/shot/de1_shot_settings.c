@@ -1,5 +1,5 @@
 #include "de1_shot_settings.h"
-#include "../ble.h"
+#include "../de1_ble.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "global_constants.h"
@@ -25,7 +25,7 @@ void de1_shot_settings_new(de1_shot_settings_t *settings)
 
 void de1_send_shot_settings(de1_shot_settings_t *settings)
 {
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_SHOT_SETTINGS);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_SETTINGS);
     if (charac == NULL)
     {
         ESP_LOGE(TAG, "shot_settings characteristic not found");
@@ -38,14 +38,22 @@ void de1_send_shot_settings(de1_shot_settings_t *settings)
     heap_caps_free(settings_log);
 
 #if ENABLE_BLE_CONNECT
-    ble_de1_write_char((uint8_t *)settings, sizeof(de1_shot_settings_t), charac->handle);
+    if (ble_lock(1000, "de1_shot_settings-1"))
+    {
+        ble_de1_write_char((uint8_t *)settings, sizeof(de1_shot_settings_t), charac->handle);
+        ble_unlock();
+    }
 #endif
 }
 
 void de1_read_shot_settings()
 {
-    de1_charac_t *charac = ble_find_charac_by_uuid(DE1_CHARAC_SHOT_SETTINGS);
-    ble_de1_read_char(charac);
+    de1_charac_t *charac = ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_SETTINGS);
+    if (ble_lock(1000, "de1_shot_settings-1"))
+    {
+        ble_de1_read_char(charac);
+        ble_unlock();
+    }
 }
 
 char *de1_shot_settings_print(de1_shot_settings_t *settings)
