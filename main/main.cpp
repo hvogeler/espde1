@@ -3,16 +3,20 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_heap_trace.h"
+#include "esp_lvgl_port.h"
+#include "ui/navi.hpp"
+
+extern "C"
+{
 #include "display/wavesharelcd7/display_init.h"
 #include "ui/ui_actor.h"
-#include "ui/navi.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/main_pane.h"
 #include "sdcard/util.h"
 #include "sdcard/worker.h"
 #include "de1/profile/profile.h"
-#include "esp_heap_trace.h"
 #include "de1/machine/de1_machine.h"
 #include "ble.h"
 #include "de1/de1_ble.h"
@@ -20,10 +24,10 @@
 #include "de1/machine/de1_state.h"
 #include "de1/shot/de1_numbers.h"
 #include "ui/components/header.h"
-#include "esp_lvgl_port.h"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
 #include "de1/machine/de1_water_level.h"
+}
 
 // TODO: Memory leak switching profiles
 // TODO: Only update UI on state change on de1_machine
@@ -37,7 +41,7 @@ static heap_trace_record_t trace_record[NUM_RECORDS];
 
 static esp_err_t tests();
 
-void app_main(void)
+extern "C" void app_main(void)
 {
     esp_log_level_set("ble", ESP_LOG_DEBUG);
     ESP_ERROR_CHECK(heap_trace_init_standalone(trace_record, NUM_RECORDS));
@@ -54,7 +58,7 @@ void app_main(void)
 
     de1_machine_init();
 
-    navi_init();
+    Navi::getInstance();
     ESP_ERROR_CHECK(uia_init());
 
 #if ENABLE_BLE_CONNECT
@@ -87,7 +91,7 @@ void app_main(void)
         profiles_unlock();
     }
     // ESP_ERROR_CHECK(close_sdcard());
-    navi_brew_screen();
+    Navi::getInstance().brew_screen();
 
     lcd_bl_on();
 

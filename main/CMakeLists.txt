@@ -1,10 +1,11 @@
 idf_component_register(
     SRCS 
-        "main.c"
+        "main.cpp"
         "util.c"
         "display/wavesharelcd7/display_init.c"
         "ui/ui_actor.c"
-        "ui/navi.c"
+        "ui/navi.cpp"
+        "ui/navi_wrapper.cpp"
         "ui/profile_selection.c"
         "ui/brew_screen/main_pane.c"
         "ui/brew_screen/profile_pane.c"

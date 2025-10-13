@@ -3,7 +3,7 @@
 #include "esp_lvgl_port.h"
 #include "components/header.h"
 #include "lvgl.h"
-#include "navi.h"
+#include "navi_wrapper.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/main_pane.h"
@@ -279,8 +279,8 @@ static void uia_actor_task(void *params)
 #endif
                     snprintf(profile_selection_title_with_version, 64, "%s - v%s", "Profile Selection", CONFIG_APP_PROJECT_VER);
                     lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
-                    header_set_connected(screen_header_labels[SCREEN_BREW], "Espresso", *is_ble_connected);
-                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION], profile_selection_title_with_version, *is_ble_connected);
+                    header_set_connected(screen_header_labels[SCREEN_BREW_C], "Espresso", *is_ble_connected);
+                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION_C], profile_selection_title_with_version, *is_ble_connected);
                     break;
                 case UIA_MACHINE_STATE:
                     char *state_str = (char *)cmd.data;

@@ -4,7 +4,7 @@
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/fonts/roboto_regular_20.h"
 #include "ui/fonts/roboto_bold_40.h"
-#include "../navi.h"
+#include "../navi_wrapper.h"
 #include "../colors.h"
 #include "../../ble.h"
 #include "../../de1/de1_ble.h"
