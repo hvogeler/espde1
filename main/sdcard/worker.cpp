@@ -8,8 +8,9 @@
 #include "worker.h"
 #include "util.h"
 #include "esp_log.h"
+#include <cstring>
 
-static char *TAG = "sd_worker";
+static const char *TAG = "sd_worker";
 
 static TaskHandle_t worker_task_handle = NULL;
 static SemaphoreHandle_t sd_worker_sem = NULL;
@@ -36,8 +37,8 @@ esp_err_t worker_read(char *file_path, sd_response_t *sd_resp)
     {
         ESP_LOGE(TAG, "sd card operation timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "sd card operation timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("sd card operation timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
@@ -46,8 +47,8 @@ esp_err_t worker_read(char *file_path, sd_response_t *sd_resp)
     {
         ESP_LOGW(TAG, "Response from file op timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "Response from file op timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("Response from file op timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
@@ -67,7 +68,7 @@ esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t 
     sd_command_t sd_cmd = {.command_id = WRITE};
     sd_worker_sem = xSemaphoreCreateBinary();
     sd_cmd.completion_sem = sd_worker_sem;
-    sd_write_par_t ppp = {.data = data, .path = file_path};
+    sd_write_par_t ppp = {.path = file_path, .data = static_cast<char *>(data)};
     ppp.data_len = data_len;
     sd_cmd.params = (void *)&ppp;
 
@@ -79,8 +80,8 @@ esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t 
     {
         ESP_LOGE(TAG, "sd card operation timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "sd card operation timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("sd card operation timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
@@ -89,8 +90,8 @@ esp_err_t worker_write(char *file_path, void *data, int data_len, sd_response_t 
     {
         ESP_LOGW(TAG, "Response from file op timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "Response from file op timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("Response from file op timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
@@ -116,8 +117,8 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
     {
         ESP_LOGE(TAG, "sd command queue not initialized");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "sd command queue not initialized";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("sd command queue not initialized");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         return ESP_FAIL;
     }
 
@@ -126,8 +127,8 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
     {
         ESP_LOGE(TAG, "sd card operation timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "sd card operation timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("sd card operation timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
     }
@@ -136,8 +137,8 @@ esp_err_t worker_list_dir(char *dir_path, sd_response_t *sd_resp)
     {
         ESP_LOGW(TAG, "Response from file op timed out");
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = "Response from file op timed out";
-        sd_resp->data_len = strlen(sd_resp->data);
+        sd_resp->data = const_cast<char *>("Response from file op timed out");
+        sd_resp->data_len = strlen(static_cast<const char *>(sd_resp->data));
         xSemaphoreGive(sd_worker_sem);
         vSemaphoreDelete(sd_worker_sem);
         return ESP_FAIL;
@@ -292,8 +293,8 @@ static void make_ok_response(char *msg, sd_response_t *sd_resp)
     if (sd_resp != NULL)
     {
         sd_resp->response_type = BYTEARRAY;
-        sd_resp->data = heap_caps_calloc(strlen(msg) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
-        strcpy(sd_resp->data, msg);
+        sd_resp->data = static_cast<char *>(heap_caps_calloc(strlen(msg) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
+        strcpy(static_cast<char *>(sd_resp->data), msg);
         sd_resp->data_len = strlen(msg);
     }
 }
@@ -303,8 +304,8 @@ static void make_error_response(char *errmsg, sd_response_t *sd_resp)
     if (sd_resp != NULL)
     {
         sd_resp->response_type = ERRORMESSAGE;
-        sd_resp->data = heap_caps_calloc(strlen(errmsg) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
-        strcpy(sd_resp->data, errmsg);
+        sd_resp->data = static_cast<char *>(heap_caps_calloc(strlen(errmsg) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
+        strcpy(static_cast<char *>(sd_resp->data), errmsg);
         sd_resp->data_len = strlen(errmsg);
     }
 }

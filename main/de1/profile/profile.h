@@ -1,12 +1,12 @@
 #pragma once
 #include <stdbool.h>
 #include "profile_content.h"
+#include "sdcard/util.h"
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
-#include "sdcard/util.h"
 
 #define PROFILES_DIR MOUNT_POINT "/profiles"
 #define MAX_PROFILES 100

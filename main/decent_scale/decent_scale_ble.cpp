@@ -79,7 +79,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_ha
     if (count > 0)
     {
         ESP_LOGI(TAG, "%d state_info attributes", count);
-        descr_elem_result = malloc(sizeof(esp_gattc_descr_elem_t) * count);
+        descr_elem_result = static_cast<esp_gattc_descr_elem_t *>(malloc(sizeof(esp_gattc_descr_elem_t) * count));
         if (!descr_elem_result)
         {
             ESP_LOGE(TAG, "malloc error, gattc no mem");
@@ -104,13 +104,13 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_ha
             /* Every char has only one descriptor in our 'ESP_GATTS_DEMO' demo, so we used first 'descr_elem_result' */
             if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
             {
-                ret_status = esp_ble_gattc_write_char_descr(gattc_if,
+                ret_status = static_cast<esp_gatt_status_t>(esp_ble_gattc_write_char_descr(gattc_if,
                                                             gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].conn_id,
                                                             descr_elem_result[0].handle,
                                                             sizeof(notify_en),
                                                             (uint8_t *)&notify_en,
                                                             ESP_GATT_WRITE_TYPE_RSP,
-                                                            ESP_GATT_AUTH_REQ_NONE);
+                                                            ESP_GATT_AUTH_REQ_NONE));
             }
 
             if (ret_status != ESP_GATT_OK)
@@ -161,7 +161,7 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        if (scale_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda)
+        if (scale_get_is_ble_connected() && memcmp(p_data->connect.remote_bda, gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda, sizeof(esp_bd_addr_t)) != 0)
         {
             ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for decent scale.", gattc_if);
             break;
@@ -317,10 +317,10 @@ static void gattc_profile_event_handler_scale(esp_gattc_cb_event_t event, esp_ga
                     store_char_handle_from_ble(char_elem_result, count, DECENT_SCALE_CHARAC_NOTIFY);
 
                     // Get Notification Characteristic (that sends the machine state)
-                    status = esp_ble_gattc_register_for_notify(
+                    status = static_cast<esp_gatt_status_t>(esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DECENT_SCALE_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle);
+                        ble_find_charac_by_uuid(ds_characs, DECENT_SCALE_CHARAC_NUM, DECENT_SCALE_CHARAC_NOTIFY)->handle));
                     if (scale_lock(1000, "ds_ble-1"))
                     {
 

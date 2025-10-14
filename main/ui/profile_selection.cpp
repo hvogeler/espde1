@@ -6,10 +6,10 @@
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
+#include "../util.h"
 
 extern "C"
 {
-#include "../util.h"
 #include "colors.h"
 }
 

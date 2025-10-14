@@ -8,6 +8,11 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_lcd_panel_rgb.h"
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #define CONFIG_LCD_TOUCH_CONTROLLER_GT911 1 // 1 initiates the touch, 0 closes the touch.
 
 #define I2C_MASTER_SCL_IO 9         /*!< GPIO number used for I2C master clock */
@@ -63,3 +68,7 @@
 
 #define PIN_NUM_TOUCH_RST (-1) // -1 if not used
 #define PIN_NUM_TOUCH_INT (-1) // -1 if not used
+
+#ifdef __cplusplus
+}
+#endif

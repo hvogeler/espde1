@@ -144,6 +144,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
         switch (scan_result->scan_rst.search_evt)
         {
         case ESP_GAP_SEARCH_INQ_RES_EVT:
+        {
             adv_name = esp_ble_resolve_adv_data_by_type(scan_result->scan_rst.ble_adv,
                                                         scan_result->scan_rst.adv_data_len + scan_result->scan_rst.scan_rsp_len,
                                                         ESP_BLE_AD_TYPE_NAME_CMPL,
@@ -275,6 +276,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                 }
             }
             break;
+        }
         case ESP_GAP_SEARCH_INQ_CMPL_EVT:
             break;
         default:

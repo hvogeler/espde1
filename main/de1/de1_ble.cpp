@@ -98,7 +98,7 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_ha
     if (count > 0)
     {
         ESP_LOGI(TAG, "%d state_info attributes", count);
-        descr_elem_result = malloc(sizeof(esp_gattc_descr_elem_t) * count);
+        descr_elem_result = static_cast<esp_gattc_descr_elem_t *>(malloc(sizeof(esp_gattc_descr_elem_t) * count));
         if (!descr_elem_result)
         {
             ESP_LOGE(TAG, "malloc error, gattc no mem");
@@ -123,13 +123,13 @@ static esp_gatt_status_t write_CCC_desc(esp_gatt_if_t gattc_if, uint16_t char_ha
             /* Every char has only one descriptor in our 'ESP_GATTS_DEMO' demo, so we used first 'descr_elem_result' */
             if (count > 0 && descr_elem_result[0].uuid.len == ESP_UUID_LEN_16 && descr_elem_result[0].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
             {
-                ret_status = esp_ble_gattc_write_char_descr(gattc_if,
-                                                            gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
-                                                            descr_elem_result[0].handle,
-                                                            sizeof(notify_en),
-                                                            (uint8_t *)&notify_en,
-                                                            ESP_GATT_WRITE_TYPE_RSP,
-                                                            ESP_GATT_AUTH_REQ_NONE);
+                ret_status = static_cast<esp_gatt_status_t>(esp_ble_gattc_write_char_descr(gattc_if,
+                                                                                           gl_profile_tab[PROFILE_DE1_APP_ID].conn_id,
+                                                                                           descr_elem_result[0].handle,
+                                                                                           sizeof(notify_en),
+                                                                                           (uint8_t *)&notify_en,
+                                                                                           ESP_GATT_WRITE_TYPE_RSP,
+                                                                                           ESP_GATT_AUTH_REQ_NONE));
             }
 
             if (ret_status != ESP_GATT_OK)
@@ -233,7 +233,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     case ESP_GATTC_CONNECT_EVT:
     {
-        if (de1_get_is_ble_connected() && p_data->connect.remote_bda != gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda)
+        if (de1_get_is_ble_connected() && memcmp(p_data->connect.remote_bda, gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda, sizeof(esp_bd_addr_t)) != 0)
         {
             ESP_LOGI(TAG, "Ignore Connect EVT for gattc_if %d. This is not for de1.", gattc_if);
             break;
@@ -289,7 +289,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         {
             ESP_LOGI(TAG, "UUID32: 0x%08lx", uuid->uuid.uuid32);
         }
-        
+
         if (uuid->len == ESP_UUID_LEN_128)
         {
             char uuid128_str[37] = {0};
@@ -392,15 +392,15 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                     store_char_handle_from_ble(char_elem_result, count, DE1_CHARAC_WATER_LEVEL);
 
                     // Get Notification Characteristic (that sends the machine state)
-                    status = esp_ble_gattc_register_for_notify(
+                    status = static_cast<esp_gatt_status_t>(esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle);
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle));
 
-                    status = esp_ble_gattc_register_for_notify(
+                    status = static_cast<esp_gatt_status_t>(esp_ble_gattc_register_for_notify(
                         gl_profile_tab[PROFILE_DE1_APP_ID].gattc_if,
                         gl_profile_tab[PROFILE_DE1_APP_ID].remote_bda,
-                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle);
+                        ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_SHOT_INFO)->handle));
 
                     // de1_machine_sleep();
 
@@ -441,6 +441,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         break;
     }
     case ESP_GATTC_NOTIFY_EVT:
+    {
         uint8_t *buf = p_data->notify.value;
         // Process machine state
         if (p_data->notify.handle == ble_find_charac_by_uuid(de1_characs, DE1_CHARAC_NUM, DE1_CHARAC_STATE_INFO)->handle)
@@ -451,8 +452,8 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                 ESP_LOGI(TAG, "Stateinfo: %04X", *buf);
                 if (de1_machine_lock(1000, "ble-2"))
                 {
-                    de1_machine_set_state(buf[0]);
-                    de1_machine_set_substate(buf[1]);
+                    de1_machine_set_state(static_cast<de1_state_t>(buf[0]));
+                    de1_machine_set_substate(static_cast<de1_substate_t>(buf[1]));
                     de1_machine_unlock();
                 }
             }
@@ -484,11 +485,11 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
                     }
                 }
                 // Send shot info to UI via uia_actor
-                uia_shot_info_t *uia_params = heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM);
+                uia_shot_info_t *uia_params = static_cast<uia_shot_info_t *>(heap_caps_malloc(sizeof(uia_shot_info_t), MALLOC_CAP_SPIRAM));
                 uia_params->is_start_new_espresso = has_state_changed;
                 uia_params->state = state;
                 uia_params->substate = substate;
-                uia_params->shot_info = heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM);
+                uia_params->shot_info = static_cast<de1_shot_info_t *>(heap_caps_malloc(sizeof(de1_shot_info_t), MALLOC_CAP_SPIRAM));
                 memcpy(uia_params->shot_info, shot_info, sizeof(de1_shot_info_t));
 
                 uia_cmd_t cmd;
@@ -507,6 +508,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
             }
         }
         break;
+    }
     case ESP_GATTC_WRITE_DESCR_EVT:
         if (p_data->write.status != ESP_GATT_OK)
         {
@@ -528,6 +530,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
         //                          ESP_GATT_AUTH_REQ_NONE);
         break;
     case ESP_GATTC_READ_CHAR_EVT:
+    {
         if (p_data->read.status != ESP_GATT_OK)
         {
             ESP_LOGE(TAG, "Characteristic read failed, status %x)", p_data->read.status);
@@ -578,6 +581,7 @@ static void gattc_profile_event_handler_de1(esp_gattc_cb_event_t event, esp_gatt
             }
         }
         break;
+    }
     case ESP_GATTC_SRVC_CHG_EVT:
     {
         esp_bd_addr_t bda;

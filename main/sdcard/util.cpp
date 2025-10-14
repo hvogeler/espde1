@@ -1,5 +1,8 @@
 #include "util.h"
-#include <sys/dirent.h>
+#include <dirent.h>
+#include <sys/stat.h>
+#include <cstring>
+#include "esp_log.h"
 #include "../de1/profile/profile.h"
 
 static const char *TAG = "sd_card_util";
@@ -47,7 +50,7 @@ char *read_file_to_string(const char *filename)
     fseek(file, 0, SEEK_SET);
 
     // Allocate memory for file content + null terminator
-    char *buffer = heap_caps_malloc(file_size + 1, MALLOC_CAP_SPIRAM);
+    char *buffer = static_cast<char*>(heap_caps_malloc(file_size + 1, MALLOC_CAP_SPIRAM));
     if (!buffer)
     {
         fclose(file);
@@ -137,7 +140,7 @@ char **list_directory2(const char *path, const char *extension, int *file_count)
         return NULL;
     }
 
-    char **file_list = heap_caps_calloc(*file_count, sizeof(char *), MALLOC_CAP_SPIRAM);
+    char **file_list = static_cast<char**>(heap_caps_calloc(*file_count, sizeof(char *), MALLOC_CAP_SPIRAM));
     if (!file_list)
     {
         ESP_LOGE(TAG, "list_directory2 can not allocate memory for profile name list");
@@ -176,7 +179,7 @@ char **list_directory2(const char *path, const char *extension, int *file_count)
                 //     ESP_LOGE(TAG, "handling filename failed. Stop reading directory.");
                 //     return ret;
                 // }
-                file_list[entry_count] = heap_caps_calloc(strlen(entry->d_name) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+                file_list[entry_count] = static_cast<char*>(heap_caps_calloc(strlen(entry->d_name) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
                 strcpy(file_list[entry_count], entry->d_name);
                 entry_count++;
             }
@@ -268,7 +271,7 @@ esp_err_t sd_card_init()
     // Control CH422G to pull down the CS pin of the SD
     // 00001110 = 0x0E, pull PIN4 to LOW, backlight on (PIN2 HIGH), Touch Reset disabled (PIN1 high), USB stays enabled (PIN5 low)
     uint8_t write_buf = 0x0E;
-    ret = i2c_master_write_to_device(I2C_MASTER_NUM, 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
+    ret = i2c_master_write_to_device(static_cast<i2c_port_t>(I2C_MASTER_NUM), 0x38, &write_buf, 1, I2C_MASTER_TIMEOUT_MS / portTICK_PERIOD_MS);
     if (ret == ESP_OK)
     {
         ESP_LOGI(TAG, "i2c_master_write_to_device 0x38, value %02X OK", write_buf);
@@ -300,7 +303,7 @@ esp_err_t sd_card_init()
         .max_transfer_sz = 4000,      // Maximum transfer size
     };
     // Initialize SPI bus
-    ret = spi_bus_initialize(host.slot, &bus_cfg, SDSPI_DEFAULT_DMA);
+    ret = spi_bus_initialize(static_cast<spi_host_device_t>(host.slot), &bus_cfg, SDSPI_DEFAULT_DMA);
     if (ret != ESP_OK)
     {
         // Failed to initialize bus
@@ -310,8 +313,8 @@ esp_err_t sd_card_init()
 
     // Configure SD card slot
     sdspi_device_config_t slot_config = SDSPI_DEVICE_CONFIG_DEFAULT();
-    slot_config.gpio_cs = GPIO_PIN_CS; // Set CS pin. Note: GPIO_PIN_CS is -1 because CS is activated via CH422G GPIO extender.
-    slot_config.host_id = host.slot;   // Set host ID
+    slot_config.gpio_cs = static_cast<gpio_num_t>(GPIO_PIN_CS); // Set CS pin. Note: GPIO_PIN_CS is -1 because CS is activated via CH422G GPIO extender.
+    slot_config.host_id = static_cast<spi_host_device_t>(host.slot);   // Set host ID
 
     // Mounting filesystem
     ESP_LOGW(TAG, "Mounting filesystem");
@@ -347,6 +350,6 @@ esp_err_t close_sdcard()
     ESP_LOGW(TAG, "Card unmounted");
 
     // Deinitialize the SPI bus after all devices are removed
-    spi_bus_free(host.slot);
+    spi_bus_free(static_cast<spi_host_device_t>(host.slot));
     return ESP_OK;
 }

@@ -9,9 +9,9 @@
 #include "ui/components/header.hpp"
 #include "de1/shot/de1_numbers.h"
 
-extern "C"
-{
+extern "C" {
 #include "display/wavesharelcd7/display_init.h"
+}
 #include "ui/ui_actor.h"
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
@@ -27,7 +27,6 @@ extern "C"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
 #include "de1/machine/de1_water_level.h"
-}
 
 // TODO: Memory leak switching profiles
 // TODO: Only update UI on state change on de1_machine

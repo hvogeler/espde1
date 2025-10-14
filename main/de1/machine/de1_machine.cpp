@@ -3,14 +3,11 @@
 #include "freertos/FreeRTOS.h"
 #include "esp_log.h"
 
-extern "C"
-{
 #include "../../sdcard/worker.h"
 #include "sdcard/util.h"
 #include "../../ble.h"
 #include "../profile/profile.h"
 #include "../../decent_scale/scale.h"
-}
 
 #include "cJSON.h"
 #include "ui/ui_actor.h"

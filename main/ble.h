@@ -9,6 +9,11 @@
 #include "esp_gatt_common_api.h"
 #include "esp_log.h"
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 /**
  * @brief BLE GATT client profile identifiers
  *
@@ -83,3 +88,7 @@ void start_scan(void);
 void set_is_ble_connecting(bool v);
 esp_err_t ble_reconnect_device(ble_profile_id_t profile_id);
 bool is_bde_equal(esp_bd_addr_t addr1, esp_bd_addr_t addr2);
+
+#ifdef __cplusplus
+}
+#endif

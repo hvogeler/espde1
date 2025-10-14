@@ -1,8 +1,12 @@
 #include "scale.h"
 #include "freertos/FreeRTOS.h"
 #include "esp_log.h"
+
+extern "C"
+{
 #include "ble.h"
 #include "decent_scale_ble.h"
+}
 #include "ui/ui_actor.h"
 
 static ds_scale_t ds_scale = {

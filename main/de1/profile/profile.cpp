@@ -1,10 +1,7 @@
 #include <string.h>
 #include "profile.h"
 
-extern "C"
-{
 #include "../../sdcard/worker.h"
-}
 
 #include "../../ui/profile_selection.h"
 #include "esp_heap_caps.h"
