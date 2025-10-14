@@ -1,13 +1,16 @@
 #include "state_pane.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include <math.h>
+
+extern "C" {
 #include "../../de1/machine/de1_machine.h"
 #include "../components/view_field.h"
-#include <math.h>
 #include "../../de1/shot/de1_shot_settings.h"
 #include "../colors.h"
 #include "../../decent_scale/decent_scale_ble.h"
 #include "../../decent_scale/scale.h"
+}
 
 #define FIELD_WITH (35)
 
@@ -189,7 +192,7 @@ void sp_make_state_pane(lv_obj_t *parent)
     pane_state = lv_obj_create(parent);
     lv_obj_set_scrollbar_mode(pane_state, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_flex_flow(pane_state, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(pane_state, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_ALIGN_CENTER);
+    lv_obj_set_flex_align(pane_state, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     // lv_obj_set_style_flex_grow(pane_state, 1, LV_PART_MAIN);
     lv_obj_set_width(pane_state, LV_PCT(100));
     // lv_obj_set_grid_dsc_array(pane_state, column_dsc, row_dsc);

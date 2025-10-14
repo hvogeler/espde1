@@ -1,13 +1,17 @@
-#include "profile_pane.h"
 #include "esp_log.h"
+#include "../components/editable_field.h"
+#include "../components/button_style.h"
+
+extern "C"
+{
+#include "profile_pane.h"
 #include "../../de1/profile/profile.h"
 #include "../../de1/profile/profile_content.h"
 #include "../../de1/machine/de1_machine.h"
 #include "../../decent_scale/scale.h"
-#include "../components/editable_field.h"
-#include "../components/button_style.h"
 #include "../colors.h"
 #include "../../de1/shot/de1_shot_settings.h"
+}
 
 static const char *TAG = "profile_pane";
 extern lv_obj_t *pane_profile;
@@ -23,7 +27,7 @@ void pp_click_state_cb(lv_event_t *e);
 
 void field_btn_cb(lv_event_t *e)
 {
-    lv_obj_t *btn = lv_event_get_target(e);
+    lv_obj_t *btn = static_cast<lv_obj_t *>(lv_event_get_target(e));
     int id = (int)(intptr_t)lv_obj_get_user_data(btn);
     ESP_LOGI(TAG, "Button Pressed: %d", id);
     if (profiles_lock(1000))
@@ -101,7 +105,7 @@ void field_btn_cb(lv_event_t *e)
         cJSON *pc_json = pc_from_pc(pc);
         char *tmp = cJSON_Print(pc_json);
         heap_caps_free(active_profile->content);
-        active_profile->content = heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        active_profile->content = static_cast<char *>(heap_caps_calloc(strlen(tmp) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
         strcpy(active_profile->content, tmp);
         // ESP_LOGI(TAG, "Active Profile Content: \n%s", active_profile->content);
         free(tmp);

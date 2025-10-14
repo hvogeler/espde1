@@ -1,21 +1,27 @@
 #include "main_pane.h"
-#include "profile_pane.h"
-#include "state_pane.h"
-#include "shot_pane.h"
-#include "../../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
+#include "esp_heap_trace.h"
+#include "cJSON.h"
+
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
+
+#include "profile_pane.h"
+#include "state_pane.h"
+#include "shot_pane.h"
+
+extern "C"
+{
+#include "../../util.h"
 #include "ui/components/header.hpp"
 #include "ui/components/button_style.h"
-#include "esp_heap_trace.h"
 #include "../colors.h"
-#include "cJSON.h"
 #include "../../ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
+}
 
 static const char *TAG = "main_pane";
 
@@ -157,7 +163,7 @@ void mp_activate_active_profile(int profile_id)
 static void profile_button_click_handler(lv_event_t *e)
 {
     ESP_LOGI(TAG, "******************* profile_button_click_handler() *****************");
-    lv_obj_t *profile_btn = lv_event_get_target(e);
+    lv_obj_t *profile_btn = static_cast<lv_obj_t *>(lv_event_get_target(e));
     int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_btn);
     if (profiles_lock(1000))
     {
