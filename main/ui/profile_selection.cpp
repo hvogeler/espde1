@@ -1,13 +1,17 @@
+
 #include "profile_selection.h"
-#include "../util.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
+#include "ui/components/header.hpp"
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
-#include "ui/components/header.hpp"
+
+extern "C"
+{
+#include "../util.h"
 #include "colors.h"
-// #include "esp_heap_trace.h"
+}
 
 static const char *TAG = "profile_selection";
 static char *TITLE = "Profile Selection";
@@ -62,7 +66,7 @@ static void file_btn_cb(lv_event_t *e)
 {
     if (lv_event_get_code(e) == LV_EVENT_CLICKED)
     {
-        lv_obj_t *profile_item = lv_event_get_target(e);
+        lv_obj_t *profile_item = static_cast<lv_obj_t *>(lv_event_get_target(e));
 
         // Get the stored integer
         int profile_id = (int)(intptr_t)lv_obj_get_user_data(profile_item);

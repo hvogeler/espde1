@@ -1,12 +1,17 @@
 #include "ui_actor.h"
+
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "components/header.hpp"
 #include "lvgl.h"
-#include "navi_wrapper.h"
+#include "navi.hpp"
+
+extern "C"
+{
 #include "ui/brew_screen/state_pane.h"
 #include "ui/brew_screen/profile_pane.h"
 #include "ui/brew_screen/main_pane.h"
+}
 #include "esp_timer.h"
 
 #define LOG_UIA 0
@@ -21,7 +26,7 @@ static QueueHandle_t uia_cmdq = NULL;
 uia_cmd_t *uia_cmd_new()
 {
     uia_cmd_t *cmd;
-    cmd = heap_caps_malloc(sizeof(uia_cmd_t), MALLOC_CAP_SPIRAM);
+    cmd = static_cast<uia_cmd_t *>(heap_caps_malloc(sizeof(uia_cmd_t), MALLOC_CAP_SPIRAM));
     cmd->operation = UIA_WRITE;
     cmd->target = UIA_HEADER_CONNECTED;
     cmd->data = NULL;
@@ -141,7 +146,8 @@ esp_err_t uia_init()
     if (uia_cmdq == NULL)
     {
         ESP_LOGE(TAG, "Failed to create uia_actor command queue");
-        goto except;
+        vSemaphoreDelete(uia_actor_sem);
+        return ESP_FAIL;
     }
 
     BaseType_t result = xTaskCreate(
@@ -155,11 +161,11 @@ esp_err_t uia_init()
     if (result != pdPASS)
     {
         ESP_LOGE(TAG, "Failed to start uia actor task");
-        goto except;
+        goto except1;
     }
     ESP_LOGI(TAG, "uia actor started");
     return ESP_OK;
-except:
+except1:
     vSemaphoreDelete(uia_actor_sem);
     vQueueDelete(uia_cmdq);
     return ESP_FAIL;
@@ -245,9 +251,9 @@ static void update_shot_info(bool is_start_new_espresso, de1_state_t state, de1_
 
         // multiply by 10 to get 1 digit precision in chart
         data_record_t d = {
-            .group_temp = si_get_head_temp(shot_info) * 10,
-            .group_pressure = si_get_group_pressure(shot_info) * 10,
-            .group_flow = si_get_group_flow(shot_info) * 10,
+            .group_pressure = static_cast<lv_coord_t>(si_get_group_pressure(shot_info) * 10),
+            .group_flow = static_cast<lv_coord_t>(si_get_group_flow(shot_info) * 10),
+            .group_temp = static_cast<lv_coord_t>(si_get_head_temp(shot_info) * 10),
         };
         ESP_LOGI(TAG, "---------> group_temp = %d", d.group_temp);
         update_chart_data(d);
@@ -273,32 +279,41 @@ static void uia_actor_task(void *params)
                 switch (cmd.target)
                 {
                 case UIA_HEADER_CONNECTED:
+                {
                     bool *is_ble_connected = (bool *)cmd.data;
 #if LOG_UIA
                     ESP_LOGI(TAG, "header_set_connected(%d)", *is_ble_connected);
 #endif
                     snprintf(profile_selection_title_with_version, 64, "%s - v%s", "Profile Selection", CONFIG_APP_PROJECT_VER);
-                    lv_obj_t **screen_header_labels = navi_get_screen_header_labels();
-                    header_set_connected(screen_header_labels[SCREEN_BREW_C], "Espresso", *is_ble_connected);
-                    header_set_connected(screen_header_labels[SCREEN_PROFILE_SELECTION_C], profile_selection_title_with_version, *is_ble_connected);
+                    lv_obj_t **screen_header_labels = Navi::getInstance().get_screen_header_labels();
+                    header_set_connected(screen_header_labels[Navi::SCREEN_BREW], "Espresso", *is_ble_connected);
+                    header_set_connected(screen_header_labels[Navi::SCREEN_PROFILE_SELECTION], profile_selection_title_with_version, *is_ble_connected);
                     break;
+                }
                 case UIA_MACHINE_STATE:
+                {
                     char *state_str = (char *)cmd.data;
 #if LOG_UIA
                     ESP_LOGI(TAG, "pp_set_state_value(%s)", state_str);
 #endif
                     pp_set_state_value(state_str);
                     break;
+                }
                 case UIA_MACHINE_PARAMETERS:
+                {
                     uia_machine_parameters_t *m_params = (uia_machine_parameters_t *)cmd.data;
                     ESP_LOGI(TAG, "Tank Treshold: 0x%02X", m_params->tank_treshold);
 
                     break;
+                }
                 case UIA_ACTIVATE_DEFAULT_PROFILE:
+                {
                     int *profile_idx = (int *)cmd.data;
                     mp_activate_active_profile(*profile_idx);
                     break;
+                }
                 case UIA_SHOT_INFO:
+                {
                     uia_shot_info_t *si_params = (uia_shot_info_t *)cmd.data;
 #if LOG_UIA
                     ESP_LOGI(TAG, "New Espresso: %d, state: %s/%s, GroupTemp: %d",
@@ -311,9 +326,12 @@ static void uia_actor_task(void *params)
                     heap_caps_free(si_params->shot_info);
                     heap_caps_free(si_params);
                     break;
+                }
                 case UIA_SCALE_WEIGHT:
+                {
                     sp_set_weight_value(*(double *)cmd.data);
                     break;
+                }
                 case UIA_PROFILE_PANE:
                     break;
                 }
@@ -374,13 +392,13 @@ char *uia_target_to_string(uia_target_t tgt)
 
 char *uia_cmd_print(uia_cmd_t *cmd)
 {
-    char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
-    char *template = "{\n"
-                     "   operation : %s \n"
-                     "   target    : %s \n"
-                     "   caller    : %s \n"
-                     "}\n";
-    snprintf(buf, 250, template,
+    char *buf = static_cast<char *>(heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM));
+    const char *format_template = "{\n"
+                                  "   operation : %s \n"
+                                  "   target    : %s \n"
+                                  "   caller    : %s \n"
+                                  "}\n";
+    snprintf(buf, 250, format_template,
              uia_op_to_string(cmd->operation),
              uia_target_to_string(cmd->target),
              cmd->caller ? cmd->caller : "unknown");
