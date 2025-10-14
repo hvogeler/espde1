@@ -1,5 +1,9 @@
 #include "de1_shot_frame.h"
+
+extern "C"
+{
 #include "../de1_ble.h"
+}
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "de1_numbers.h"
@@ -52,13 +56,13 @@ uint8_t makeFlag(profile_step_t *step)
 de1_shot_frame_t makeNullFrame(uint8_t frame_number)
 {
     de1_shot_frame_t null_frame = {
-        .frame_flag = 0,
-        .frame_len = 0,
         .frame_to_write = frame_number,
-        .max_vol = 0,
+        .frame_flag = 0,
         .set_val = 0,
         .temp = 0,
+        .frame_len = 0,
         .trigger_val = 0,
+        .max_vol = 0,
     };
     return null_frame;
 }
@@ -122,17 +126,17 @@ void de1_send_shot_frame(de1_shot_frame_t *frame)
 
 char *de1_shot_frame_print(de1_shot_frame_t *frame)
 {
-    char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
-    char *template = "{\n"
-                     "   frame      : %d \n"
-                     "   flag       : 0x%02X - %3d \n"
-                     "   set_val    : %3d - %.1f \n"
-                     "   temp       : %3d - %.1f \n"
-                     "   duration   : %3d - %.1f\n"
-                     "   trigger_val: %3d - %.1f \n"
-                     "   max_vol    : %3d - %3d \n"
-                     "}\n";
-    snprintf(buf, 250, template,
+    char *buf = static_cast<char *>(heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM));
+    char *format_template = "{\n"
+                            "   frame      : %d \n"
+                            "   flag       : 0x%02X - %3d \n"
+                            "   set_val    : %3d - %.1f \n"
+                            "   temp       : %3d - %.1f \n"
+                            "   duration   : %3d - %.1f\n"
+                            "   trigger_val: %3d - %.1f \n"
+                            "   max_vol    : %3d - %3d \n"
+                            "}\n";
+    snprintf(buf, 250, format_template,
              frame->frame_to_write,
              frame->frame_flag, frame->frame_flag,
              frame->set_val, sf_get_set_val(frame),
@@ -151,8 +155,8 @@ char *de1_shot_frame_print(de1_shot_frame_t *frame)
 void de1_shot_frame_print_hex(de1_shot_frame_t *frame, char *buf)
 {
     char *bytes = (char *)frame;
-    char *template = "%02X %02X %02X %02X %02X %02X %02X %02X";
-    snprintf(buf, 250, template,
+    char *format_template = "%02X %02X %02X %02X %02X %02X %02X %02X";
+    snprintf(buf, 250, format_template,
              bytes[0],
              bytes[1],
              bytes[2],

@@ -1,5 +1,10 @@
 #include "de1_shot_desc.h"
+
+extern "C"
+{
 #include "../de1_ble.h"
+}
+
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "de1_numbers.h"
@@ -34,14 +39,14 @@ void de1_send_shot_desc(de1_shot_desc_t *desc)
 
 char *de1_shot_desc_print(de1_shot_desc_t *desc)
 {
-    char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
-    char *template = "{\n"
-                     "   frame count     : %3d \n"
-                     "   preinfuse frames: %3d \n"
-                     "   min pressure    : %3d - %.1f \n"
-                     "   max flow        : %3d - %.1f \n"
-                     "}\n";
-    snprintf(buf, 250, template,
+    char *buf = static_cast<char *>(heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM));
+    char *format_template = "{\n"
+                            "   frame count     : %3d \n"
+                            "   preinfuse frames: %3d \n"
+                            "   min pressure    : %3d - %.1f \n"
+                            "   max flow        : %3d - %.1f \n"
+                            "}\n";
+    snprintf(buf, 250, format_template,
              desc->no_frames,
              desc->no_preinfuse_frames,
              desc->min_pressure, shot_desc_get_min_pressure(desc),

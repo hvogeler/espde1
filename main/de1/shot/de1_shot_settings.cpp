@@ -1,12 +1,17 @@
 #include "de1_shot_settings.h"
+
+extern "C"
+{
 #include "../de1_ble.h"
+}
+
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "global_constants.h"
 #include "lwip/def.h"
 #include <math.h>
 
-static char *TAG = "de1_shot_settings";
+static const char *TAG = "de1_shot_settings";
 
 extern struct gattc_profile_inst gl_profile_tab[];
 
@@ -58,18 +63,18 @@ void de1_read_shot_settings()
 
 char *de1_shot_settings_print(de1_shot_settings_t *settings)
 {
-    char *buf = heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM);
-    char *template = "{\n"
-                     "   steam_settings: %3d \n"
-                     "   steam_temp    : %3d \n"
-                     "   steam_length  : %3d \n"
-                     "   hot_water_temp: %3d \n"
-                     "   hot_water_vol : %3d \n"
-                     "   hot_water_len : %3d \n"
-                     "   group_temp    : %3d - %.1f \n"
-                     "   espresso_vol  : %3d \n"
-                     "}\n";
-    snprintf(buf, 250, template,
+    char *buf = static_cast<char *>(heap_caps_calloc(250, sizeof(char), MALLOC_CAP_SPIRAM));
+    const char *format_template = "{\n"
+                                  "   steam_settings: %3d \n"
+                                  "   steam_temp    : %3d \n"
+                                  "   steam_length  : %3d \n"
+                                  "   hot_water_temp: %3d \n"
+                                  "   hot_water_vol : %3d \n"
+                                  "   hot_water_len : %3d \n"
+                                  "   group_temp    : %3d - %.1f \n"
+                                  "   espresso_vol  : %3d \n"
+                                  "}\n";
+    snprintf(buf, 250, format_template,
              settings->steam_settings,
              settings->target_steam_temp,
              settings->target_steam_length,

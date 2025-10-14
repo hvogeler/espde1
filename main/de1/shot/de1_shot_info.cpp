@@ -1,5 +1,9 @@
 #include "de1_shot_info.h"
+
+extern "C"
+{
 #include "../../ble.h"
+}
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "de1_numbers.h"
@@ -150,8 +154,8 @@ void si_set_head_temp(de1_shot_info_t *shot, double temp)
 
 char *de1_shot_info_print(de1_shot_info_t *shot_info)
 {
-    char *buf = heap_caps_calloc(3000, sizeof(char), MALLOC_CAP_SPIRAM);
-    char *template = "{\n"
+    char *buf = static_cast<char *>(heap_caps_calloc(3000, sizeof(char), MALLOC_CAP_SPIRAM));
+    const char *format_template = "{\n"
                      "   timer              : %5d - %.1f\n"
                      "   group_pressure     : %5d - %.1f \n"
                      "   group_flow         : %5d - %.1f \n"
@@ -166,7 +170,7 @@ char *de1_shot_info_print(de1_shot_info_t *shot_info)
                      "   frame_number       : %5d \n"
                      "   steam_temp         : %5d \n"
                      "}\n";
-    snprintf(buf, 3000, template,
+    snprintf(buf, 3000, format_template,
              shot_info->timer, si_get_timer(shot_info),
              shot_info->group_pressure, si_get_group_pressure(shot_info),
              shot_info->group_flow, si_get_group_flow(shot_info),

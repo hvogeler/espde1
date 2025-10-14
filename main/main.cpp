@@ -7,6 +7,7 @@
 #include "esp_lvgl_port.h"
 #include "ui/navi.hpp"
 #include "ui/components/header.hpp"
+#include "de1/shot/de1_numbers.h"
 
 extern "C"
 {
@@ -23,7 +24,6 @@ extern "C"
 #include "de1/de1_ble.h"
 #include "decent_scale/decent_scale_ble.h"
 #include "de1/machine/de1_state.h"
-#include "de1/shot/de1_numbers.h"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
 #include "de1/machine/de1_water_level.h"

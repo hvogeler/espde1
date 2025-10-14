@@ -32,11 +32,11 @@ idf_component_register(
         "decent_scale/decent_scale_ble.c"
         "decent_scale/scale.c"
         "ble.c"
-        "de1/shot/de1_numbers.c"
-        "de1/shot/de1_shot_settings.c"
-        "de1/shot/de1_shot_frame.c"
-        "de1/shot/de1_shot_desc.c"
-        "de1/shot/de1_shot_info.c"
+        "de1/shot/de1_numbers.cpp"
+        "de1/shot/de1_shot_settings.cpp"
+        "de1/shot/de1_shot_frame.cpp"
+        "de1/shot/de1_shot_desc.cpp"
+        "de1/shot/de1_shot_info.cpp"
     INCLUDE_DIRS
      "."
     REQUIRES
