@@ -8,20 +8,19 @@ extern "C"
 #include "brew_screen/main_pane.h"
 }
 
-enum class screen_t
-{
-    SCREEN_BREW = 0,
-    SCREEN_PROFILE_SELECTION = 1,
-    SCREEN_MAX_SCREENS = 2
-};
-
 class Navi
 {
-    lv_obj_t *screens[static_cast<uint32_t>(screen_t::SCREEN_MAX_SCREENS)] = {0};
+public:
+    static constexpr size_t SCREEN_BREW = 0;
+    static constexpr size_t SCREEN_PROFILE_SELECTION = 1;
+    static constexpr size_t SCREEN_MAX_SCREENS = 2;
+
+private:
+    lv_obj_t *screens[SCREEN_MAX_SCREENS] = {0};
     // These need to be available to reset the BLE connection state on all screens
     // if it changes
-    lv_obj_t *screen_header_labels[static_cast<uint32_t>(screen_t::SCREEN_MAX_SCREENS)] = {0};
-    uint32_t current_screen = static_cast<uint32_t>(screen_t::SCREEN_PROFILE_SELECTION);
+    lv_obj_t *screen_header_labels[SCREEN_MAX_SCREENS] = {0};
+    size_t current_screen = SCREEN_PROFILE_SELECTION;
 
 public:
     static Navi &getInstance()
@@ -33,17 +32,29 @@ public:
     // Delete copy constructor and assignment operator
     Navi(const Navi &) = delete;
     Navi &operator=(const Navi &) = delete;
+
     lv_obj_t **get_screen_header_labels()
     {
         return screen_header_labels;
+    }
+
+    // Static callback functions for LVGL events
+    static void next_screen_cb(lv_event_t *e)
+    {
+        getInstance().next_screen();
+    }
+
+    static void previous_screen_cb(lv_event_t *e)
+    {
+        getInstance().previous_screen();
     }
 
     void brew_screen()
     {
         if (lvgl_port_lock(10000))
         {
-            lv_screen_load(screens[static_cast<uint32_t>(screen_t::SCREEN_BREW)]);
-            current_screen = static_cast<uint32_t>(screen_t::SCREEN_BREW);
+            current_screen = SCREEN_BREW;
+            lv_screen_load(screens[current_screen]);
             lvgl_port_unlock();
         }
     }
@@ -52,7 +63,7 @@ public:
     {
         if (lvgl_port_lock(100))
         {
-            auto screen_idx = (++current_screen) % static_cast<uint32_t>(screen_t::SCREEN_MAX_SCREENS);
+            auto screen_idx = (++current_screen) % SCREEN_MAX_SCREENS;
             lv_screen_load(screens[screen_idx]);
             lvgl_port_unlock();
         }
@@ -62,7 +73,7 @@ public:
     {
         if (lvgl_port_lock(100))
         {
-            auto screen_idx = (--current_screen) % static_cast<uint32_t>(screen_t::SCREEN_MAX_SCREENS);
+            auto screen_idx = (--current_screen) % SCREEN_MAX_SCREENS;
             lv_screen_load(screens[screen_idx]);
             lvgl_port_unlock();
         }
@@ -80,13 +91,13 @@ private:
     {
         if (lvgl_port_lock(10000))
         {
-            screens[static_cast<uint32_t>(screen_t::SCREEN_BREW)] = lv_obj_create(NULL);
-            screen_header_labels[static_cast<uint32_t>(screen_t::SCREEN_BREW)] = make_brew_screen(screens[static_cast<uint32_t>(screen_t::SCREEN_BREW)]);
+            screens[SCREEN_BREW] = lv_obj_create(NULL);
+            screen_header_labels[SCREEN_BREW] = make_brew_screen(screens[SCREEN_BREW]);
 
-            screens[static_cast<uint32_t>(screen_t::SCREEN_PROFILE_SELECTION)] = lv_obj_create(NULL);
-            screen_header_labels[static_cast<uint32_t>(screen_t::SCREEN_PROFILE_SELECTION)] = make_profile_selection_screen(screens[static_cast<uint32_t>(screen_t::SCREEN_PROFILE_SELECTION)]);
+            screens[SCREEN_PROFILE_SELECTION] = lv_obj_create(NULL);
+            screen_header_labels[SCREEN_PROFILE_SELECTION] = make_profile_selection_screen(screens[SCREEN_PROFILE_SELECTION]);
 
-            lv_screen_load(screens[static_cast<uint32_t>(current_screen)]);
+            lv_screen_load(screens[current_screen]);
 
             lvgl_port_unlock();
         }

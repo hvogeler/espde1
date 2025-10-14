@@ -5,7 +5,7 @@
 #include "ui/fonts/roboto_bold_40.h"
 #include "ui/fonts/roboto_bold_60.h"
 #include "ui/fonts/roboto_regular_16.h"
-#include "ui/components/header.h"
+#include "ui/components/header.hpp"
 #include "colors.h"
 // #include "esp_heap_trace.h"
 

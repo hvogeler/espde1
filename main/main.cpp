@@ -6,6 +6,7 @@
 #include "esp_heap_trace.h"
 #include "esp_lvgl_port.h"
 #include "ui/navi.hpp"
+#include "ui/components/header.hpp"
 
 extern "C"
 {
@@ -23,7 +24,6 @@ extern "C"
 #include "decent_scale/decent_scale_ble.h"
 #include "de1/machine/de1_state.h"
 #include "de1/shot/de1_numbers.h"
-#include "ui/components/header.h"
 #include "global_constants.h"
 #include "de1/machine/shot_info_simulator.h"
 #include "de1/machine/de1_water_level.h"

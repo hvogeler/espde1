@@ -1,7 +1,7 @@
 #include "ui_actor.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
-#include "components/header.h"
+#include "components/header.hpp"
 #include "lvgl.h"
 #include "navi_wrapper.h"
 #include "ui/brew_screen/state_pane.h"

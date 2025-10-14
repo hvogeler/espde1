@@ -3,6 +3,8 @@
 
 #include "lvgl.h"
 
+// ONLY used by ui_actor.c
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -16,8 +18,8 @@ extern "C"
     };
 
     lv_obj_t **navi_get_screen_header_labels(void);
-    void navi_previous_screen();
-    void navi_next_screen();
+    // void navi_previous_screen();
+    // void navi_next_screen();
 
 #ifdef __cplusplus
 }

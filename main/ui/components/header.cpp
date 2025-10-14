@@ -1,27 +1,30 @@
-#include "header.h"
-#include <string.h>
+#include "header.hpp"
+#include <cstring>
 #include "esp_log.h"
 #include "ui/fonts/roboto_regular_16.h"
 #include "ui/fonts/roboto_regular_20.h"
 #include "ui/fonts/roboto_bold_40.h"
-#include "../navi_wrapper.h"
+#include "../navi.hpp"
 #include "../colors.h"
+#include "freertos/FreeRTOS.h"
+extern "C"
+{
 #include "../../ble.h"
 #include "../../de1/de1_ble.h"
 #include "../../de1/machine/de1_state.h"
 #include "../../de1/machine/de1_machine.h"
-#include "freertos/FreeRTOS.h"
+}
 
-static char *TAG = "header";
+static const char *TAG = "header";
 
 #define LOG_VERBOSE 0
 
 static char current_title[64] = {0};
-static lv_obj_t *pane_header = NULL,
-                *lbl_title = NULL,
-                *lbl_back = NULL,
-                *lbl_next = NULL;
-                // *lbl_state = NULL;
+static lv_obj_t *pane_header = nullptr;
+static lv_obj_t *lbl_title = nullptr;
+static lv_obj_t *lbl_back = nullptr;
+static lv_obj_t *lbl_next = nullptr;
+// static lv_obj_t *lbl_state = nullptr;
 
 void click_title_handler(lv_event_t *e)
 {
@@ -91,7 +94,7 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     // lv_obj_set_style_bg_color(btn_back, lv_color_hex(0x000000), LV_PART_MAIN);
     // lv_obj_set_style_text_font(btn_back, &roboto_regular_16, LV_PART_MAIN);
     lbl_back = lv_label_create(pane_header);
-    lv_obj_add_event_cb(lbl_back, navi_previous_screen, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(lbl_back, Navi::previous_screen_cb, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(lbl_back, LV_OBJ_FLAG_CLICKABLE);
     lv_label_set_text(lbl_back, LV_SYMBOL_LEFT);
     lv_obj_set_style_text_color(lbl_back, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
@@ -110,14 +113,14 @@ lv_obj_t *header_create(lv_obj_t *screen, const char *title)
     lv_label_set_text(lbl_title, title_connected);
     lv_obj_set_style_text_font(lbl_title, &lv_font_montserrat_14, LV_PART_MAIN);
     lv_obj_add_flag(lbl_title, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(lbl_title, click_title_handler, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(lbl_title, click_title_handler, LV_EVENT_CLICKED, nullptr);
 
     // btn_next = lv_btn_create(pane_header);
 
     // lv_obj_set_style_bg_color(btn_next, lv_color_hex(0x000000), LV_PART_MAIN);
     lbl_next = lv_label_create(pane_header);
     lv_obj_add_flag(lbl_next, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(lbl_next, navi_next_screen, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(lbl_next, Navi::next_screen_cb, LV_EVENT_CLICKED, nullptr);
     lv_obj_set_style_text_color(lbl_next, lv_color_hex(CLR_TEXT_FG), LV_PART_MAIN);
     lv_label_set_text(lbl_next, LV_SYMBOL_RIGHT);
     lv_obj_set_style_pad_ver(lbl_next, 5, LV_PART_MAIN);
