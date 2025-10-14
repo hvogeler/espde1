@@ -19,7 +19,7 @@ void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
     lv_obj_t *view_field = lv_label_create(parent);
     lv_obj_set_layout(view_field, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(view_field, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(view_field, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_ALIGN_CENTER);
+    lv_obj_set_flex_align(view_field, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     // --------- label ----------
     lv_obj_t *field_lbl = lv_label_create(view_field);
@@ -60,7 +60,7 @@ void view_field_create(lv_obj_t *parent, view_field_config_t *cfg)
 
 void view_field_set_value(lv_obj_t *field, char *str_value, double *num_value, char *unit, char *ptempl)
 {
-    char *templ = ptempl ? ptempl : "%.1f";
+    const char *templ = ptempl ? ptempl : "%.1f";
     char buf[32];
     if (num_value)
     {

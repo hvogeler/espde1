@@ -38,7 +38,7 @@ lv_obj_t *editable_field_create(lv_obj_t *parent, field_config_t *params)
 
     lv_obj_set_layout(value_widget, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(value_widget, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(value_widget, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_ALIGN_CENTER);
+    lv_obj_set_flex_align(value_widget, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_border_color(value_widget, lv_color_hex(CLR_SEPARATOR), LV_PART_MAIN);
     lv_obj_set_style_border_width(value_widget, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_color(value_widget, lv_color_hex(CLR_DEFAULT_BG), LV_PART_MAIN);

@@ -80,9 +80,9 @@ void update_chart_data(data_record_t new_record)
 // Function to create and setup the chart
 lv_obj_t *create_realtime_chart(lv_obj_t *parent)
 {
-    group_temp_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
-    group_pressure_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
-    group_flow_data = heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM);
+    group_temp_data = static_cast<lv_coord_t *>(heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM));
+    group_pressure_data = static_cast<lv_coord_t *>(heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM));
+    group_flow_data = static_cast<lv_coord_t *>(heap_caps_malloc(MAX_DATA_POINTS * sizeof(lv_coord_t), MALLOC_CAP_SPIRAM));
     if (!group_temp_data || !group_pressure_data || !group_flow_data)
     {
         ESP_LOGE(TAG, "Can not allocate memory for chart data points - %d bytes", MAX_DATA_POINTS * sizeof(lv_coord_t) * 3);
