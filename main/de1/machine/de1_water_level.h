@@ -3,13 +3,22 @@
 #include <stdint.h>
 #include "esp_err.h"
 
-typedef struct __attribute__((packed))
+#ifdef __cplusplus
+extern "C"
 {
-    uint16_t current_level;
-    uint16_t refill_level;
+#endif
 
-} de1_water_level_t;
+    typedef struct __attribute__((packed))
+    {
+        uint16_t current_level;
+        uint16_t refill_level;
 
-double wl_get_current_water_level(de1_water_level_t *self);
-double wl_get_refill_water_level(de1_water_level_t *self);
-esp_err_t wl_read_from_de1();
+    } de1_water_level_t;
+
+    double wl_get_current_water_level(de1_water_level_t *self);
+    double wl_get_refill_water_level(de1_water_level_t *self);
+    esp_err_t wl_read_from_de1();
+
+#ifdef __cplusplus
+}
+#endif

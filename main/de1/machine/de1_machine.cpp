@@ -2,23 +2,28 @@
 #include "de1_machine.h"
 #include "freertos/FreeRTOS.h"
 #include "esp_log.h"
+
+extern "C"
+{
 #include "../../sdcard/worker.h"
 #include "sdcard/util.h"
+#include "../../ble.h"
+#include "../profile/profile.h"
+#include "../../decent_scale/scale.h"
+}
+
 #include "cJSON.h"
 #include "ui/ui_actor.h"
 #include "global_constants.h"
-#include "../../ble.h"
 #include <math.h>
 #include "de1_memory_registers.h"
-#include "../profile/profile.h"
-#include "../../decent_scale/scale.h"
 
 static de1_machine_t de1_machine = {
     .state = DE1_STATE_SLEEP,
     .substate = DE1_SUBSTATE_READY,
+    .steam_flow = 0.9,
     .flush_seconds = 3,
     .hot_water_temp = 61,
-    .steam_flow = 0.9,
     .tank_treshold = 0,
     .fan_temp_treshold = 0,
     .is_ble_connected = false,
@@ -133,7 +138,7 @@ static void de1_machine_load(de1_machine_t *self)
         return;
     }
 
-    cJSON *machine_json = cJSON_ParseWithLength(sd_resp.data, sd_resp.data_len);
+    cJSON *machine_json = cJSON_ParseWithLength(static_cast<const char*>(sd_resp.data), sd_resp.data_len);
     cJSON *steam_flow_cjson = cJSON_GetObjectItem(machine_json, "steam_flow");
     if (steam_flow_cjson)
     {

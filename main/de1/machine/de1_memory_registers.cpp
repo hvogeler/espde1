@@ -1,5 +1,10 @@
 #include "de1_memory_registers.h"
+
+extern "C"
+{
 #include "../de1_ble.h"
+}
+
 #include "global_constants.h"
 #include "freertos/FreeRTOS.h"
 
@@ -12,8 +17,8 @@ static char *TAG = "de1_memory_registers";
  */
 static void mrs_print_hex(uint8_t *bytes, char *buf)
 {
-    char *template = "%02X %02X %02X %02X %02X %02X %02X %02X %02X";
-    snprintf(buf, 250, template,
+    char *f_template = "%02X %02X %02X %02X %02X %02X %02X %02X %02X";
+    snprintf(buf, 250, f_template,
              bytes[0],
              bytes[1],
              bytes[2],

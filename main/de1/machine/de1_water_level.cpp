@@ -1,6 +1,11 @@
 #include "de1_water_level.h"
 #include "lwip/def.h"
+
+extern "C"
+{
 #include "../de1_ble.h"
+}
+
 #include "esp_log.h"
 
 static char *TAG = "de1_water_level";

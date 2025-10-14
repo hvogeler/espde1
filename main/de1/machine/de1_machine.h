@@ -3,6 +3,11 @@
 #include "de1_state.h"
 #include "esp_err.h"
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 typedef struct
 {
     de1_state_t state;
@@ -41,3 +46,7 @@ esp_err_t de1_machine_get_ready();
 esp_err_t get_machine_state(de1_state_t *state, de1_substate_t *substate, char *loc);
 void de1_machine_sleep();
 void de1_set_machine_params();
+
+#ifdef __cplusplus
+}
+#endif

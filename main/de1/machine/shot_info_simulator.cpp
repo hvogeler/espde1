@@ -17,9 +17,9 @@ static sim_state_t sim_state = SIM_STOPPED;
 de1_shot_desc_t shot_desc = {
     .header_v = 0,
     .no_frames = 0,
-    .max_flow = 0,
-    .min_pressure = 0,
     .no_preinfuse_frames = 0,
+    .min_pressure = 0,
+    .max_flow = 0,
 };
 
 static de1_shot_frame_t shot_frames[MAXFRAMES + 1];
@@ -188,9 +188,9 @@ void sim_simulator_task(void *param)
                         if (lvgl_port_lock(1000))
                         {
                             data_record_t d = {
-                                .group_temp = si_get_head_temp(&shot_info) * 10,
-                                .group_pressure = si_get_group_pressure(&shot_info) * 10,
-                                .group_flow = si_get_group_flow(&shot_info) * 10,
+                                .group_pressure = static_cast<lv_coord_t>(si_get_group_pressure(&shot_info) * 10),
+                                .group_flow = static_cast<lv_coord_t>(si_get_group_flow(&shot_info) * 10),
+                                .group_temp = static_cast<lv_coord_t>(si_get_head_temp(&shot_info) * 10),
                             };
                             update_chart_data(d);
                             sp_set_timer_value(si_get_timer(&shot_info));
