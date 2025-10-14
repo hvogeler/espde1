@@ -1,7 +1,12 @@
 #include <string.h>
 #include "profile.h"
-#include "../../ui/profile_selection.h"
+
+extern "C"
+{
 #include "../../sdcard/worker.h"
+}
+
+#include "../../ui/profile_selection.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "cJSON.h"
@@ -65,7 +70,7 @@ esp_err_t profiles_init()
     {
         profiles_destroy();
     }
-    profiles = heap_caps_calloc(MAX_PROFILES, sizeof(profile_t), MALLOC_CAP_SPIRAM);
+    profiles = static_cast<profile_t *>(heap_caps_calloc(MAX_PROFILES, sizeof(profile_t), MALLOC_CAP_SPIRAM));
     if (profiles == NULL)
     {
         return ESP_ERR_NO_MEM;
@@ -152,7 +157,7 @@ int *profiles_get_selected(int *count)
     }
     if (profiles_found_count > 0)
     {
-        profile_indexes = heap_caps_calloc(profiles_found_count, sizeof(int), MALLOC_CAP_SPIRAM);
+        profile_indexes = static_cast<int *>(heap_caps_calloc(profiles_found_count, sizeof(int), MALLOC_CAP_SPIRAM));
         int found_idx = 0;
         for (int i = 0; i < last_profile_idx; i++)
         {
@@ -389,7 +394,7 @@ static esp_err_t make_profile_entry(char *fn, char **selected_profiles, int sele
         last_profile_idx++;
         strcpy(profiles[last_profile_idx].filename, fn);
         strcpy(profiles[last_profile_idx].name, title);
-        profiles[last_profile_idx].content = heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+        profiles[last_profile_idx].content = static_cast<char *>(heap_caps_calloc(strlen(content) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
         strcpy(profiles[last_profile_idx].content, content);
         profiles[last_profile_idx].isSelected = is_selected(title, selected_profiles, selected_profiles_count);
     }
@@ -413,14 +418,16 @@ static void profiles_write_selected_profiles_file()
         }
     }
     ESP_LOGI(TAG, "We got %d selected profiles with a necessary buf_siz of %d", count, buf_siz);
-    char *buf = heap_caps_calloc(buf_siz + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+    char *buf = static_cast<char *>(heap_caps_calloc(buf_siz + 1, sizeof(char), MALLOC_CAP_SPIRAM));
+    char temp_name[MAX_PROFILE_NAME_LEN + 1] = {0};
+    esp_err_t ret;
+    sd_response_t sd_resp;
     if (!buf)
     {
         ESP_LOGE(TAG, "Can not allocate memory for selected profiles list");
         goto finally;
     }
 
-    char temp_name[MAX_PROFILE_NAME_LEN + 1] = {0};
     for (int i = 0; i < count; i++)
     {
         profile_t *prof = profiles_get_profile(selected_profile_idxs[i]);
@@ -431,8 +438,7 @@ static void profiles_write_selected_profiles_file()
         }
     }
 
-    sd_response_t sd_resp;
-    esp_err_t ret = worker_write(SELECTED_PROFILES_FILE, buf, buf_siz, &sd_resp);
+    ret = worker_write(SELECTED_PROFILES_FILE, buf, buf_siz, &sd_resp);
     if (ret != ESP_OK)
     {
         ESP_LOGE(TAG, "error worker_write(): %s", sd_resp.data == NULL ? "unknown reason" : (char *)sd_resp.data);
@@ -469,12 +475,12 @@ static int read_selected_profiles_file(char **selected_profiles)
     int count = 0;
     if (sd_resp.data != NULL)
     {
-        char *token = strtok(sd_resp.data, "\n");
+        char *token = strtok(static_cast<char *>(sd_resp.data), "\n");
         while (token != NULL && count < MAX_SELECTED_PROFILES)
         {
             if (strlen(token) < MAX_PROFILE_NAME_LEN)
             {
-                selected_profiles[count] = heap_caps_calloc(strlen(token) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
+                selected_profiles[count] = static_cast<char *>(heap_caps_calloc(strlen(token) + 1, sizeof(char), MALLOC_CAP_SPIRAM));
                 strcpy(selected_profiles[count], token);
                 count++;
             }
@@ -536,7 +542,7 @@ esp_err_t profiles_save_active_profile()
     char file_path[MAX_FILE_PATH_LEN + MAX_FILE_NAME_LEN] = {0};
     snprintf(file_path, MAX_FILE_PATH_LEN + MAX_FILE_NAME_LEN, "%s/%s", PROFILES_DIR, active_profile->filename);
 
-    sd_response_t sd_resp = {0};
+    sd_response_t sd_resp;
     esp_err_t ret = worker_write(file_path, active_profile->content,
                                  strlen(active_profile->content), &sd_resp);
 

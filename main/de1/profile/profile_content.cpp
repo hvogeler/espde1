@@ -106,7 +106,7 @@ cJSON *pc_from_pc(profile_content_t *pc)
 // Returns a pointer that must be freed by caller
 profile_content_t *pc_from_json(cJSON *json_obj)
 {
-    profile_content_t *pc = heap_caps_malloc(sizeof(profile_content_t), MALLOC_CAP_SPIRAM);
+    profile_content_t *pc = static_cast<profile_content_t *>(heap_caps_malloc(sizeof(profile_content_t), MALLOC_CAP_SPIRAM));
 
     pc->title = get_json_str(json_obj, "title");
     pc->author = get_json_str(json_obj, "author");
@@ -129,7 +129,7 @@ profile_content_t *pc_from_json(cJSON *json_obj)
     if (cJSON_IsArray(steps))
     {
         int step_count = cJSON_GetArraySize(steps);
-        pc->steps = heap_caps_malloc(sizeof(profile_step_t) * step_count, MALLOC_CAP_SPIRAM);
+        pc->steps = static_cast<profile_step_t **>(heap_caps_malloc(sizeof(profile_step_t) * step_count, MALLOC_CAP_SPIRAM));
         ESP_LOGI(TAG, "steps: %d", step_count);
         pc->step_count = step_count;
         for (int i = 0; i < step_count; i++)
@@ -138,7 +138,7 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             // when json_obj gets deleted
             cJSON *step = cJSON_GetArrayItem(steps, i);
 
-            profile_step_t *ps = heap_caps_malloc(sizeof(profile_step_t), MALLOC_CAP_SPIRAM);
+            profile_step_t *ps = static_cast<profile_step_t *>(heap_caps_malloc(sizeof(profile_step_t), MALLOC_CAP_SPIRAM));
             // profile_step_t *ps = malloc(sizeof(profile_step_t));
             ps->limiter = NULL;
             ps->exit = NULL;
@@ -190,7 +190,7 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             cJSON *psl = cJSON_GetObjectItemCaseSensitive(step, "limiter");
             if (psl != NULL)
             {
-                ps->limiter = heap_caps_malloc(sizeof(profile_step_limiter_t), MALLOC_CAP_SPIRAM);
+                ps->limiter = static_cast<profile_step_limiter_t *>(heap_caps_malloc(sizeof(profile_step_limiter_t), MALLOC_CAP_SPIRAM));
                 ps->limiter->value = get_json_double(psl, "value");
                 ps->limiter->range = get_json_double(psl, "range");
             }
@@ -198,7 +198,7 @@ profile_content_t *pc_from_json(cJSON *json_obj)
             cJSON *psexit = cJSON_GetObjectItemCaseSensitive(step, "exit");
             if (psexit != NULL)
             {
-                ps->exit = heap_caps_malloc(sizeof(profile_step_exit_t), MALLOC_CAP_SPIRAM);
+                ps->exit = static_cast<profile_step_exit_t *>(heap_caps_malloc(sizeof(profile_step_exit_t), MALLOC_CAP_SPIRAM));
                 ps->exit->value = get_json_double(psexit, "value");
 
                 char *pump_measure_type = get_json_str(psexit, "type");
@@ -305,7 +305,7 @@ static char *get_json_str(cJSON *json_obj, char *attr_name)
     if (cJSON_IsString(js_attr) && js_attr->valuestring != NULL)
     {
         int len = strlen(js_attr->valuestring) + 1;
-        v = heap_caps_calloc(len, sizeof(char), MALLOC_CAP_SPIRAM);
+        v = static_cast<char *>(heap_caps_calloc(len, sizeof(char), MALLOC_CAP_SPIRAM));
         if (!v)
         {
             ESP_LOGE(TAG, "Can allocate memory for attribute %s", attr_name);
