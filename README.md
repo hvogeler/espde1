@@ -14,7 +14,7 @@ This software does multiple things:
 - configure steam, flush and the hot water dispenser.
 
 For my every day coffee routine I only need the functionality of making espresso. The other functionalities as well as the fact that a whole stack of Android operating system and a TCL runtime needs to behave sometimes made it unnecessarily difficult to just make espresso.
-![UI](./scratch/ui.jpg)
+![UI](./assets/ui.jpg)
 
 Not so much for me - as I am a tech0146
 nurd. For my wife and sons the standard operating environment seems to have an intimidating touch to it so that they won't use the machine.
@@ -57,7 +57,7 @@ I noticed that aside from the profile and the many parameters the machine allows
 
 These 4 parameters are available on the UI to change for each espresso brew.
 
-![Complete Setup](./scratch/DSC01344-2.jpg)
+![Complete Setup](./assets/DSC01344-2.jpg)
 
 ### Watch the espreso being made
 
