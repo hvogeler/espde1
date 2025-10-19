@@ -1,28 +1,88 @@
-# initialize shell for esp-idf:
+# Make espresso with a Decent DE1 and an EPS32 microcontroller
 
-. /Users/hvo/esp/esp-idf/export.sh
+This project allows me to make espresso using an unexpensive hardware featuring a 7 inch LCD touch screen and an EPS32 S3 microcontroller.
 
-# Notes for programmin on my MAC
+## Why?
 
-use UART to flash
-select interface first: /dev/cu.usbmodem101 or /dev/tty.usbmodem101
+With the [Decent espresso machine](https://decentespresso.com) comes an Android tablet running a control software written in TCL.
+This software does multiple things:
 
-# heap_caps_malloc() causes stack overflow
+- make espresso
+- configure brew profiles
+- configure steam, flush and the hot water dispenser.
 
-If after allocating SPIRAM memory with heap_caps_malloc() the esp32 crashes, it may be that the stack of the
-task doing the heap_caps_malloc() is exhausted. Check by using plain malloc() instead. If malloc() works, increase
-stack size.
+For my every day coffee routine I only need the functionality of making espresso. The other functionalities as well as the fact that a whole stack of Android operating system and a TCL runtime needs to behave sometimes made it unnecessarily difficult to just make espresso.
+![UI](./scratch/ui.jpg)
 
-```
-Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+Not so much for me - as I am a tech0146
+nurd. For my wife and sons the standard operating environment seems to have an intimidating touch to it so that they won't use the machine.
+I wanted to find out if it is possible to create a controller hardware and software that makes using the machine fun for people that just want to make an espresso - given such people do exist.
 
-Core  1 register dump:
-PC      : 0x40391637  PS      : 0x00060533  A0      : 0x8038f1c4  A1      : 0x3fced410
---- 0x40391637: xTaskRemoveFromEventList at /Users/hvo/esp/v5.4.1/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:3895
-A2      : 0x3fcaefe4  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x00000001
-A6      : 0x00000001  A7      : 0x3fcc4a9c  A8      : 0x00000000  A9      : 0x3fcc4ab4
-A10     : 0x3fcc4ab4  A11     : 0xffffffff  A12     : 0x0347e3b9  A13     : 0x00060523
-A14     : 0xb33fffff  A15     : 0x0000abab  SAR     : 0x00000003  EXCCAUSE: 0x0000001c
-EXCVADDR: 0x00000004  LBEG    : 0x400570e8  LEND    : 0x400570f3  LCOUNT  : 0xffffffff
+I can imagine this simplified controller could also be interesting for people using the Decent espresso machine in a more professional environment.
 
-```
+**!!Please note, that this is a hobby project I did for my personal education and enjoyment. It is not a commercial project!. There is no guarantee that it runs outside my house or without my hands on it. If you use it, use it on your own responsibility.
+I am not taking any responsibility for any harm it may cause to you or your equipment!!**
+
+## Features
+
+My controller features a very opinionated and simple set of functions.
+
+### Start / Stop
+
+Turning on the machine, turns on the controller. It does not have a battery that does not like being charged all the time. It is powered by the machines power supply.
+
+### Single Layer Software
+
+The controller runs a firmware written in C/C++. It runs directly on the hardware. No operating system that needs updates, or which the user sometimes suddenly falls into. No programming language runtime that might stall.
+
+The controller talks to the machine and the scale via Bluetooth BLE. The connections is automatically made when any of the parts of the system becomes available. No user interaction is required.
+
+### Choose brew profiles
+
+The most interesting part of the Decent espresso machine is that it defines a file format for brew profiles. One profile can be uploaded to the machine at any time. The machine will execute the loaded profile when the user presses the brew button on the group head.
+
+My Controller allows to copy as many profiles from the machines tablet to an sd card as the user decides. Once the sd card is inserted into the controller, the user can choose up to 5 profiles to be displayed in the UI as buttons that can be selected.
+Once tapped on a profile's button it gets uploaded to the machine.
+
+### 4 Parameters to change on the fly
+
+I noticed that aside from the profile and the many parameters the machine allows to change I often adjust
+
+- target espresso weight
+- brew temperature
+- steam flow
+- flush time
+
+These 4 parameters are available on the UI to change for each espresso brew.
+
+![Complete Setup](./scratch/DSC01344-2.jpg)
+
+### Watch the espreso being made
+
+While the espresso is being made the controller displays the current
+
+- brew temperature
+- water flow
+- pressure
+- weight
+- brew time
+
+in real time.
+
+This data is displayed as changing numbers and as a graph over time.
+This is pretty much the same as in the standard Decent software.
+
+# The controller
+
+## Hardware
+
+The firmware runs on a device made by Waveshare called [ESP32-S3-Touch-LCD-7](https://www.waveshare.com/esp32-s3-touch-lcd-7.htm).
+It is basically a 7 inch touch lcd with a pcb attached to its back. The pcb hosts among many other things
+
+- the ESP32-S3 microcontroller
+- the sd card slot
+- an USB-C port to supply power
+
+## Software
+
+I wrote the firmware in written in C/C++. It is based on the ESP-IDF framework which is provided by Espressif, the company that makes the ESP32 microcontroller.
