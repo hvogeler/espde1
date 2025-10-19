@@ -2,6 +2,8 @@
 
 This project allows me to make espresso using an unexpensive hardware featuring a 7 inch LCD touch screen and an EPS32 S3 microcontroller.
 
+This video demonstrates its use: https://www.youtube.com/watch?v=y_Q7uNVt3vs
+
 ## Why?
 
 With the [Decent espresso machine](https://decentespresso.com) comes an Android tablet running a control software written in TCL.
