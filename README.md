@@ -16,8 +16,7 @@ This software does multiple things:
 For my every day coffee routine I only need the functionality of making espresso. The other functionalities as well as the fact that a whole stack of Android operating system and a TCL runtime needs to behave sometimes made it unnecessarily difficult to just make espresso.
 ![UI](./assets/ui.jpg)
 
-Not so much for me - as I am a tech0146
-nurd. For my wife and sons the standard operating environment seems to have an intimidating touch to it so that they won't use the machine.
+Not so much for me - as I am a tech nurd. For my wife and sons the standard operating environment seems to have an intimidating touch to it so that they won't use the machine.
 I wanted to find out if it is possible to create a controller hardware and software that makes using the machine fun for people that just want to make an espresso - given such people do exist.
 
 I can imagine this simplified controller could also be interesting for people using the Decent espresso machine in a more professional environment.
